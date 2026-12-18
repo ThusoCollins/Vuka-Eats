@@ -143,6 +143,31 @@ const signupForm = document.getElementById('signupForm');
 const loginForm = document.getElementById('loginForm');
 const applicationForm = document.getElementById('driverForm');
 
+const loginTab = document.getElementById('loginTab');
+const signupTab = document.getElementById('signupTab');
+
+function switchAuthTab(tab) {
+  const showSignup = tab === 'signup';
+
+  loginForm.hidden = showSignup;
+  signupForm.hidden = !showSignup;
+
+  loginTab.classList.toggle('active', !showSignup);
+  signupTab.classList.toggle('active', showSignup);
+
+  authResult.textContent = showSignup
+    ? 'Enter your details to create a driver account.'
+    : 'Sign in to continue.';
+}
+
+loginTab.addEventListener('click', function() {
+  switchAuthTab('login');
+});
+
+signupTab.addEventListener('click', function() {
+  switchAuthTab('signup');
+});
+
 function showMessage(message, isError = false) {
   authResult.textContent = message;
   authResult.style.background = isError ? '#fff1ef' : '#f1f6f1';
