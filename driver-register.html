@@ -25,6 +25,62 @@
       <h1>Deliver locally. Work independently.</h1>
       <p>Register your interest in becoming a delivery driver in the Thohoyandou service area. Applications will require verification before a driver account can be activated.</p>
     </section>
+    <section class="panel" id="authPanel" style="margin-bottom:22px;">
+  <h2>Driver account</h2>
+  <p class="subtext">Create an account or sign in to continue.</p>
+
+  <div class="form-grid">
+    <form id="signupForm">
+      <h3>Create an account</h3>
+
+      <div class="field">
+        <label for="accountName">Full name</label>
+        <input id="accountName" type="text" required maxlength="120">
+      </div>
+
+      <div class="field">
+        <label for="accountPhone">Mobile number</label>
+        <input id="accountPhone" type="tel" required maxlength="25">
+      </div>
+
+      <div class="field">
+        <label for="signupEmail">Email address</label>
+        <input id="signupEmail" type="email" required maxlength="160">
+      </div>
+
+      <div class="field">
+        <label for="signupPassword">Password</label>
+        <input id="signupPassword" type="password" required minlength="8" autocomplete="new-password">
+      </div>
+
+      <div class="actions">
+        <button class="primary" type="submit">Create account</button>
+      </div>
+    </form>
+
+    <form id="loginForm">
+      <h3>Already registered?</h3>
+
+      <div class="field">
+        <label for="loginEmail">Email address</label>
+        <input id="loginEmail" type="email" required>
+      </div>
+
+      <div class="field">
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" required autocomplete="current-password">
+      </div>
+
+      <div class="actions">
+        <button class="primary" type="submit">Sign in</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="result show" id="authResult" role="status" aria-live="polite">
+    Create an account or sign in to continue.
+  </div>
+</section>
     <div class="layout">
       <section class="panel">
         <h2>Driver application</h2>
