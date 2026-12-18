@@ -22,24 +22,38 @@ const DELIVERY_ADDRESS_KEY='dashExpressDeliveryAddress';
 let deliveryAddress=null;
 function formatDeliveryAddress(address){return address.area||'';}
 function loadDeliveryAddress(){
-  try{const saved=localStorage.getItem(DELIVERY_ADDRESS_KEY);if(!saved)return null;const parsed=JSON.parse(saved);if(!parsed)return null;const area=typeof parsed==='string'?parsed:parsed.area;return area&&String(area).trim()?{area:String(area).trim()}:null;}catch(error){return null;}
+  try{const saved=localStorage.getItem(DELIVERY_ADDRESS_KEY);if(!saved)return null;const parsed=JSON.parse(saved);if(!parsed)return null;const area=typeof parsed==='string'?parsed:parsed.area;return area&&String(area).trim()?{area:String(area).trim(),latitude:parsed.latitude??null,longitude:parsed.longitude??null}:null;}catch(error){return null;}
 }
 function updateDeliveryLocationLabel(){
   const label=$('#locationLabel');
   if(label)label.textContent=deliveryAddress?formatDeliveryAddress(deliveryAddress):'Choose your area';
 }
 function openDeliveryAddressDialog(){
-  const form=$('#deliveryAddressForm');
   $('#deliveryArea').value=deliveryAddress?.area||'';
+  $('#deliveryLatitude').value=deliveryAddress?.latitude??'';
+  $('#deliveryLongitude').value=deliveryAddress?.longitude??'';
+  $('#gpsPinStatus').textContent=deliveryAddress?.latitude!=null?'GPS pin saved. You can update it or continue without it.':'A pin helps identify your location more accurately. You can skip this.';
   $('#addressFormError').hidden=true;
   const dialog=$('#deliveryAddressDialog');
   if(!dialog.open)dialog.showModal();
+}
+function addCurrentLocationPin(){
+  const status=$('#gpsPinStatus');
+  if(!navigator.geolocation){status.textContent='GPS location is not available in this browser. You can continue without a pin.';return;}
+  status.textContent='Requesting location permission…';
+  navigator.geolocation.getCurrentPosition(position=>{
+    $('#deliveryLatitude').value=position.coords.latitude;
+    $('#deliveryLongitude').value=position.coords.longitude;
+    status.textContent='GPS pin added. Continue when ready.';
+  },error=>{
+    status.textContent=error.code===1?'Location permission was declined. You can continue without a pin.':'Could not get your location. You can continue without a pin.';
+  },{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
 }
 function saveDeliveryAddress(event){
   event.preventDefault();
   const area=$('#deliveryArea').value.trim();
   if(!area){$('#addressFormError').textContent='Enter your area to continue.';$('#addressFormError').hidden=false;return;}
-  const address={area,updatedAt:new Date().toISOString()};
+  const address={area,latitude:$('#deliveryLatitude').value?Number($('#deliveryLatitude').value):null,longitude:$('#deliveryLongitude').value?Number($('#deliveryLongitude').value):null,updatedAt:new Date().toISOString()};
   try{localStorage.setItem(DELIVERY_ADDRESS_KEY,JSON.stringify(address));}
   catch(error){$('#addressFormError').textContent='Could not save your area in this browser. Please try again.';$('#addressFormError').hidden=false;return;}
   deliveryAddress=address;
@@ -57,4 +71,4 @@ function renderCart(){const count=cart.reduce((n,x)=>n+x.qty,0);const total=cart
 function showInfo(title,text,eyebrow='NEXT DEVELOPMENT PHASE'){$('#dialogTitle').textContent=title;$('#dialogText').textContent=text;$('#dialogEyebrow').textContent=eyebrow;$('#infoDialog').showModal()}
 function openCart(){$('#overlay').hidden=false;$('#cartDrawer').classList.add('open');$('#cartDrawer').setAttribute('aria-hidden','false')}
 function closeCart(){$('#overlay').hidden=true;$('#cartDrawer').classList.remove('open');$('#cartDrawer').setAttribute('aria-hidden','true')}
-$('#deliveryAddressDialog').addEventListener('cancel',event=>event.preventDefault());$('#deliveryAddressForm').addEventListener('submit',saveDeliveryAddress);deliveryAddress=loadDeliveryAddress();updateDeliveryLocationLabel();if(!deliveryAddress)openDeliveryAddressDialog();$('#clearFilters').addEventListener('click',()=>{activeCategory='All';renderAll()});$('#openCart').addEventListener('click',openCart);$('#closeCart').addEventListener('click',closeCart);$('#overlay').addEventListener('click',closeCart);$('#changeLocation').addEventListener('click',openDeliveryAddressDialog);$('#checkoutButton').addEventListener('click',()=>showInfo('Checkout is not connected yet',deliveryAddress?'Selected area: '+formatDeliveryAddress(deliveryAddress)+'. The next development phase will connect this area to a real order and delivery workflow. Your demo basket is still available.':'Please enter a delivery address before checkout.','DEMO CHECKOUT'));$('#year').textContent=new Date().getFullYear();renderCategories();renderAll();renderCart();
+$('#deliveryAddressDialog').addEventListener('cancel',event=>event.preventDefault());$('#deliveryAddressForm').addEventListener('submit',saveDeliveryAddress);$('#useCurrentLocation').addEventListener('click',addCurrentLocationPin);deliveryAddress=loadDeliveryAddress();updateDeliveryLocationLabel();if(!deliveryAddress)openDeliveryAddressDialog();$('#clearFilters').addEventListener('click',()=>{activeCategory='All';renderAll()});$('#openCart').addEventListener('click',openCart);$('#closeCart').addEventListener('click',closeCart);$('#overlay').addEventListener('click',closeCart);$('#changeLocation').addEventListener('click',openDeliveryAddressDialog);$('#checkoutButton').addEventListener('click',()=>showInfo('Checkout is not connected yet',deliveryAddress?'Selected area: '+formatDeliveryAddress(deliveryAddress)+'. The next development phase will connect this area to a real order and delivery workflow. Your demo basket is still available.':'Please enter a delivery address before checkout.','DEMO CHECKOUT'));$('#year').textContent=new Date().getFullYear();renderCategories();renderAll();renderCart();
