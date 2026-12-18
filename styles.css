@@ -150,3 +150,14 @@ a{color:#048B4A}
 .gps-pin-button span{font-size:18px;color:#048B4A}
 .gps-pin-button small{font-size:10px;font-weight:500;color:#666666}
 .gps-pin-status{font-size:10px;line-height:1.4;color:#666666;margin-top:-3px}
+
+/* Mobile cards: one full-width item per row, retaining image height. */
+@media(max-width:800px){
+  .store-grid,
+  .product-grid{
+    grid-template-columns:minmax(0,1fr);
+    gap:12px;
+  }
+  .store-visual{height:104px}
+  .product-visual{height:100px}
+}
