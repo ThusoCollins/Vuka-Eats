@@ -62,7 +62,7 @@
       .auth-tabs .auth-tab { min-height: 64px; padding: 16px 8px; font-size: 16px; }
     }
 
-  .brand-logo{display:block;width:160px;max-width:100%;height:64px;object-fit:contain;box-sizing:border-box;background:#FFFFFF;border-radius:8px;padding:4px}
+  .logo-badge{width:50px;height:50px;flex:0 0 50px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#FFFFFF;border:2px solid #FFFFFF}.logo-badge img{display:block;width:100%;height:100%;object-fit:cover;object-position:left center}.brand-name{font-size:17px;font-weight:900;letter-spacing:-.5px;color:#FFFFFF}.brand-name b{color:#06C167}
     
     /* Dash Express consistent mobile-first visual system */
     :root{--green:#111111;--green2:#333333;--ivory:#FFFFFF;--green:#06C167;--ink:#111111;--muted:#666666;--line:#F5F5F5;--soft:#FFFFFF}
@@ -70,7 +70,7 @@
     .topbar{background:#111111!important}.primary,.auth-tabs .auth-tab.active{background:#06C167!important;color:#111111!important;border-color:#111111!important}
     .eyebrow{color:#333333}.panel{border-radius:10px;border-color:#F5F5F5;box-shadow:0 2px 8px #111111}
     .notice{background:#06C167;border-color:#06C167;color:#333333}
-    @media(max-width:520px){.shell{padding:24px 12px 42px}.brand-logo{width:125px!important;height:52px!important}}
+    @media(max-width:520px){.shell{padding:24px 12px 42px}.logo-badge{width:46px;height:46px;flex-basis:46px}.brand-name{font-size:15px}}
 
     /* Match the merchant sign-in and account-creation dimensions */
     #authPanel{
@@ -157,7 +157,7 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="index.html"><img class="brand-logo" src="dash-express-logo.svg" alt="Dash Express"></a>
+    <a class="brand" href="index.html" aria-label="Dash Express home"><span class="logo-badge"><img src="dash-express-logo.svg" alt=""></span><span class="brand-name">DASH <b>EXPRESS</b></span></a>
     <a class="top-link" href="index.html">Back to marketplace</a>
   </header>
   <main class="shell">
