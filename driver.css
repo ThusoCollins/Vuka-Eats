@@ -56,3 +56,13 @@ body{background:#f7f7f7;color:#171717;font-family:Arial,Helvetica,sans-serif}
 .panel,.stat-card,.assignment-card,.history-card{border-radius:10px;border-color:#e2e2e2;box-shadow:0 2px 8px #00000008}
 .eyebrow{color:#9b2027}.section-heading h2,.welcome-row h1{color:#171717}
 @media(max-width:520px){.shell{padding:18px 12px 40px}.topbar{padding-inline:10px}.brand-logo{width:125px!important;height:52px!important}}
+
+/* Dash Express green, black and white brand system */
+:root{--green:#111111;--green-2:#222222;--orange:#06C167;--ivory:#ffffff;--ink:#111111;--muted:#666666;--line:#e8e8e8;--soft:#f5f5f5;--sage:#e8f8ef}
+body{background:#f7f7f7;color:#111;font-family:Arial,Helvetica,sans-serif}
+.sidebar{background:#111!important}
+.primary-button,.approve-button,.count-pill,.nav-count,.toast,.filter-pill.active{background:#06C167!important;color:#111!important;border-color:#06C167!important}
+.nav-item:hover,.nav-item.active{background:#06C167!important;color:#111!important}
+.eyebrow{color:#048b4a}
+.panel,.metric-card,.record-card,.stat-card,.assignment-card,.history-card{border-radius:12px;border-color:#e8e8e8}
+.brand-logo{background:transparent!important;object-fit:contain}
