@@ -126,3 +126,9 @@ a{color:#048B4A}
 .address-privacy{text-align:center;margin:0}
 .section-actions{display:flex;align-items:center;gap:14px}
 @media(max-width:480px){.address-dialog{padding:22px 18px}.address-dialog h2{font-size:23px}.address-dialog input:not([type=hidden]){height:43px}}
+
+/* Landing hero: headline only, without the green outline or supporting copy. */
+.hero{background:#FFFFFF!important;border:0!important;box-shadow:none!important;min-height:0!important;display:block!important;border-radius:0!important}
+.hero-copy{padding:44px 0!important}
+.hero h1{margin:0!important}
+@media(max-width:800px){.hero-copy{padding:28px 6px!important}.hero h1{font-size:36px!important}}
