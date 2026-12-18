@@ -282,7 +282,7 @@ if (!db) {
     }
   });
 
-  authPanel.appendChild(signOutButton);
+  applicationPanel.insertBefore(signOutButton, applicationPanel.firstChild);
 }
 
 applicationForm.addEventListener('submit', async function(event) {
