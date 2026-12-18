@@ -319,24 +319,6 @@ function showAccountConflict(message) {
   authPanel.hidden = false;
   applicationPanel.hidden = true;
   showMessage(message, true);
-  let signOut = document.getElementById('conflictSignOut');
-  if (!signOut) {
-    signOut = document.createElement('button');
-    signOut.id = 'conflictSignOut';
-    signOut.type = 'button';
-    signOut.className = 'primary';
-    signOut.textContent = 'Sign out';
-    signOut.style.marginTop = '12px';
-    signOut.addEventListener('click', async function() {
-      const { error } = await db.auth.signOut();
-      if (error) showMessage(error.message, true);
-      else {
-        signOut.remove();
-        showMessage('You have signed out. Use an account that is not registered as a merchant.');
-      }
-    });
-    authPanel.appendChild(signOut);
-  }
 }
 
 async function updateInterface(session) {
@@ -344,8 +326,6 @@ async function updateInterface(session) {
   if (!loggedIn) {
     authPanel.hidden = false;
     applicationPanel.hidden = true;
-    const conflictButton = document.getElementById('conflictSignOut');
-    if (conflictButton) conflictButton.remove();
     return;
   }
 
@@ -364,7 +344,7 @@ async function updateInterface(session) {
   }
 
   if (accountAvailable !== true) {
-    showAccountConflict('This account is reserved for merchant registration and cannot be used to apply as a driver. Sign out and use a different account for driver registration.');
+    showAccountConflict('This account is registered for merchant services and cannot be used to apply as a driver. Driver registration requires a separate account.');
     return;
   }
 
