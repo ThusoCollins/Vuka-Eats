@@ -475,6 +475,24 @@ applicationForm.addEventListener('submit', async function(event) {
       throw new Error('Please sign in before submitting your application.');
     }
 
+    // Check for an existing application before attempting a new insert.
+    const { data: existingApplication, error: existingApplicationError } = await db
+      .from('driver_applications')
+      .select('id, application_status, submitted_at')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (existingApplicationError) {
+      throw new Error('We could not check whether you already have a driver application. Please try again later. ' + existingApplicationError.message);
+    }
+
+    if (existingApplication) {
+      const status = String(existingApplication.application_status || 'pending').replaceAll('_', ' ');
+      result.textContent = 'A driver application already exists for this account. Current status: ' + status + '. You cannot submit a second application using the same account. If the application was rejected or withdrawn and you need to reapply, contact Dash Express support to have the existing application reviewed.';
+      result.className = 'result show';
+      return;
+    }
+
     const { error: profileError } = await db
       .from('users')
       .update({
