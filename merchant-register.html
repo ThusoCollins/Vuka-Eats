@@ -24,10 +24,11 @@ main{max-width:1080px;margin:0 auto;padding:38px 18px 70px}.intro{max-width:720p
 <div class="layout">
 <section class="panel">
 <h2>Your merchant account</h2><p class="sub">Sign in or create an account. Your application will be linked to this account so you can check its status.</p>
-<div class="tabs"><button type="button" id="loginTab" class="active">Sign in</button><button type="button" id="signupTab">Create account</button></div>
+<div id="authArea"><div class="tabs"><button type="button" id="loginTab" class="active">Sign in</button><button type="button" id="signupTab">Create account</button></div>
 <form id="loginForm"><div class="field-grid"><label class="field full">Email address<input id="loginEmail" type="email" autocomplete="email" required></label><label class="field full">Password<input id="loginPassword" type="password" autocomplete="current-password" required></label></div><div class="actions"><button class="primary" type="submit">Sign in</button></div></form>
 <form id="signupForm" hidden><div class="field-grid"><label class="field">Full name<input id="signupName" required maxlength="120" autocomplete="name"></label><label class="field">Mobile number<input id="signupPhone" type="tel" required maxlength="30" autocomplete="tel"></label><label class="field full">Email address<input id="signupEmail" type="email" required autocomplete="email"></label><label class="field full">Password<input id="signupPassword" type="password" minlength="8" required autocomplete="new-password"><span class="hint">Use at least 8 characters.</span></label></div><div class="actions"><button class="primary" type="submit">Create account</button></div></form>
 <div id="authMessage" class="message show" role="status">Sign in or create an account to start your application.</div>
+</div>
 <div id="applicationArea" hidden>
 <hr style="border:0;border-top:1px solid #E8E8E8;margin:24px 0">
 <h2>Business application</h2><p class="sub">Complete all required fields. Applications are reviewed before a store can appear in the marketplace.</p>
