@@ -1,18 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" role="img" aria-labelledby="title desc">
-  <title id="title">Dash Express</title>
-  <desc id="desc">Dash Express delivery logo with a parcel, location pin and speed lines.</desc>
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M18 55h48M8 80h58M24 105h42" stroke="#FF6A00" stroke-width="12"/>
-    <path d="M88 112V74a42 42 0 0 1 84 0v38" stroke="#1557D9" stroke-width="13"/>
-    <path d="M130 8c-24 0-43 19-43 43 0 31 43 67 43 67s43-36 43-67c0-24-19-43-43-43Z" fill="#FF6A00" stroke="#FF6A00"/>
-    <circle cx="130" cy="51" r="13" fill="#FFFFFF" stroke="#FFFFFF"/>
-    <path d="M84 112h94" stroke="#17243A" stroke-width="12"/>
-    <path d="M105 91h50l-6 29h-50z" fill="#1557D9" stroke="#1557D9"/>
-    <path d="M120 91v29" stroke="#FFFFFF" stroke-width="4"/>
-    <path d="M106 100h48" stroke="#FFFFFF" stroke-width="4"/>
-  </g>
-  <text x="205" y="83" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="800" font-style="italic" fill="#1557D9" letter-spacing="-3">Dash</text>
-  <rect x="205" y="96" width="300" height="48" rx="10" fill="#FF6A00"/>
-  <text x="225" y="132" font-family="Arial, Helvetica, sans-serif" font-size="36" font-weight="800" font-style="italic" fill="#FFFFFF" letter-spacing="1">EXPRESS</text>
-  <path d="M520 112h48m-35 17h35" stroke="#FF6A00" stroke-width="8" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 150" role="img" aria-labelledby="title desc"><title id="title">Dash Express</title><desc id="desc">Fast food delivery logo with a covered serving dish and motion lines.</desc><g fill="none" stroke="#06C167" stroke-width="12" stroke-linecap="round"><path d="M18 43h78"/><path d="M4 68h76"/><path d="M28 93h56"/></g><g fill="#111111"><path d="M94 91c0-47 38-85 85-85s85 38 85 85H94z"/><rect x="82" y="94" width="207" height="15" rx="7.5"/><rect x="163" y="0" width="32" height="13" rx="6.5"/></g><path d="M144 45c10-18 29-29 50-29" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/><text x="310" y="75" font-family="Arial,Helvetica,sans-serif" font-size="58" font-weight="900" letter-spacing="-3" fill="#111111">DASH</text><text x="312" y="119" font-family="Arial,Helvetica,sans-serif" font-size="34" font-weight="800" letter-spacing="3" fill="#06C167">EXPRESS</text></svg>
