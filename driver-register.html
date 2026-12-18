@@ -14,33 +14,43 @@
     @media(max-width:760px){.shell{padding:30px 15px 50px}.layout{grid-template-columns:1fr}.panel{padding:19px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.topbar{padding:12px 15px}}
 
     .auth-tabs {
-      display: flex;
+      display: flex !important;
+      width: 100%;
       gap: 12px;
-      padding: 7px;
-      margin: 20px 0 24px;
-      background: #eee9df;
-      border: 1px solid #e2dccf;
-      border-radius: 12px;
+      padding: 8px;
+      margin: 22px 0 26px;
+      background: #e7e1d5 !important;
+      border: 1px solid #c9c1b3;
+      border-radius: 14px;
     }
-    .auth-tab {
-      flex: 1;
-      min-height: 58px;
-      padding: 16px 20px;
-      border: 2px solid transparent;
-      border-radius: 9px;
-      background: #fff;
-      color: #173f35;
-      font-size: 15px;
-      font-weight: 750;
+    .auth-tabs .auth-tab {
+      appearance: none;
+      -webkit-appearance: none;
+      display: block;
+      flex: 1 1 50%;
+      min-width: 0;
+      min-height: 68px;
+      padding: 18px 12px;
+      border: 2px solid #173f35 !important;
+      border-radius: 10px;
+      background: #ffffff !important;
+      color: #173f35 !important;
+      opacity: 1 !important;
+      font-family: inherit;
+      font-size: 17px;
+      line-height: 1.25;
+      font-weight: 800;
+      text-align: center;
       cursor: pointer;
-      transition: background .15s ease, color .15s ease, border-color .15s ease;
+      box-shadow: 0 2px 5px #252b2820;
     }
-    .auth-tab.active {
-      background: #173f35;
-      border-color: #173f35;
-      color: #f5f0e6;
+    .auth-tabs .auth-tab.active {
+      background: #173f35 !important;
+      border-color: #173f35 !important;
+      color: #ffffff !important;
+      box-shadow: 0 3px 8px #173f3540;
     }
-    .auth-tab:focus-visible {
+    .auth-tabs .auth-tab:focus-visible {
       outline: 3px solid #d87542;
       outline-offset: 3px;
     }
@@ -48,8 +58,8 @@
     .auth-form[hidden] { display: none; }
     #authResult { margin-top: 18px; }
     @media(max-width:520px) {
-      .auth-tabs { gap: 8px; }
-      .auth-tab { min-height: 56px; padding: 14px 10px; font-size: 14px; }
+      .auth-tabs { gap: 8px; padding: 6px; }
+      .auth-tabs .auth-tab { min-height: 64px; padding: 16px 8px; font-size: 16px; }
     }
 
   </style>
