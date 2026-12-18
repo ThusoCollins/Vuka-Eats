@@ -63,7 +63,15 @@
     }
 
   .brand-logo{display:block;width:160px;max-width:100%;height:64px;object-fit:contain;box-sizing:border-box;background:#fff;border-radius:8px;padding:4px}
-    </style>
+    
+    /* Dash Express consistent mobile-first visual system */
+    :root{--green:#171717;--green2:#292929;--ivory:#fff;--orange:#ffd400;--ink:#171717;--muted:#5f6368;--line:#e5e5e5;--soft:#fff8d9}
+    body{background:#f7f7f7;color:#171717;font-family:Arial,Helvetica,sans-serif}
+    .topbar{background:#171717!important}.primary,.auth-tabs .auth-tab.active{background:#ffd400!important;color:#171717!important;border-color:#171717!important}
+    .eyebrow{color:#9b2027}.panel{border-radius:10px;border-color:#e2e2e2;box-shadow:0 2px 8px #00000008}
+    .notice{background:#fff4c2;border-color:#e6ca53;color:#332b10}
+    @media(max-width:520px){.shell{padding:24px 12px 42px}.brand-logo{width:125px!important;height:52px!important}}
+  </style>
 </head>
 <body>
   <header class="topbar">
