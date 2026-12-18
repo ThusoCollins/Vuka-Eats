@@ -1,13 +1,14 @@
 (function(){
 const db=window.vukaSupabase;
 const $=id=>document.getElementById(id);
-const authMessage=$('authMessage'),applicationArea=$('applicationArea');
+const authMessage=$('authMessage'),applicationArea=$('applicationArea'),authArea=$('authArea');
 function message(node,text,error){node.textContent=text;node.className='message show'+(error?' error':'');}
 function setTab(tab){const signup=tab==='signup';$('loginForm').hidden=signup;$('signupForm').hidden=!signup;$('loginTab').classList.toggle('active',!signup);$('signupTab').classList.toggle('active',signup);}
 $('loginTab').addEventListener('click',()=>setTab('login'));
 $('signupTab').addEventListener('click',()=>setTab('signup'));
 $('registrationStatus').addEventListener('change',e=>{$('registrationNumberField').hidden=e.target.value!=='registered';$('registrationNumber').required=e.target.value==='registered';});
 async function loadApplication(user){
+authArea.hidden=true;
 applicationArea.hidden=false;
 $('authMessage').hidden=true;
 const {data,error}=await db.from('merchant_applications').select('id,business_name,application_status,review_notes,submitted_at,merchant_id,store_id').eq('user_id',user.id).order('submitted_at',{ascending:false}).limit(1);
@@ -27,7 +28,7 @@ $('existingApplication').hidden=true;
 }
 async function updateSession(session){
 if(session){await loadApplication(session.user);}
-else{applicationArea.hidden=true;$('authMessage').hidden=false;message(authMessage,'Sign in or create an account to start your application.');}
+else{applicationArea.hidden=true;authArea.hidden=false;$('authMessage').hidden=false;message(authMessage,'Sign in or create an account to start your application.');}
 }
 if(!db){message(authMessage,'Supabase did not initialise. Reload the page and check the connection.',true);return;}
 $('signupForm').addEventListener('submit',async e=>{
