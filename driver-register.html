@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173f35">
+  <title>Become a Driver | Local Market</title>
+  <style>
+    :root{--green:#173f35;--green2:#245849;--ivory:#f5f0e6;--orange:#d87542;--ink:#252b28;--muted:#737b75;--line:#e7e3da;--white:#fff;--soft:#f8f7f2}
+    *{box-sizing:border-box}body{margin:0;background:var(--ivory);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:inherit}
+    .topbar{min-height:72px;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px max(20px,calc((100% - 1120px)/2))}.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:750}.brand-mark{width:38px;height:38px;border:1px solid #ffffff70;border-radius:11px;display:grid;place-items:center}.top-link{font-size:13px;color:#fff;text-decoration:none}
+    .shell{max-width:1120px;margin:0 auto;padding:42px 22px 70px}.intro{max-width:700px;margin-bottom:27px}.eyebrow{font-size:10px;letter-spacing:1.6px;font-weight:800;color:var(--orange)}h1{font-size:clamp(30px,5vw,46px);line-height:1.08;letter-spacing:-1.6px;color:var(--green);margin:12px 0}p{line-height:1.65}.intro p{color:var(--muted);max-width:620px}
+    .layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,.8fr);gap:22px;align-items:start}.panel{background:#fff;border:1px solid #e8e4db;border-radius:16px;padding:25px;box-shadow:0 12px 35px #1b31270b}.panel h2{font-size:19px;color:var(--green);margin:0 0 7px}.subtext{font-size:13px;color:var(--muted);margin:0 0 22px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.field{display:grid;gap:7px}.field.full{grid-column:1/-1}label{font-size:12px;font-weight:700;color:#4d5b52}input,select,textarea{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;padding:12px 13px;color:var(--ink);font:inherit;font-size:13px;min-height:44px}input:focus,select:focus,textarea:focus{outline:2px solid #173f3530;border-color:var(--green)}.check{display:flex;align-items:flex-start;gap:10px;font-size:12px;color:#59645d;line-height:1.5}.check input{width:17px;height:17px;min-height:0;margin:1px 0 0;flex:0 0 auto}.actions{display:flex;align-items:center;gap:12px;margin-top:21px;flex-wrap:wrap}.primary{border:0;border-radius:8px;background:var(--green);color:#fff;padding:13px 18px;font-size:13px;font-weight:750;cursor:pointer}.primary:hover{background:var(--green2)}.back{font-size:12px;color:var(--green);font-weight:700;text-decoration:none}.side{display:grid;gap:14px}.side .panel{padding:21px}.side h2{font-size:16px}.side ul{padding-left:18px;margin:12px 0 0;color:#59645d;font-size:12px;line-height:1.8}.notice{background:#f8f2e9;border:1px solid #eadac8;border-radius:10px;padding:14px;color:#71553f;font-size:12px;line-height:1.6}.result{display:none;margin-top:18px;padding:15px;border:1px solid #d9e5dc;background:#f1f6f1;border-radius:9px;font-size:13px;line-height:1.6}.result.show{display:block}.result strong{color:var(--green)}footer{border-top:1px solid var(--line);padding:22px;text-align:center;color:var(--muted);font-size:11px}
+    @media(max-width:760px){.shell{padding:30px 15px 50px}.layout{grid-template-columns:1fr}.panel{padding:19px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.topbar{padding:12px 15px}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><span class="brand-mark">V</span><span>Local Market</span></a>
+    <a class="top-link" href="index.html">Back to marketplace</a>
+  </header>
+  <main class="shell">
+    <section class="intro">
+      <span class="eyebrow">DRIVER NETWORK</span>
+      <h1>Deliver locally. Work independently.</h1>
+      <p>Register your interest in becoming a delivery driver in the Thohoyandou service area. Applications will require verification before a driver account can be activated.</p>
+    </section>
+    <div class="layout">
+      <section class="panel">
+        <h2>Driver application</h2>
+        <p class="subtext">Complete the details below to preview the application process.</p>
+        <form id="driverForm">
+          <div class="form-grid">
+            <div class="field"><label for="fullName">Full name</label><input id="fullName" name="fullName" autocomplete="name" required maxlength="120"></div>
+            <div class="field"><label for="phone">Mobile number</label><input id="phone" name="phone" type="tel" autocomplete="tel" required maxlength="25" placeholder="e.g. 071 234 5678"></div>
+            <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="160"></div>
+            <div class="field"><label for="area">Area or suburb</label><input id="area" name="area" required maxlength="100" placeholder="e.g. Thohoyandou"></div>
+            <div class="field"><label for="vehicle">Vehicle type</label><select id="vehicle" name="vehicle" required><option value="">Select vehicle</option><option>Motorcycle</option><option>Car</option><option>Small van</option><option>Bicycle</option><option>Other</option></select></div>
+            <div class="field"><label for="registration">Vehicle registration</label><input id="registration" name="registration" required maxlength="20" autocapitalize="characters"></div>
+            <div class="field"><label for="licence">Do you hold a valid driving licence?</label><select id="licence" name="licence" required><option value="">Select an answer</option><option value="yes">Yes</option><option value="no">No</option></select></div>
+            <div class="field"><label for="availability">Availability</label><select id="availability" name="availability" required><option value="">Select availability</option><option>Weekdays</option><option>Weekends</option><option>Weekdays and weekends</option><option>Flexible</option></select></div>
+            <div class="field full"><label for="notes">Additional information (optional)</label><textarea id="notes" name="notes" rows="3" maxlength="600" placeholder="Tell us about your delivery experience or availability."></textarea></div>
+            <div class="field full"><label class="check"><input id="consent" type="checkbox" required><span>I confirm that the information entered is accurate and understand that this page is a demonstration. No application is being submitted or stored.</span></label></div>
+          </div>
+          <div class="actions"><button class="primary" type="submit">Preview application</button><a class="back" href="index.html">Cancel</a></div>
+        </form>
+        <div class="result" id="result" role="status" aria-live="polite"></div>
+      </section>
+      <aside class="side">
+        <section class="panel"><h2>What you will need</h2><ul><li>A valid contact number and email address.</li><li>Relevant driving licence for the vehicle used.</li><li>Vehicle and registration details.</li><li>Identity and vehicle documents for secure verification after the application system is connected.</li></ul></section>
+        <section class="notice"><strong>Prototype notice</strong><br>This form is not connected to a server. It does not create an account, submit an application, upload documents, or save the information entered. Do not enter identity numbers, licence numbers, banking details, or upload personal documents on this demonstration page.</section>
+      </aside>
+    </div>
+  </main>
+  <footer>Local Market · Thohoyandou · Driver registration prototype</footer>
+  <script>
+    const form = document.getElementById('driverForm');
+    const result = document.getElementById('result');
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const name = document.getElementById('fullName').value.trim();
+      const vehicle = document.getElementById('vehicle').value;
+      result.innerHTML = '<strong>Preview prepared for ' + escapeText(name) + '.</strong><br>Vehicle type: ' + escapeText(vehicle) + '.<br>This is only a local preview. No information has been sent or saved. Secure application submission will be enabled after the backend and document-verification workflow are implemented.';
+      result.classList.add('show');
+      result.scrollIntoView({behavior:'smooth',block:'nearest'});
+    });
+    function escapeText(value) {
+      return value.replace(/[&<>"']/g, function (character) {
+        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character];
+      });
+    }
+  </script>
+</body>
+</html>
