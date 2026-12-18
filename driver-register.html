@@ -25,13 +25,41 @@
       <h1>Deliver locally. Work independently.</h1>
       <p>Register your interest in becoming a delivery driver in the Thohoyandou service area. Applications will require verification before a driver account can be activated.</p>
     </section>
-    <section class="panel" id="authPanel" style="margin-bottom:22px;">
+<section class="panel" id="authPanel" style="margin-bottom:22px;">
   <h2>Driver account</h2>
-  <p class="subtext">Create an account or sign in to continue.</p>
+  <p class="subtext">Sign in or create an account to continue.</p>
 
-  <div class="form-grid">
-    <form id="signupForm">
-      <h3>Create an account</h3>
+  <div class="auth-tabs">
+    <button type="button" class="auth-tab active" id="loginTab">
+      Sign in
+    </button>
+    <button type="button" class="auth-tab" id="signupTab">
+      Create account
+    </button>
+  </div>
+
+  <div class="auth-form-container">
+
+    <form id="loginForm" class="auth-form">
+      <h3>Welcome back</h3>
+
+      <div class="field">
+        <label for="loginEmail">Email address</label>
+        <input id="loginEmail" type="email" required autocomplete="email">
+      </div>
+
+      <div class="field">
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" required autocomplete="current-password">
+      </div>
+
+      <div class="actions">
+        <button class="primary" type="submit">Sign in</button>
+      </div>
+    </form>
+
+    <form id="signupForm" class="auth-form" hidden>
+      <h3>Create your driver account</h3>
 
       <div class="field">
         <label for="accountName">Full name</label>
@@ -58,27 +86,10 @@
       </div>
     </form>
 
-    <form id="loginForm">
-      <h3>Already registered?</h3>
-
-      <div class="field">
-        <label for="loginEmail">Email address</label>
-        <input id="loginEmail" type="email" required>
-      </div>
-
-      <div class="field">
-        <label for="loginPassword">Password</label>
-        <input id="loginPassword" type="password" required autocomplete="current-password">
-      </div>
-
-      <div class="actions">
-        <button class="primary" type="submit">Sign in</button>
-      </div>
-    </form>
   </div>
 
   <div class="result show" id="authResult" role="status" aria-live="polite">
-    Create an account or sign in to continue.
+    Sign in to continue.
   </div>
 </section>
     <div class="layout">
