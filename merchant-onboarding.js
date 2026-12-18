@@ -13,15 +13,12 @@ applicationArea.hidden=false;
 $('authMessage').hidden=true;
 $('applicationForm').hidden=true;
 $('existingApplication').hidden=true;
-const [profileResult,driverResult]=await Promise.all([
-db.from('users').select('role').eq('id',user.id).maybeSingle(),
-db.from('driver_applications').select('id').eq('user_id',user.id).limit(1)
-]);
-if(profileResult.error || driverResult.error){
+const {data:accountAvailable,error:eligibilityError}=await db.rpc('account_type_available',{p_requested_type:'merchant'});
+if(eligibilityError || accountAvailable !== true){
+if(eligibilityError){
 message($('applicationMessage'),'We could not verify this account type. Please try again later.',true);
 return;
 }
-if(profileResult.data?.role==='driver' || (driverResult.data||[]).length>0){
 message($('existingApplication'),'This account is reserved for driver registration and cannot be used to apply as a merchant. Sign out and use a different account for merchant registration.',true);
 $('existingApplication').hidden=false;
 return;
