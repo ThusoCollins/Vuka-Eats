@@ -353,17 +353,17 @@ async function updateInterface(session) {
   applicationPanel.hidden = true;
   showMessage('Checking account eligibility...');
 
-  const [profileResult, merchantResult] = await Promise.all([
-    db.from('users').select('role').eq('id', session.user.id).maybeSingle(),
-    db.from('merchant_applications').select('id').eq('user_id', session.user.id).limit(1)
-  ]);
+  const { data: accountAvailable, error: eligibilityError } = await db.rpc(
+    'account_type_available',
+    { p_requested_type: 'driver' }
+  );
 
-  if (profileResult.error || merchantResult.error) {
+  if (eligibilityError) {
     showAccountConflict('We could not verify this account type. The driver application is unavailable until the account can be checked. Please try again later.');
     return;
   }
 
-  if (profileResult.data?.role === 'merchant_owner' || (merchantResult.data || []).length > 0) {
+  if (accountAvailable !== true) {
     showAccountConflict('This account is reserved for merchant registration and cannot be used to apply as a driver. Sign out and use a different account for driver registration.');
     return;
   }
