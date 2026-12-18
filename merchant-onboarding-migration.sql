@@ -4,7 +4,9 @@
 
 ALTER TABLE public.merchants
   ADD COLUMN IF NOT EXISTS merchant_type text NOT NULL DEFAULT 'restaurant'
-  CHECK (merchant_type IN ('restaurant','takeaway','home_based'));
+    CHECK (merchant_type IN ('restaurant','takeaway','home_based')),
+  ADD COLUMN IF NOT EXISTS contact_person text,
+  ADD COLUMN IF NOT EXISTS contact_email text;
 
 CREATE TABLE IF NOT EXISTS public.merchant_applications (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -105,7 +107,7 @@ BEGIN
   IF p_decision = 'approved' THEN
     INSERT INTO public.merchants (
       owner_user_id, legal_name, trading_name, registration_number,
-      verification_status, merchant_type
+      verification_status, merchant_type, contact_person, contact_email
     ) VALUES (
       v_app.user_id,
       v_app.business_name,
@@ -135,6 +137,18 @@ BEGIN
       false
     )
     RETURNING id INTO v_store_id;
+
+    IF v_app.opening_time IS NOT NULL AND v_app.closing_time IS NOT NULL THEN
+      INSERT INTO public.store_hours (store_id, weekday, opens_at, closes_at, is_closed)
+      SELECT v_store_id,
+        CASE day_name
+          WHEN 'Sunday' THEN 0 WHEN 'Monday' THEN 1 WHEN 'Tuesday' THEN 2
+          WHEN 'Wednesday' THEN 3 WHEN 'Thursday' THEN 4 WHEN 'Friday' THEN 5
+          WHEN 'Saturday' THEN 6
+        END,
+        v_app.opening_time, v_app.closing_time, false
+      FROM unnest(v_app.operating_days) AS day_name;
+    END IF;
 
     UPDATE public.users SET role = 'merchant_owner'
     WHERE id = v_app.user_id;
