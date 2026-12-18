@@ -18,6 +18,57 @@ const products=[
  {id:108,name:'Chocolate milkshake',store:'Township Chicken Spot',price:38.00,visual:'SHAKE',category:'Drinks & desserts'}
 ];
 let activeCategory='All';let cart=[];
+const DELIVERY_ADDRESS_KEY='dashExpressDeliveryAddress';
+let deliveryAddress=null;
+function formatDeliveryAddress(address){return [address.street,address.area].filter(Boolean).join(', ');}
+function loadDeliveryAddress(){
+  try{const saved=localStorage.getItem(DELIVERY_ADDRESS_KEY);if(!saved)return null;const parsed=JSON.parse(saved);return parsed&&parsed.street&&parsed.area?parsed:null;}catch(error){return null;}
+}
+function updateDeliveryLocationLabel(){
+  const label=$('#locationLabel');
+  if(label)label.textContent=deliveryAddress?formatDeliveryAddress(deliveryAddress):'Address required';
+}
+function openDeliveryAddressDialog(){
+  const form=$('#deliveryAddressForm');
+  if(deliveryAddress){
+    $('#deliveryStreet').value=deliveryAddress.street||'';
+    $('#deliveryArea').value=deliveryAddress.area||'';
+    $('#deliveryLandmark').value=deliveryAddress.landmark||'';
+    $('#deliveryLatitude').value=deliveryAddress.latitude??'';
+    $('#deliveryLongitude').value=deliveryAddress.longitude??'';
+    $('#mapPinStatus').textContent=deliveryAddress.latitude!=null?'Map pin saved.':'You can continue without sharing your GPS location.';
+  }else{
+    form.reset();
+    $('#mapPinStatus').textContent='You can continue without sharing your GPS location.';
+  }
+  $('#addressFormError').hidden=true;
+  const dialog=$('#deliveryAddressDialog');
+  if(!dialog.open)dialog.showModal();
+}
+function saveDeliveryAddress(event){
+  event.preventDefault();
+  const street=$('#deliveryStreet').value.trim();
+  const area=$('#deliveryArea').value.trim();
+  if(!street||!area){$('#addressFormError').textContent='Enter both the street or location description and your village, suburb or town.';$('#addressFormError').hidden=false;return;}
+  const address={street,area,landmark:$('#deliveryLandmark').value.trim(),latitude:$('#deliveryLatitude').value?Number($('#deliveryLatitude').value):null,longitude:$('#deliveryLongitude').value?Number($('#deliveryLongitude').value):null,updatedAt:new Date().toISOString()};
+  try{localStorage.setItem(DELIVERY_ADDRESS_KEY,JSON.stringify(address));}
+  catch(error){$('#addressFormError').textContent='This browser could not save your address. Check your browser storage settings and try again.';$('#addressFormError').hidden=false;return;}
+  deliveryAddress=address;
+  updateDeliveryLocationLabel();
+  $('#deliveryAddressDialog').close();
+}
+function addCurrentLocationPin(){
+  const status=$('#mapPinStatus');
+  if(!navigator.geolocation){status.textContent='Location services are not available in this browser. You can continue without a map pin.';return;}
+  status.textContent='Requesting location permission…';
+  navigator.geolocation.getCurrentPosition(position=>{
+    $('#deliveryLatitude').value=position.coords.latitude;
+    $('#deliveryLongitude').value=position.coords.longitude;
+    status.textContent='Map pin added. Your written address is still required.';
+  },error=>{
+    status.textContent=error.code===1?'Location permission was declined. You can continue without a map pin.':'Could not get your location. You can continue without a map pin.';
+  },{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+}
 const $=s=>document.querySelector(s);const money=n=>'R'+n.toFixed(2);
 function renderCategories(){const categoryList=$('#categoryList');if(!categoryList)return;categoryList.innerHTML=categories.map(([name,icon])=>`<button class="category-card ${activeCategory===name?'active':''}" data-category="${name}"><span class="category-icon">${icon}</span><strong>${name}</strong></button>`).join('');document.querySelectorAll('[data-category]').forEach(b=>b.addEventListener('click',()=>{activeCategory=b.dataset.category;renderCategories();renderAll()}));}
 function renderStores(){const q=$('#searchInput').value.toLowerCase();const filtered=stores.filter(s=>(activeCategory==='All'||s.type===activeCategory)&&(`${s.name} ${s.type} ${s.desc}`).toLowerCase().includes(q));$('#storeCount').textContent=`${filtered.length} ${filtered.length===1?'restaurant':'restaurants'}` ;$('#storeGrid').innerHTML=filtered.length?filtered.map(s=>`<article class="store-card"><div class="store-visual" style="background:${s.bg}"><small>${s.tag}</small><span class="store-kind">${s.kind}</span><strong>${s.visual}</strong></div><div class="store-info"><h3>${s.name}</h3><p>${s.desc}</p><div class="store-meta"><span>Rating <b>${s.rating}</b> · ${s.time}</span><span>${s.fee}</span></div></div></article>`).join(''):'<p class="muted">No restaurants match your search. Try another category or search term.</p>';}
@@ -29,4 +80,4 @@ function renderCart(){const count=cart.reduce((n,x)=>n+x.qty,0);const total=cart
 function showInfo(title,text,eyebrow='NEXT DEVELOPMENT PHASE'){$('#dialogTitle').textContent=title;$('#dialogText').textContent=text;$('#dialogEyebrow').textContent=eyebrow;$('#infoDialog').showModal()}
 function openCart(){$('#overlay').hidden=false;$('#cartDrawer').classList.add('open');$('#cartDrawer').setAttribute('aria-hidden','false')}
 function closeCart(){$('#overlay').hidden=true;$('#cartDrawer').classList.remove('open');$('#cartDrawer').setAttribute('aria-hidden','true')}
-$('#searchInput').addEventListener('input',renderAll);$('#clearFilters').addEventListener('click',()=>{activeCategory='All';$('#searchInput').value='';renderCategories();renderAll()});$('#openCart').addEventListener('click',openCart);$('#closeCart').addEventListener('click',closeCart);$('#overlay').addEventListener('click',closeCart);$('#changeLocation').addEventListener('click',()=>{const area=prompt('Enter your delivery area or suburb:');if(area&&area.trim())$('#locationLabel').textContent=area.trim()});$('#checkoutButton').addEventListener('click',()=>showInfo('Checkout is not connected yet','The next implementation phase will add customer accounts, delivery address validation, delivery fee calculation, order creation and payment integration. Your demo basket is still available.','DEMO CHECKOUT'));$('#year').textContent=new Date().getFullYear();renderCategories();renderAll();renderCart();
+$('#deliveryAddressForm').addEventListener('submit',saveDeliveryAddress);$('#useCurrentLocation').addEventListener('click',addCurrentLocationPin);deliveryAddress=loadDeliveryAddress();updateDeliveryLocationLabel();if(!deliveryAddress)openDeliveryAddressDialog();$('#searchInput').addEventListener('input',renderAll);$('#clearFilters').addEventListener('click',()=>{activeCategory='All';$('#searchInput').value='';renderCategories();renderAll()});$('#openCart').addEventListener('click',openCart);$('#closeCart').addEventListener('click',closeCart);$('#overlay').addEventListener('click',closeCart);$('#changeLocation').addEventListener('click',openDeliveryAddressDialog);$('#checkoutButton').addEventListener('click',()=>showInfo('Checkout is not connected yet',deliveryAddress?'Delivery address: '+formatDeliveryAddress(deliveryAddress)+(deliveryAddress.landmark?' (Landmark: '+deliveryAddress.landmark+')':'')+'. The next development phase will connect this saved address to a real order and delivery workflow. Your demo basket is still available.':'Please enter a delivery address before checkout.','DEMO CHECKOUT'));$('#year').textContent=new Date().getFullYear();renderCategories();renderAll();renderCart();
