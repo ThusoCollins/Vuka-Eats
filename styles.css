@@ -170,3 +170,13 @@ a{color:#048B4A}
     gap:9px;
   }
 }
+
+
+/* Restaurant listings: one full-width card per row on mobile. Keep existing card and image heights unchanged. */
+@media(max-width:800px){
+  .store-grid{
+    grid-template-columns:minmax(0,1fr)!important;
+    width:100%;
+  }
+  .store-card{width:100%;}
+}
