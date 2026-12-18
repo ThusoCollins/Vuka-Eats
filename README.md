@@ -40,3 +40,7 @@ Open `index.html` in a modern browser. For development, serve this directory wit
 
 ## Next engineering milestone
 Build the backend schema, authentication and role-based access control, then connect customer checkout and merchant order acceptance. Confirm the launch town/service boundary and delivery operating model before enabling live delivery pricing or dispatch.
+
+
+## Visual identity update
+The prototype now uses a forest green, warm ivory, burnt orange and charcoal palette. Visual category, store and product markers use text labels rather than emoji.
