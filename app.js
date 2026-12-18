@@ -1,11 +1,11 @@
 const categories=[['All','ALL'],['Burgers','BURG'],['Pizza','PIZZA'],['Chicken','CHICK'],['Traditional meals','MEALS'],['Kota & local','KOTA'],['Drinks & desserts','DRINKS']];
 const stores=[
- {id:1,name:'Neighbourhood Kitchen',type:'Traditional meals',desc:'Home-style plates and local favourites',time:'25–40 min',fee:'From R18',rating:'4.8',visual:'NK',bg:'#f1e5d7',tag:'LOCAL FAVOURITE',kind:'RESTAURANT'},
- {id:2,name:'Flame & Bun',type:'Burgers',desc:'Fresh burgers, chips and combo meals',time:'20–35 min',fee:'From R18',rating:'4.7',visual:'F&B',bg:'#f6e8dc',tag:'POPULAR',kind:'TAKEAWAY'},
- {id:3,name:'Mama T’s Kitchen',type:'Traditional meals',desc:'Homemade meals prepared to order',time:'30–45 min',fee:'From R20',rating:'4.9',visual:'MT',bg:'#f0dfdc',tag:'HOME KITCHEN',kind:'HOME-BASED VENDOR'},
- {id:4,name:'Township Chicken Spot',type:'Chicken',desc:'Grilled chicken, wings and sides',time:'25–40 min',fee:'From R20',rating:'4.8',visual:'TCS',bg:'#f3ead7',tag:'FRESHLY PREPARED',kind:'TAKEAWAY'},
- {id:5,name:'Stone Oven Pizza',type:'Pizza',desc:'Pizzas made fresh when you order',time:'30–45 min',fee:'From R22',rating:'4.6',visual:'SOP',bg:'#f6e4df',tag:'MADE TO ORDER',kind:'RESTAURANT'},
- {id:6,name:'Kota Corner',type:'Kota & local',desc:'Kotas, chips and township street food',time:'20–35 min',fee:'From R18',rating:'4.7',visual:'KC',bg:'#e9eddf',tag:'LOCAL PICK',kind:'HOME-BASED VENDOR'}
+ {id:1,name:'Neighbourhood Kitchen',type:'Traditional meals',desc:'Home-style plates and local favourites',time:'25–40 min',fee:'From R18',rating:'4.8',visual:'NK',bg:'#F5F5F5',tag:'LOCAL FAVOURITE',kind:'RESTAURANT'},
+ {id:2,name:'Flame & Bun',type:'Burgers',desc:'Fresh burgers, chips and combo meals',time:'20–35 min',fee:'From R18',rating:'4.7',visual:'F&B',bg:'#F5F5F5',tag:'POPULAR',kind:'TAKEAWAY'},
+ {id:3,name:'Mama T’s Kitchen',type:'Traditional meals',desc:'Homemade meals prepared to order',time:'30–45 min',fee:'From R20',rating:'4.9',visual:'MT',bg:'#F5F5F5',tag:'HOME KITCHEN',kind:'HOME-BASED VENDOR'},
+ {id:4,name:'Township Chicken Spot',type:'Chicken',desc:'Grilled chicken, wings and sides',time:'25–40 min',fee:'From R20',rating:'4.8',visual:'TCS',bg:'#F5F5F5',tag:'FRESHLY PREPARED',kind:'TAKEAWAY'},
+ {id:5,name:'Stone Oven Pizza',type:'Pizza',desc:'Pizzas made fresh when you order',time:'30–45 min',fee:'From R22',rating:'4.6',visual:'SOP',bg:'#F5F5F5',tag:'MADE TO ORDER',kind:'RESTAURANT'},
+ {id:6,name:'Kota Corner',type:'Kota & local',desc:'Kotas, chips and township street food',time:'20–35 min',fee:'From R18',rating:'4.7',visual:'KC',bg:'#F5F5F5',tag:'LOCAL PICK',kind:'HOME-BASED VENDOR'}
 ];
 const products=[
  {id:101,name:'Classic beef burger',store:'Flame & Bun',price:65.00,visual:'BURGER',category:'Burgers'},
