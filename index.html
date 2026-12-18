@@ -11,7 +11,7 @@
   <header class="topbar">
     <a class="brand" href="#home" aria-label="Local Market home"><span class="brand-mark">L</span><span>local<span class="brand-light">market</span></span></a>
     <div class="delivery-location"><span class="pin">⌖</span><span><small>Delivering to</small><strong id="locationLabel">Thohoyandou</strong></span><button id="changeLocation" class="text-button">Change</button></div>
-    <div class="top-actions"><button class="text-button" id="merchantAccess">Merchant portal</button><button class="cart-button" id="openCart">Cart <span id="cartCount">0</span></button></div>
+    <div class="top-actions"><a class="text-button merchant-link" href="merchant.html">Merchant portal</a><button class="cart-button" id="openCart">Cart <span id="cartCount">0</span></button></div>
   </header>
   <main id="home" class="page-shell">
     <section class="hero">
@@ -21,7 +21,7 @@
     <section class="category-section"><div class="section-heading"><div><span class="eyebrow">EXPLORE THE MARKET</span><h2>What are you looking for?</h2></div><span class="muted" id="storeCount">6 local stores</span></div><div class="category-list" id="categoryList"></div></section>
     <section class="store-section"><div class="section-heading"><div><span class="eyebrow">PICKED FOR YOUR AREA</span><h2>Stores near you</h2></div><button class="text-button" id="clearFilters">View all stores ↗</button></div><div class="store-grid" id="storeGrid"></div></section>
     <section class="product-section"><div class="section-heading"><div><span class="eyebrow">FROM LOCAL SELLERS</span><h2>Popular right now</h2></div><span class="muted">Sample catalogue</span></div><div class="product-grid" id="productGrid"></div></section>
-    <section class="merchant-banner"><div><span class="eyebrow">GROW WITH YOUR COMMUNITY</span><h2>Run a local business?</h2><p>Bring your products online and reach more customers in your area.</p></div><button id="joinMerchant" class="light-button">Become a merchant ↗</button></section>
+    <section class="merchant-banner"><div><span class="eyebrow">GROW WITH YOUR COMMUNITY</span><h2>Run a local business?</h2><p>Bring your products online and reach more customers in your area.</p></div><a href="merchant.html#onboarding" class="light-button">Become a merchant</a></section>
   </main>
   <footer><div class="brand"><span class="brand-mark">L</span><span>local<span class="brand-light">market</span></span></div><span>Independent local marketplace prototype · South Africa</span><span>© <span id="year"></span> Local Market</span></footer>
   <div class="overlay" id="overlay" hidden></div>

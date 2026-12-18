@@ -44,3 +44,9 @@ Build the backend schema, authentication and role-based access control, then con
 
 ## Visual identity update
 The prototype now uses a forest green, warm ivory, burnt orange and charcoal palette. Visual category, store and product markers use text labels rather than emoji.
+
+
+## Merchant dashboard prototype
+Open `merchant.html` to explore the merchant workspace: overview, sample order management, product catalogue (add/edit/pause/delete), store profile and merchant application draft. Demo data is stored in the current browser only. It does not create real accounts, submit applications, receive real orders or process payments. Do not enter sensitive identity or banking information.
+
+The marketplace remains a static prototype. Production use requires a backend, authentication, database access controls, server-side validation, payment integration and deployment.
