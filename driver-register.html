@@ -112,21 +112,145 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script> 
   <script src="supabase-client.js"></script>
   <script>
-    const form = document.getElementById('driverForm');
-    const result = document.getElementById('result');
-    form.addEventListener('submit', function (event) {
-      event.preventDefault();
-      if (!form.reportValidity()) return;
-      const name = document.getElementById('fullName').value.trim();
-      const vehicle = document.getElementById('vehicle').value;
-      result.innerHTML = '<strong>Preview prepared for ' + escapeText(name) + '.</strong><br>Vehicle type: ' + escapeText(vehicle) + '.<br>This is only a local preview. No information has been sent or saved. Secure application submission will be enabled after the backend and document-verification workflow are implemented.';
-      result.classList.add('show');
-      result.scrollIntoView({behavior:'smooth',block:'nearest'});
-    });
-    function escapeText(value) {
-      return value.replace(/[&<>"']/g, function (character) {
-        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character];
+    const db = window.vukaSupabase;
+
+const authPanel = document.getElementById('authPanel');
+const applicationPanel = document.getElementById('applicationPanel');
+const authResult = document.getElementById('authResult');
+const signupForm = document.getElementById('signupForm');
+const loginForm = document.getElementById('loginForm');
+const applicationForm = document.getElementById('driverForm');
+
+function showMessage(message, isError = false) {
+  authResult.textContent = message;
+  authResult.style.background = isError ? '#fff1ef' : '#f1f6f1';
+  authResult.style.borderColor = isError ? '#e7b7b0' : '#d9e5dc';
+}
+
+function updateInterface(session) {
+  const loggedIn = Boolean(session);
+
+  authPanel.hidden = loggedIn;
+  applicationPanel.hidden = !loggedIn;
+
+  if (loggedIn) {
+    showMessage('Signed in as ' + session.user.email);
+  }
+}
+
+if (!db) {
+  showMessage('Supabase could not initialise. Check the client configuration.', true);
+  signupForm.querySelector('button').disabled = true;
+  loginForm.querySelector('button').disabled = true;
+} else {
+
+  signupForm.addEventListener('submit', async function(event) {
+    event.preventDefault();
+
+    const button = signupForm.querySelector('button');
+    button.disabled = true;
+    showMessage('Creating your account...');
+
+    try {
+      const { data, error } = await db.auth.signUp({
+        email: document.getElementById('signupEmail').value.trim(),
+        password: document.getElementById('signupPassword').value,
+        options: {
+          data: {
+            full_name: document.getElementById('accountName').value.trim(),
+            phone: document.getElementById('accountPhone').value.trim()
+          }
+        }
       });
+
+      if (error) throw error;
+
+      if (data.session) {
+        updateInterface(data.session);
+        signupForm.reset();
+      } else {
+        showMessage(
+          'Account created. Check your email for the confirmation link. After confirming, sign in here.'
+        );
+      }
+
+    } catch (error) {
+      showMessage(error.message, true);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  loginForm.addEventListener('submit', async function(event) {
+    event.preventDefault();
+
+    const button = loginForm.querySelector('button');
+    button.disabled = true;
+    showMessage('Signing in...');
+
+    try {
+      const { data, error } = await db.auth.signInWithPassword({
+        email: document.getElementById('loginEmail').value.trim(),
+        password: document.getElementById('loginPassword').value
+      });
+
+      if (error) throw error;
+
+      updateInterface(data.session);
+      loginForm.reset();
+
+    } catch (error) {
+      showMessage(error.message, true);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  db.auth.onAuthStateChange((_event, session) => {
+    updateInterface(session);
+  });
+
+  db.auth.getSession().then(({ data, error }) => {
+    if (error) {
+      showMessage(error.message, true);
+      return;
+    }
+
+    updateInterface(data.session);
+  });
+
+  const signOutButton = document.createElement('button');
+  signOutButton.type = 'button';
+  signOutButton.className = 'primary';
+  signOutButton.textContent = 'Sign out';
+  signOutButton.style.marginTop = '12px';
+
+  signOutButton.addEventListener('click', async function() {
+    const { error } = await db.auth.signOut();
+
+    if (error) {
+      showMessage(error.message, true);
+    } else {
+      showMessage('You have signed out successfully.');
+    }
+  });
+
+  authPanel.appendChild(signOutButton);
+}
+
+applicationForm.addEventListener('submit', function(event) {
+  event.preventDefault();
+
+  if (!db) return;
+
+  showMessage(
+    'Your account is authenticated. Driver application submission is not yet enabled.'
+  );
+
+  applicationPanel.scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
     }
   </script>
 </body>
