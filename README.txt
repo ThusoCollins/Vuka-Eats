@@ -1,4 +1,4 @@
-VUKA EATS ADMIN DASHBOARD - FRONT-END PROTOTYPE
+DASH EXPRESS ADMIN DASHBOARD - web application foundation
 
 FILES
 - admin.html
