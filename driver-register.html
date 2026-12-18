@@ -249,14 +249,75 @@ if (!db) {
   authPanel.appendChild(signOutButton);
 }
 
-applicationForm.addEventListener('submit', function(event) {
+
+applicationForm.addEventListener('submit', async function(event) {
   event.preventDefault();
 
   if (!db) return;
 
-  showMessage(
-    'Your account is authenticated. Driver application submission is not yet enabled.'
-  );
+  const button = applicationForm.querySelector('button[type="submit"]');
+  const result = document.getElementById('result');
+
+  button.disabled = true;
+  result.textContent = 'Submitting your application...';
+  result.className = 'result show';
+
+  try {
+    const { data: userData, error: userError } = await db.auth.getUser();
+
+    if (userError) throw userError;
+
+    const user = userData.user;
+
+    if (!user) {
+      throw new Error('Please sign in before submitting your application.');
+    }
+
+    const { error: profileError } = await db
+      .from('users')
+      .update({
+        full_name: document.getElementById('fullName').value.trim(),
+        phone: document.getElementById('phone').value.trim()
+      })
+      .eq('id', user.id);
+
+    if (profileError) throw profileError;
+
+    const availability = document.getElementById('availability').value;
+    const notes = document.getElementById('notes').value.trim();
+
+    const availabilityNotes = [
+      'Availability: ' + availability,
+      notes ? 'Additional information: ' + notes : ''
+    ].filter(Boolean).join('\n');
+
+    const { error: applicationError } = await db
+      .from('driver_applications')
+      .insert({
+        user_id: user.id,
+        residential_area: document.getElementById('area').value.trim(),
+        vehicle_type: document.getElementById('vehicle').value,
+        registration_plate: document.getElementById('registration').value.trim().toUpperCase(),
+        has_valid_drivers_licence:
+          document.getElementById('licence').value === 'yes',
+        availability_notes: availabilityNotes
+      });
+
+    if (applicationError) throw applicationError;
+
+    result.textContent =
+      'Your driver application has been submitted successfully. It is awaiting review.';
+    result.className = 'result show';
+
+    applicationForm.reset();
+
+  } catch (error) {
+    result.textContent = 'Submission failed: ' + error.message;
+    result.className = 'result show';
+  } finally {
+    button.disabled = false;
+  }
+});
 
   applicationPanel.scrollIntoView({
     behavior: 'smooth',
