@@ -11,6 +11,21 @@ async function loadApplication(user){
 authArea.hidden=true;
 applicationArea.hidden=false;
 $('authMessage').hidden=true;
+$('applicationForm').hidden=true;
+$('existingApplication').hidden=true;
+const [profileResult,driverResult]=await Promise.all([
+db.from('users').select('role').eq('id',user.id).maybeSingle(),
+db.from('driver_applications').select('id').eq('user_id',user.id).limit(1)
+]);
+if(profileResult.error || driverResult.error){
+message($('applicationMessage'),'We could not verify this account type. Please try again later.',true);
+return;
+}
+if(profileResult.data?.role==='driver' || (driverResult.data||[]).length>0){
+message($('existingApplication'),'This account is reserved for driver registration and cannot be used to apply as a merchant. Sign out and use a different account for merchant registration.',true);
+$('existingApplication').hidden=false;
+return;
+}
 const {data,error}=await db.from('merchant_applications').select('id,business_name,application_status,review_notes,submitted_at,merchant_id,store_id').eq('user_id',user.id).order('submitted_at',{ascending:false}).limit(1);
 if(error){message($('applicationMessage'),'Could not load your application: '+error.message,true);return;}
 const app=data&&data[0];
