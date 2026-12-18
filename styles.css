@@ -180,3 +180,32 @@ a{color:#048B4A}
   }
   .store-card{width:100%;}
 }
+
+
+/* Consistent typography and presentation for every restaurant label badge. */
+.store-visual .store-badge{
+  position:absolute;
+  top:12px;
+  left:13px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:25px;
+  max-width:calc(100% - 26px);
+  padding:5px 10px;
+  border:1px solid #E8E8E8;
+  border-radius:999px;
+  background:#FFFFFF;
+  color:#111111;
+  font-family:Arial,Helvetica,sans-serif;
+  font-size:10px;
+  font-style:normal;
+  font-weight:700;
+  line-height:1;
+  letter-spacing:.35px;
+  text-align:center;
+  text-transform:uppercase;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
