@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111"><title>Apply to sell | Dash Express</title>
+<style>
+:root{--green:#06C167;--black:#111111;--ink:#222222;--muted:#666666;--line:#E8E8E8;--soft:#F5F5F5}
+*{box-sizing:border-box}body{margin:0;background:#F5F5F5;color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+header{height:72px;background:#111;display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100% - 1080px)/2))}
+.logo{width:150px;height:52px;object-fit:contain}header a{color:#fff;text-decoration:none;font-size:13px;font-weight:700}
+main{max-width:1080px;margin:0 auto;padding:38px 18px 70px}.intro{max-width:720px;margin:0 auto 24px}.eyebrow{font-size:11px;font-weight:800;letter-spacing:1.5px;color:#048B4A}.intro h1{font-size:clamp(30px,5vw,46px);line-height:1.08;letter-spacing:-1.6px;color:#111;margin:12px 0}.intro p{color:#666;line-height:1.7}
+.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,.7fr);gap:20px;align-items:start}.panel{background:#fff;border:1px solid #E8E8E8;border-radius:14px;padding:25px}.panel h2{font-size:20px;margin:0 0 7px}.sub{font-size:13px;color:#666;line-height:1.6;margin:0 0 20px}
+.tabs{display:flex;gap:8px;margin:20px 0}.tabs button{flex:1;padding:12px;border:1px solid #E8E8E8;border-radius:8px;background:#fff;color:#111;font-weight:700}.tabs button.active{background:#06C167;border-color:#06C167}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.field{display:grid;gap:7px}.full{grid-column:1/-1}label{font-size:12px;font-weight:700;color:#333}input,select,textarea{width:100%;min-height:44px;border:1px solid #D8D8D8;border-radius:8px;padding:11px 12px;font:inherit;font-size:14px;background:#fff;color:#111}textarea{resize:vertical}input:focus,select:focus,textarea:focus{outline:2px solid #06C167;border-color:#06C167}.hint{font-size:11px;color:#666;line-height:1.5;font-weight:400}.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.checks label{display:flex;gap:8px;align-items:center;font-weight:500}.checks input{width:17px;min-height:17px}
+.primary{border:0;border-radius:8px;background:#06C167;color:#111;font-weight:800;padding:14px 19px;min-height:48px;cursor:pointer}.primary:disabled{opacity:.55;cursor:wait}.actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:22px}.message{display:none;margin-top:16px;padding:13px;border-radius:8px;background:#E8F8EF;color:#155B37;font-size:13px;line-height:1.6;overflow-wrap:anywhere}.message.show{display:block}.message.error{background:#FFF0F0;color:#8B1E1E}.side{display:grid;gap:14px}.side ul{padding-left:18px;color:#555;font-size:13px;line-height:1.8}.side-note{background:#E8F8EF;border:1px solid #BDEBD1;border-radius:10px;padding:15px;font-size:12px;line-height:1.7;color:#24543A}
+[hidden]{display:none!important}
+@media(max-width:760px){main{padding:28px 12px 50px}.layout{grid-template-columns:1fr}.panel{padding:18px}.field-grid{grid-template-columns:1fr}.full{grid-column:auto}.intro{padding:0 4px}.checks{grid-template-columns:1fr}header{padding:0 14px}.logo{width:130px}}
+</style>
+</head>
+<body>
+<header><a href="index.html"><img class="logo" src="dash-express-logo.svg" alt="Dash Express"></a><a href="index.html">Back to marketplace</a></header>
+<main>
+<section class="intro"><span class="eyebrow">SELL WITH DASH EXPRESS</span><h1>Bring your food business to more customers.</h1><p>We welcome established restaurants, takeaways and home-based food vendors. Apply using your own details. You do not need to be a registered company to apply as a home-based vendor or sole proprietor.</p></section>
+<div class="layout">
+<section class="panel">
+<h2>Your merchant account</h2><p class="sub">Sign in or create an account. Your application will be linked to this account so you can check its status.</p>
+<div class="tabs"><button type="button" id="loginTab" class="active">Sign in</button><button type="button" id="signupTab">Create account</button></div>
+<form id="loginForm"><div class="field-grid"><label class="field full">Email address<input id="loginEmail" type="email" autocomplete="email" required></label><label class="field full">Password<input id="loginPassword" type="password" autocomplete="current-password" required></label></div><div class="actions"><button class="primary" type="submit">Sign in</button></div></form>
+<form id="signupForm" hidden><div class="field-grid"><label class="field">Full name<input id="signupName" required maxlength="120" autocomplete="name"></label><label class="field">Mobile number<input id="signupPhone" type="tel" required maxlength="30" autocomplete="tel"></label><label class="field full">Email address<input id="signupEmail" type="email" required autocomplete="email"></label><label class="field full">Password<input id="signupPassword" type="password" minlength="8" required autocomplete="new-password"><span class="hint">Use at least 8 characters.</span></label></div><div class="actions"><button class="primary" type="submit">Create account</button></div></form>
+<div id="authMessage" class="message show" role="status">Sign in or create an account to start your application.</div>
+<div id="applicationArea" hidden>
+<hr style="border:0;border-top:1px solid #E8E8E8;margin:24px 0">
+<h2>Business application</h2><p class="sub">Complete all required fields. Applications are reviewed before a store can appear in the marketplace.</p>
+<form id="applicationForm">
+<div class="field-grid">
+<label class="field">Business / trading name<input name="business_name" required maxlength="120" placeholder="Name customers will see"></label>
+<label class="field">Type of food business<select name="merchant_type" required><option value="">Choose one</option><option value="restaurant">Restaurant</option><option value="takeaway">Takeaway / fast food</option><option value="home_based">Home-based food vendor</option></select></label>
+<label class="field">Main food category<select name="food_category" required><option value="">Choose category</option><option value="burgers_fast_food">Burgers and fast food</option><option value="pizza">Pizza</option><option value="chicken">Chicken</option><option value="traditional_meals">Traditional meals</option><option value="kota_local">Kota and local takeaways</option><option value="drinks_desserts">Drinks and desserts</option><option value="bakery">Bakery</option><option value="other">Other prepared food</option></select></label>
+<label class="field">Contact person<input name="contact_person" required maxlength="120"></label>
+<label class="field">Business phone<input name="contact_phone" type="tel" required maxlength="30" placeholder="e.g. 071 234 5678"></label>
+<label class="field">Business email<input name="contact_email" type="email" required maxlength="160"></label>
+<label class="field full">Physical business / preparation address<textarea name="street_address" rows="2" required maxlength="300" placeholder="Street, village or identifiable location"></textarea></label>
+<label class="field">Area / village<input name="area" required maxlength="120" placeholder="e.g. Makwarela"></label>
+<label class="field">Town / city<input name="city" required maxlength="120" value="Thohoyandou"></label>
+<label class="field full">Describe the food you prepare<textarea name="business_description" rows="3" maxlength="600" placeholder="Brief description of your menu and what makes your food business different."></textarea></label>
+<label class="field">Business registration status<select name="registration_status" id="registrationStatus" required><option value="not_registered">Not registered</option><option value="sole_proprietor">Sole proprietor / informal business</option><option value="in_process">Registration in progress</option><option value="registered">Registered business</option></select></label>
+<label class="field" id="registrationNumberField" hidden>Business registration number<input name="registration_number" id="registrationNumber" maxlength="80"></label>
+<div class="field full"><label>Usual operating days</label><div class="checks"><label><input type="checkbox" name="operating_days" value="Monday"> Monday</label><label><input type="checkbox" name="operating_days" value="Tuesday"> Tuesday</label><label><input type="checkbox" name="operating_days" value="Wednesday"> Wednesday</label><label><input type="checkbox" name="operating_days" value="Thursday"> Thursday</label><label><input type="checkbox" name="operating_days" value="Friday"> Friday</label><label><input type="checkbox" name="operating_days" value="Saturday"> Saturday</label><label><input type="checkbox" name="operating_days" value="Sunday"> Sunday</label></div></div>
+<label class="field">Opening time<input name="opening_time" type="time"></label><label class="field">Closing time<input name="closing_time" type="time"></label>
+<label class="field full" style="display:flex;grid-template-columns:auto 1fr;align-items:start"><span style="display:flex;gap:9px;align-items:flex-start"><input name="consent" type="checkbox" required style="width:17px;min-height:17px;margin:0"><span>I confirm that the information is accurate and consent to Dash Express using it to assess this merchant application.</span></span></label>
+</div>
+<div class="actions"><button class="primary" id="submitApplication" type="submit">Submit merchant application</button></div>
+</form>
+<div id="applicationMessage" class="message" role="status"></div>
+<div id="existingApplication" class="message" hidden></div>
+<button id="signOut" type="button" class="primary" style="margin-top:16px;background:#111;color:#fff">Sign out</button>
+</div>
+</section>
+<aside class="side">
+<section class="panel"><h2>How approval works</h2><ul><li>Create your Dash Express account.</li><li>Submit your business and contact details.</li><li>Our team reviews the application.</li><li>If approved, your store is created but remains unpublished until its menu and store details are checked.</li></ul></section>
+<div class="side-note"><strong>Home-based vendors are welcome.</strong><br>You can apply as an individual or informal food business. A company registration number is only requested if you select “Registered business”.</div>
+<section class="panel"><h2>Before you apply</h2><p class="sub">Use a location where your food is prepared and where the team can contact you. Do not upload identity documents, bank details or passwords into this form.</p></section>
+</aside>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-client.js"></script>
+<script src="merchant-onboarding.js?v=1"></script>
+</body></html>
