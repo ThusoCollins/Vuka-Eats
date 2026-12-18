@@ -13,12 +13,13 @@ $('authMessage').hidden=true;
 const {data,error}=await db.from('merchant_applications').select('id,business_name,application_status,review_notes,submitted_at,merchant_id,store_id').eq('user_id',user.id).order('submitted_at',{ascending:false}).limit(1);
 if(error){message($('applicationMessage'),'Could not load your application: '+error.message,true);return;}
 const app=data&&data[0];
-if(app){
+if(app && app.application_status !== 'rejected'){
 $('applicationForm').hidden=true;
 const labels={pending:'Received',under_review:'Under review',approved:'Approved',rejected:'Not approved'};
 const detail='Application for '+app.business_name+'. Status: '+(labels[app.application_status]||app.application_status)+'. '+(app.review_notes||'');
 message($('existingApplication'),detail,app.application_status==='rejected');
 $('existingApplication').hidden=false;
+$('applicationForm').hidden=app.application_status!=='rejected';
 }else{
 $('applicationForm').hidden=false;
 $('existingApplication').hidden=true;
