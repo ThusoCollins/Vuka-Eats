@@ -132,3 +132,15 @@ a{color:#048B4A}
 .hero-copy{padding:44px 0!important}
 .hero h1{margin:0!important}
 @media(max-width:800px){.hero-copy{padding:28px 6px!important}.hero h1{font-size:36px!important}}
+
+/* Compact area-only location prompt */
+.address-dialog{width:min(350px,calc(100% - 32px));max-width:350px;padding:22px;border-radius:18px}
+.address-dialog form{gap:9px}
+.address-dialog .eyebrow{font-size:9px;letter-spacing:1.4px}
+.address-dialog h2{font-size:23px;line-height:1.15;margin:2px 0 0}
+.address-intro{font-size:12px;line-height:1.45;margin:0 0 2px}
+.address-dialog label{font-size:11px;margin-top:2px}
+.address-dialog input:not([type=hidden]){height:46px;border:1px solid #DADADA;border-radius:10px;padding:0 13px;font-size:14px}
+.address-submit{min-height:46px;margin-top:3px;border-radius:10px;font-size:13px}
+.address-dialog::backdrop{background:rgba(17,17,17,.58)}
+@media(max-width:480px){.address-dialog{padding:21px;width:calc(100% - 36px)}.address-dialog h2{font-size:22px}}
