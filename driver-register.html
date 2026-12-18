@@ -113,7 +113,17 @@
   <script src="supabase-client.js"></script>
   <script>
     const db = window.vukaSupabase;
+window.addEventListener('error', function(event) {
+  const message = event.message || 'Unknown JavaScript error';
+  document.getElementById('authResult').textContent =
+    'JavaScript error: ' + message;
+});
 
+window.addEventListener('unhandledrejection', function(event) {
+  const message = event.reason?.message || String(event.reason);
+  document.getElementById('authResult').textContent =
+    'Request error: ' + message;
+});
 const authPanel = document.getElementById('authPanel');
 const applicationPanel = document.getElementById('applicationPanel');
 const authResult = document.getElementById('authResult');
