@@ -245,7 +245,7 @@ a{color:#048B4A}
 @media(max-width:700px){
  .topbar{min-height:64px;padding:7px 12px;gap:9px}
  .topbar .brand-logo{width:112px;height:43px}
- .delivery-location{flex:1;max-width:none;min-height:44px;padding:6px 8px;gap:6px;border-radius:10px}
+ .delivery-location{display:flex!important;flex:1;max-width:none;min-height:44px;padding:6px 8px;gap:6px;border-radius:10px}
  .location-icon{width:18px;height:18px}
  .location-copy{flex:1}
  .location-copy small{font-size:8px}
