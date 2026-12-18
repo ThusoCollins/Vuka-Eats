@@ -347,8 +347,52 @@ async function updateInterface(session) {
     return;
   }
 
+  // Load the signed-in user's existing application before showing the form.
+  const { data: existingApplication, error: applicationLookupError } = await db
+    .from('driver_applications')
+    .select('id, application_status, submitted_at, review_notes')
+    .eq('user_id', session.user.id)
+    .maybeSingle();
+
+  if (applicationLookupError) {
+    authPanel.hidden = true;
+    applicationPanel.hidden = false;
+    applicationForm.hidden = true;
+    const result = document.getElementById('result');
+    result.textContent = 'We could not load your driver application status. The application form has been disabled to prevent a duplicate submission. Please try again later. ' + applicationLookupError.message;
+    result.className = 'result show';
+    return;
+  }
+
   authPanel.hidden = true;
   applicationPanel.hidden = false;
+
+  if (existingApplication) {
+    applicationForm.hidden = true;
+    const result = document.getElementById('result');
+    const statusLabels = {
+      pending: 'Received and awaiting review',
+      under_review: 'Under review',
+      approved: 'Approved',
+      rejected: 'Not approved',
+      withdrawn: 'Withdrawn'
+    };
+    const status = statusLabels[existingApplication.application_status] || existingApplication.application_status || 'Status unavailable';
+    const submittedDate = existingApplication.submitted_at
+      ? new Date(existingApplication.submitted_at).toLocaleDateString()
+      : '';
+    const reviewNotes = existingApplication.review_notes
+      ? ' Review notes: ' + existingApplication.review_notes
+      : '';
+    result.textContent = 'Your driver application is already on record. Current status: ' + status + (submittedDate ? '. Submitted: ' + submittedDate + '.' : '.') + reviewNotes;
+    result.className = 'result show';
+    return;
+  }
+
+  applicationForm.hidden = false;
+  const result = document.getElementById('result');
+  result.textContent = '';
+  result.className = 'result';
   showMessage('Signed in as ' + session.user.email);
 }
 
