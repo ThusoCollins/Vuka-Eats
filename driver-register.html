@@ -315,15 +315,62 @@ function showMessage(message, isError = false) {
   authResult.style.borderColor = isError ? '#06C167' : '#F5F5F5';
 }
 
-function updateInterface(session) {
-  const loggedIn = Boolean(session);
-
-  authPanel.hidden = loggedIn;
-  applicationPanel.hidden = !loggedIn;
-
-  if (loggedIn) {
-    showMessage('Signed in as ' + session.user.email);
+function showAccountConflict(message) {
+  authPanel.hidden = false;
+  applicationPanel.hidden = true;
+  showMessage(message, true);
+  let signOut = document.getElementById('conflictSignOut');
+  if (!signOut) {
+    signOut = document.createElement('button');
+    signOut.id = 'conflictSignOut';
+    signOut.type = 'button';
+    signOut.className = 'primary';
+    signOut.textContent = 'Sign out';
+    signOut.style.marginTop = '12px';
+    signOut.addEventListener('click', async function() {
+      const { error } = await db.auth.signOut();
+      if (error) showMessage(error.message, true);
+      else {
+        signOut.remove();
+        showMessage('You have signed out. Use an account that is not registered as a merchant.');
+      }
+    });
+    authPanel.appendChild(signOut);
   }
+}
+
+async function updateInterface(session) {
+  const loggedIn = Boolean(session);
+  if (!loggedIn) {
+    authPanel.hidden = false;
+    applicationPanel.hidden = true;
+    const conflictButton = document.getElementById('conflictSignOut');
+    if (conflictButton) conflictButton.remove();
+    return;
+  }
+
+  authPanel.hidden = true;
+  applicationPanel.hidden = true;
+  showMessage('Checking account eligibility...');
+
+  const [profileResult, merchantResult] = await Promise.all([
+    db.from('users').select('role').eq('id', session.user.id).maybeSingle(),
+    db.from('merchant_applications').select('id').eq('user_id', session.user.id).limit(1)
+  ]);
+
+  if (profileResult.error || merchantResult.error) {
+    showAccountConflict('We could not verify this account type. The driver application is unavailable until the account can be checked. Please try again later.');
+    return;
+  }
+
+  if (profileResult.data?.role === 'merchant_owner' || (merchantResult.data || []).length > 0) {
+    showAccountConflict('This account is reserved for merchant registration and cannot be used to apply as a driver. Sign out and use a different account for driver registration.');
+    return;
+  }
+
+  authPanel.hidden = true;
+  applicationPanel.hidden = false;
+  showMessage('Signed in as ' + session.user.email);
 }
 
 if (!db) {
