@@ -1,11 +1,11 @@
 const categories=[['All','ALL'],['Burgers','BURG'],['Pizza','PIZZA'],['Chicken','CHICK'],['Traditional meals','MEALS'],['Kota & local','KOTA'],['Drinks & desserts','DRINKS']];
 const stores=[
- {id:1,name:'Neighbourhood Kitchen',type:'Traditional meals',desc:'Home-style plates and local favourites',time:'25–40 min',fee:'From R18',rating:'4.8',visual:'NK',bg:'#F5F5F5',tag:'LOCAL FAVOURITE',kind:'RESTAURANT'},
- {id:2,name:'Flame & Bun',type:'Burgers',desc:'Fresh burgers, chips and combo meals',time:'20–35 min',fee:'From R18',rating:'4.7',visual:'F&B',bg:'#F5F5F5',tag:'POPULAR',kind:'TAKEAWAY'},
- {id:3,name:'Mama T’s Kitchen',type:'Traditional meals',desc:'Homemade meals prepared to order',time:'30–45 min',fee:'From R20',rating:'4.9',visual:'MT',bg:'#F5F5F5',tag:'HOME KITCHEN',kind:'HOME-BASED VENDOR'},
- {id:4,name:'Township Chicken Spot',type:'Chicken',desc:'Grilled chicken, wings and sides',time:'25–40 min',fee:'From R20',rating:'4.8',visual:'TCS',bg:'#F5F5F5',tag:'FRESHLY PREPARED',kind:'TAKEAWAY'},
- {id:5,name:'Stone Oven Pizza',type:'Pizza',desc:'Pizzas made fresh when you order',time:'30–45 min',fee:'From R22',rating:'4.6',visual:'SOP',bg:'#F5F5F5',tag:'MADE TO ORDER',kind:'RESTAURANT'},
- {id:6,name:'Kota Corner',type:'Kota & local',desc:'Kotas, chips and township street food',time:'20–35 min',fee:'From R18',rating:'4.7',visual:'KC',bg:'#F5F5F5',tag:'LOCAL PICK',kind:'HOME-BASED VENDOR'}
+ {id:1,name:'Neighbourhood Kitchen',type:'Traditional meals',desc:'Home-style plates and local favourites',time:'25–40 min',rating:'4.8',visual:'NK',bg:'#F5F5F5',tag:'LOCAL FAVOURITE',kind:'RESTAURANT'},
+ {id:2,name:'Flame & Bun',type:'Burgers',desc:'Fresh burgers, chips and combo meals',time:'20–35 min',rating:'4.7',visual:'F&B',bg:'#F5F5F5',tag:'POPULAR',kind:'TAKEAWAY'},
+ {id:3,name:'Mama T’s Kitchen',type:'Traditional meals',desc:'Homemade meals prepared to order',time:'30–45 min',rating:'4.9',visual:'MT',bg:'#F5F5F5',tag:'HOME KITCHEN',kind:'HOME-BASED VENDOR'},
+ {id:4,name:'Township Chicken Spot',type:'Chicken',desc:'Grilled chicken, wings and sides',time:'25–40 min',rating:'4.8',visual:'TCS',bg:'#F5F5F5',tag:'FRESHLY PREPARED',kind:'TAKEAWAY'},
+ {id:5,name:'Stone Oven Pizza',type:'Pizza',desc:'Pizzas made fresh when you order',time:'30–45 min',rating:'4.6',visual:'SOP',bg:'#F5F5F5',tag:'MADE TO ORDER',kind:'RESTAURANT'},
+ {id:6,name:'Kota Corner',type:'Kota & local',desc:'Kotas, chips and township street food',time:'20–35 min',rating:'4.7',visual:'KC',bg:'#F5F5F5',tag:'LOCAL PICK',kind:'HOME-BASED VENDOR'}
 ];
 const products=[
  {id:101,name:'Classic beef burger',store:'Flame & Bun',price:65.00,visual:'BURGER',category:'Burgers'},
@@ -62,7 +62,7 @@ function saveDeliveryAddress(event){
 }
 const $=s=>document.querySelector(s);const money=n=>'R'+n.toFixed(2);
 function renderCategories(){const categoryList=$('#categoryList');if(!categoryList)return;categoryList.innerHTML=categories.map(([name,icon])=>`<button class="category-card ${activeCategory===name?'active':''}" data-category="${name}"><span class="category-icon">${icon}</span><strong>${name}</strong></button>`).join('');document.querySelectorAll('[data-category]').forEach(b=>b.addEventListener('click',()=>{activeCategory=b.dataset.category;renderCategories();renderAll()}));}
-function renderStores(){const filtered=stores;$('#storeGrid').innerHTML=filtered.length?filtered.map(s=>`<article class="store-card"><div class="store-visual" style="background:${s.bg}"><span class="store-badge">${s.tag}</span><span class="store-kind">${s.kind}</span><strong>${s.visual}</strong></div><div class="store-info"><h3>${s.name}</h3><p>${s.desc}</p><div class="store-meta"><span>Rating <b>${s.rating}</b> · ${s.time}</span><span>${s.fee}</span></div></div></article>`).join(''):'<p class="muted">No restaurants match your search. Try another category or search term.</p>';}
+function renderStores(){const filtered=stores;$('#storeGrid').innerHTML=filtered.length?filtered.map(s=>`<article class="store-card"><div class="store-visual" style="background:${s.bg}"><span class="store-badge">${s.tag}</span><span class="store-kind">${s.kind}</span><strong>${s.visual}</strong></div><div class="store-info"><h3>${s.name}</h3><p>${s.desc}</p><div class="store-meta"><span>Rating <b>${s.rating}</b> · ${s.time}</span><span></span></div></div></article>`).join(''):'<p class="muted">No restaurants match your search. Try another category or search term.</p>';}
 function renderProducts(){const filtered=products;$('#productGrid').innerHTML=filtered.length?filtered.map(p=>`<article class="product-card"><div class="product-visual">${p.visual}</div><div class="product-info"><small>${p.store}</small><h3>${p.name}</h3><div class="product-bottom"><strong>${money(p.price)}</strong><button class="add-button" data-add="${p.id}">+ Add</button></div></div></article>`).join(''):'<p class="muted">No matching dishes found.</p>';document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>addToCart(Number(b.dataset.add))));}
 function renderAll(){renderStores();renderProducts()}
 function addToCart(id){const p=products.find(x=>x.id===id);const line=cart.find(x=>x.id===id);if(line)line.qty++;else cart.push({...p,qty:1});renderCart();}
