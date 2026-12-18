@@ -36,7 +36,7 @@
       <div class="demo-notice"><strong>Prototype mode</strong><span>Actions are saved only in this browser. No real accounts, orders or payments are affected.</span></div>
 
       <section class="view active" id="view-overview">
-        <div class="welcome-row"><div><h2>Platform overview</h2><p>Monitor marketplace activity across Thohoyandou.</p></div><span class="date-chip" id="todayLabel">Today</span></div>
+        <div class="welcome-row"><div><h2>Platform overview</h2><p>Monitor marketplace activity across all service areas.</p></div><span class="date-chip" id="todayLabel">Today</span></div>
         <div class="metric-grid">
           <article class="metric-card"><span>Total orders</span><strong id="metricOrders">128</strong><small class="metric-note">Across all stores</small></article>
           <article class="metric-card"><span>Gross sales</span><strong id="metricSales">R18,640.00</strong><small class="metric-note">Illustrative demo value</small></article>
@@ -78,7 +78,7 @@
         <div class="section-intro"><div><h2>Platform settings</h2><p>Set the demo operating area and marketplace fees.</p></div></div>
         <form class="panel settings-form" id="settingsForm">
           <div class="form-heading"><span class="eyebrow">SERVICE CONFIGURATION</span><h3>Marketplace rules</h3></div>
-          <div class="form-grid"><label>Primary service area<input name="serviceArea" value="Thohoyandou" required></label><label>Standard delivery fee (R)<input name="deliveryFee" type="number" min="0" step="0.50" value="18" required></label><label>Platform commission (%)<input name="commission" type="number" min="0" max="100" step="0.5" value="10" required></label><label>Minimum order value (R)<input name="minimumOrder" type="number" min="0" step="1" value="50" required></label></div>
+          <div class="form-grid"><label>Primary service area<input name="serviceArea" placeholder="Enter primary service area" required></label><label>Standard delivery fee (R)<input name="deliveryFee" type="number" min="0" step="0.50" value="18" required></label><label>Platform commission (%)<input name="commission" type="number" min="0" max="100" step="0.5" value="10" required></label><label>Minimum order value (R)<input name="minimumOrder" type="number" min="0" step="1" value="50" required></label></div>
           <div class="form-footer"><span class="small-note">Demo settings only. These values do not affect checkout.</span><button class="primary-button" type="submit">Save settings</button></div><p class="feedback" id="settingsFeedback" role="status"></p>
         </form>
       </section>
