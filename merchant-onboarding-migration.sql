@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS public.merchant_applications (
   contact_email text NOT NULL,
   street_address text NOT NULL CHECK (length(trim(street_address)) BETWEEN 5 AND 300),
   area text NOT NULL CHECK (length(trim(area)) BETWEEN 2 AND 120),
-  city text NOT NULL DEFAULT 'Thohoyandou',
+  city text NOT NULL,
   business_description text,
   registration_status text NOT NULL DEFAULT 'not_registered'
     CHECK (registration_status IN ('registered','sole_proprietor','not_registered','in_process')),
