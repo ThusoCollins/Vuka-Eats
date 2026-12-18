@@ -89,3 +89,42 @@ REVOKE ALL ON FUNCTION public.enforce_account_type_exclusivity() FROM PUBLIC;
 
 COMMENT ON FUNCTION public.enforce_account_type_exclusivity() IS
   'Prevents a user account from applying for or holding both merchant and driver account types.';
+
+
+-- Portal pre-check. SECURITY DEFINER allows this check to work without
+-- exposing another applicant's private application row through RLS.
+CREATE OR REPLACE FUNCTION public.account_type_available(p_requested_type text)
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_user_id uuid := auth.uid();
+  v_role text;
+BEGIN
+  IF v_user_id IS NULL OR p_requested_type NOT IN ('merchant','driver') THEN
+    RETURN false;
+  END IF;
+
+  SELECT role INTO v_role
+  FROM public.users
+  WHERE id = v_user_id;
+
+  IF p_requested_type = 'merchant' THEN
+    RETURN coalesce(v_role,'') <> 'driver'
+      AND NOT EXISTS (
+        SELECT 1 FROM public.driver_applications WHERE user_id = v_user_id
+      );
+  END IF;
+
+  RETURN coalesce(v_role,'') <> 'merchant_owner'
+    AND NOT EXISTS (
+      SELECT 1 FROM public.merchant_applications WHERE user_id = v_user_id
+    );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.account_type_available(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.account_type_available(text) TO authenticated;
