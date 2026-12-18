@@ -161,3 +161,12 @@ a{color:#048B4A}
   .store-visual{height:104px}
   .product-visual{height:100px}
 }
+
+/* Keep restaurant and dish cards in two columns on mobile. */
+@media(max-width:800px){
+  .store-grid,
+  .product-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:9px;
+  }
+}
