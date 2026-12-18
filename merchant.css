@@ -5,3 +5,14 @@
 
 /* Dash Express yellow and charcoal brand accents */
 .primary-button,.filter-pill.active,.toast{background:#ffd400!important;color:#171717!important;border-color:#ffd400!important}.nav-item:hover,.nav-item.active{background:#ffd400!important;color:#171717!important}.nav-item:hover .nav-symbol,.nav-item.active .nav-symbol{border-color:#17171755;color:#171717}.nav-count{background:#ffd400!important;color:#171717!important}.sidebar{background:#171717!important}.sidebar .brand-logo{background:#fff}
+
+
+/* Dash Express consistent mobile-first visual system */
+:root{--green:#171717;--green-2:#292929;--orange:#ffd400;--ivory:#fff;--ink:#171717;--muted:#5f6368;--line:#e5e5e5;--soft:#fff8d9;--sage:#fff1b8}
+body{background:#f7f7f7;color:#171717;font-family:Arial,Helvetica,sans-serif}
+.sidebar{background:#171717!important}.nav-item:hover,.nav-item.active{background:#ffd400!important;color:#171717!important}
+.primary-button,.filter-pill.active,.toast,.nav-count{background:#ffd400!important;color:#171717!important;border-color:#171717!important}
+.top-header{background:#fff;border-bottom:1px solid #e5e5e5}.top-header h1,.welcome-row h2,.section-intro h2{color:#171717}
+.eyebrow{color:#9b2027}.panel,.metric-card,.record-card{border-radius:10px;border-color:#e2e2e2;box-shadow:0 2px 8px #00000008}
+.notice{background:#fff4c2;border-color:#e6ca53;color:#332b10}
+@media(max-width:700px){.view{padding:20px 12px 40px}.top-header{padding-inline:12px}.panel{border-radius:9px}}
