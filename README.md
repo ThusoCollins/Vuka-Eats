@@ -1,6 +1,6 @@
 # Dash Express Driver Dashboard
 
-A responsive front-end prototype for the Thohoyandou marketplace driver portal.
+A responsive front-end prototype for the Dash Express driver portal.
 
 ## Run locally
 
