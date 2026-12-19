@@ -269,3 +269,12 @@ a{color:#048B4A}
 /* Prevent iOS Safari from auto-zooming when a form control receives focus. */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),select,textarea{font-size:16px!important}
+
+
+/* Equal merchant and driver calls to action */
+.merchant-banner{gap:24px}
+.merchant-banner>div:first-child{flex:1;min-width:0}
+.join-actions{display:flex;align-items:stretch;justify-content:flex-end;gap:12px;flex:0 0 auto}
+.join-actions .light-button{display:flex;align-items:center;justify-content:center;min-width:176px;min-height:48px;padding:13px 18px;text-align:center;white-space:normal;line-height:1.25}
+@media(max-width:800px){.merchant-banner{align-items:flex-start}.join-actions{width:100%;justify-content:stretch}.join-actions .light-button{flex:1;min-width:0}}
+@media(max-width:480px){.merchant-banner{align-items:stretch}.join-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.join-actions .light-button{width:100%;min-width:0;min-height:48px;padding:12px 8px}}
