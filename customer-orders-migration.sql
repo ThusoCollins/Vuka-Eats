@@ -68,7 +68,7 @@ BEGIN
   IF length(trim(coalesce(p_delivery_area,''))) NOT BETWEEN 2 AND 120 THEN
     RAISE EXCEPTION 'Enter the delivery area.';
   END IF;
-  IF jsonb_typeof(p_items) <> 'array' OR jsonb_array_length(p_items) NOT BETWEEN 1 AND 30 THEN
+  IF coalesce(jsonb_typeof(p_items),'') <> 'array' OR jsonb_array_length(p_items) NOT BETWEEN 1 AND 30 THEN
     RAISE EXCEPTION 'Your basket is empty or contains too many items.';
   END IF;
 
@@ -113,6 +113,9 @@ BEGIN
       SELECT * INTO v_store FROM public.stores WHERE id=v_store_id FOR UPDATE;
       IF NOT FOUND OR NOT v_store.is_published OR NOT v_store.is_open THEN
         RAISE EXCEPTION 'This food business is not currently accepting orders.';
+      END IF;
+      IF coalesce(v_store.delivery_area_key,'') <> lower(regexp_replace(trim(p_delivery_area), '\\s+', ' ', 'g')) THEN
+        RAISE EXCEPTION 'This food business does not deliver to the selected area.';
       END IF;
       v_delivery_fee := v_store.delivery_fee_cents;
     ELSIF v_product.store_id <> v_store_id THEN
