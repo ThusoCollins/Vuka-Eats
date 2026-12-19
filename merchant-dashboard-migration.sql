@@ -71,6 +71,19 @@ USING (public.merchant_owns_store(store_id));
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.products TO authenticated;
 GRANT SELECT ON public.product_categories TO authenticated;
 
+-- Ensure the menu editor has standard Dash Express food categories.
+INSERT INTO public.product_categories (name, slug)
+VALUES
+  ('Burgers and fast food', 'burgers-fast-food'),
+  ('Pizza', 'pizza'),
+  ('Chicken', 'chicken'),
+  ('Traditional meals', 'traditional-meals'),
+  ('Kota and local takeaways', 'kota-local'),
+  ('Drinks and desserts', 'drinks-desserts'),
+  ('Bakery', 'bakery'),
+  ('Other prepared food', 'other-prepared-food')
+ON CONFLICT (slug) DO NOTHING;
+
 -- Publicly readable product photos; uploads and mutations are restricted to
 -- the authenticated owner and the store ID encoded in the object path:
 -- <auth-user-id>/<store-id>/<filename>
