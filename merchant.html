@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111111">
 <title>Merchant dashboard | Dash Express</title>
-<link rel="stylesheet" href="merchant.css?v=merchant-dashboard-20261219">
+<link rel="stylesheet" href="merchant.css?v=merchant-dashboard-unified-20261219">
 </head>
 <body>
 <header class="topbar"><a class="brand" href="index.html"><img src="dash-express-logo.svg" alt="Dash Express"></a><a class="back-link" href="index.html">Back to marketplace</a></header>
@@ -16,11 +16,30 @@
 <div id="globalMessage" class="message" role="status"></div>
 <div class="status-strip"><div><span class="muted">Marketplace status</span><strong id="publishStatus">Not published</strong></div><div><span class="muted">Store availability</span><strong id="openStatus">Closed</strong></div><label class="switch"><input id="storeOpen" type="checkbox"><span></span></label></div>
 <div id="publicationReviewMessage" class="message" role="status"></div>
-<nav class="tabs" aria-label="Merchant sections"><button class="tab active" data-tab="menu" type="button">Menu</button><button class="tab" data-tab="store" type="button">Store details</button></nav>
-<section id="menuSection" class="section"><div class="section-head"><div><h2>Your menu</h2><p class="muted">Add food and drink items customers can order.</p></div><button id="addProduct" class="primary" type="button">Add menu item</button></div><div class="toolbar"><input id="productSearch" type="search" placeholder="Search your menu" aria-label="Search menu"></div><div id="productList" class="product-list"><p class="empty">Loading menu...</p></div></section>
-<section id="storeSection" class="section" hidden><div class="section-head"><div><h2>Store details</h2><p class="muted">Keep your customer-facing information accurate.</p></div></div><form id="storeForm" class="form panel"><label>Store name<input name="name" maxlength="120" required></label><label>Food category<select name="category" required><option value="burgers_fast_food">Burgers and fast food</option><option value="pizza">Pizza</option><option value="chicken">Chicken</option><option value="traditional_meals">Traditional meals</option><option value="kota_local">Kota and local takeaways</option><option value="drinks_desserts">Drinks and desserts</option><option value="bakery">Bakery</option><option value="other">Other prepared food</option></select></label><label>Store description<textarea name="description" rows="3" maxlength="600"></textarea></label><label>Business address<textarea name="address" rows="2" maxlength="300" required></textarea></label><label>Business phone<input name="phone" type="tel" maxlength="30" required></label><button class="primary" type="submit">Save store details</button></form></section>
+<nav class="merchant-nav" aria-label="Merchant dashboard">
+<button class="nav-item active" data-section="overview" type="button"><span>Overview</span></button>
+<button class="nav-item" data-section="orders" type="button"><span>Orders</span></button>
+<button class="nav-item" data-section="menu" type="button"><span>Menu management</span></button>
+<button class="nav-item" data-section="store" type="button"><span>Store details</span></button>
+</nav>
+<section id="overviewSection" class="section dashboard-section">
+<div class="section-head"><div><h2>Store overview</h2><p class="muted">A summary of your store and menu.</p></div></div>
+<div class="overview-grid">
+<article class="overview-card"><span class="muted">Marketplace status</span><strong id="overviewPublish">Not published</strong></article>
+<article class="overview-card"><span class="muted">Store availability</span><strong id="overviewOpen">Closed</strong></article>
+<article class="overview-card"><span class="muted">Menu items</span><strong id="overviewProducts">0</strong></article>
+<article class="overview-card"><span class="muted">Available items</span><strong id="overviewAvailable">0</strong></article>
+</div>
+<div class="overview-note"><strong>Store visibility</strong><p id="overviewGuidance">Your store is not yet visible to customers. Complete your store details and menu so Dash Express can review it.</p></div>
+</section>
+<section id="ordersSection" class="section dashboard-section" hidden>
+<div class="section-head"><div><h2>Orders</h2><p class="muted">Manage customer orders from this dashboard.</p></div></div>
+<div class="empty"><strong>Order management is not available yet.</strong><p>We will connect incoming customer orders, acceptance, preparation updates and customer notifications here when the ordering system is implemented.</p></div>
+</section>
+<section id="menuSection" class="section dashboard-section" hidden><div class="section-head"><div><h2>Your menu</h2><p class="muted">Add food and drink items customers can order.</p></div><button id="addProduct" class="primary" type="button">Add menu item</button></div><div class="toolbar"><input id="productSearch" type="search" placeholder="Search your menu" aria-label="Search menu"></div><div id="productList" class="product-list"><p class="empty">Loading menu...</p></div></section>
+<section id="storeSection" class="section dashboard-section" hidden><div class="section-head"><div><h2>Store details</h2><p class="muted">Keep your customer-facing information accurate.</p></div></div><form id="storeForm" class="form panel"><label>Store name<input name="name" maxlength="120" required></label><label>Food category<select name="category" required><option value="burgers_fast_food">Burgers and fast food</option><option value="pizza">Pizza</option><option value="chicken">Chicken</option><option value="traditional_meals">Traditional meals</option><option value="kota_local">Kota and local takeaways</option><option value="drinks_desserts">Drinks and desserts</option><option value="bakery">Bakery</option><option value="other">Other prepared food</option></select></label><label>Store description<textarea name="description" rows="3" maxlength="600"></textarea></label><label>Business address<textarea name="address" rows="2" maxlength="300" required></textarea></label><label>Business phone<input name="phone" type="tel" maxlength="30" required></label><button class="primary" type="submit">Save store details</button></form></section>
 </section>
 </main>
 <dialog id="productDialog"><form id="productForm" class="form dialog-form"><div class="dialog-head"><h2 id="dialogTitle">Add menu item</h2><button id="closeDialog" class="close" type="button" aria-label="Close">×</button></div><input type="hidden" name="id"><label>Item name<input name="name" maxlength="120" required></label><label>Description<textarea name="description" rows="3" maxlength="500"></textarea></label><label>Category<select name="category_id" id="productCategory" required><option value="">Choose a category</option></select></label><label>Price (R)<input name="price" type="number" min="0.01" max="100000" step="0.01" required></label><label>Food image<input name="image" type="file" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG or WebP. Maximum 5 MB.</small></label><label>Stock quantity (optional)<input name="stock" type="number" min="0" step="1" placeholder="Leave blank if not tracked"></label><label class="check"><input name="available" type="checkbox" checked> Available to customers</label><p id="productMessage" class="message" role="status"></p><div class="dialog-actions"><button id="cancelDialog" class="secondary" type="button">Cancel</button><button id="saveProduct" class="primary" type="submit">Save item</button></div></form></dialog>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-client.js"></script><script src="merchant.js?v=merchant-dashboard-review-20261219"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-client.js"></script><script src="merchant.js?v=merchant-dashboard-unified-20261219"></script>
 </body></html>
