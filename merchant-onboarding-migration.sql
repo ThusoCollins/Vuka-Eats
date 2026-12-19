@@ -114,7 +114,9 @@ BEGIN
       v_app.business_name,
       CASE WHEN v_app.registration_status = 'registered' THEN v_app.registration_number ELSE NULL END,
       'approved',
-      v_app.merchant_type
+      v_app.merchant_type,
+      v_app.contact_person,
+      v_app.contact_email
     )
     RETURNING id INTO v_merchant_id;
 
