@@ -41,14 +41,24 @@ $('storeOpen').onchange=async e=>{const {error}=await db.from('stores').update({
 $('storeForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button[type=submit]');b.disabled=true;try{const payload={name:f.elements.name.value.trim(),category:f.elements.category.value,description:f.elements.description.value.trim()||null,address:f.elements.address.value.trim(),phone:f.elements.phone.value.trim()||null};const {error}=await db.from('stores').update(payload).eq('id',store.id);if(error)throw error;Object.assign(store,payload);$('storeHeading').textContent=store.name;message($('globalMessage'),'Store details saved.');}catch(err){message($('globalMessage'),err.message,true);}finally{b.disabled=false;}};
 $('productForm').onsubmit=saveProduct;$('addProduct').onclick=()=>openProduct();$('closeDialog').onclick=()=>$('productDialog').close();$('cancelDialog').onclick=()=>$('productDialog').close();$('productSearch').oninput=renderProducts;
 
-async function loadOrders(){
+async function loadOrders(silent=false){
  const list=$('merchantOrderList');
  if(!list)return;
- list.innerHTML='<div class="empty">Loading orders…</div>';
+ if(!silent)list.innerHTML='<div class="empty">Loading orders…</div>';
  const {data,error}=await db.rpc('merchant_get_orders');
- if(error){list.innerHTML='<div class="empty">Could not load orders.</div>';message($('ordersMessage'),error.message,true);return;}
- orders=Array.isArray(data)?data:[];
+ if(error){
+  if(!silent)list.innerHTML='<div class="empty">Could not load orders.</div>';
+  message($('ordersMessage'),error.message,true);
+  return;
+ }
+ const incoming=Array.isArray(data)?data:[];
+ const previousIds=new Set(orders.map(order=>String(order.id)));
+ const newOrders=incoming.filter(order=>order.status==='placed'&&!previousIds.has(String(order.id)));
+ orders=incoming;
  renderOrders();
+ if(newOrders.length){
+  message($('ordersMessage'),newOrders.length+' new customer order'+(newOrders.length===1?'':'s')+' received. Review the order details below.');
+ }
 }
 function orderStatusLabel(status){
  return ({placed:'New order',accepted:'Accepted',preparing:'Preparing',ready_for_pickup:'Ready for pickup',cancelled:'Rejected / cancelled',delivered:'Delivered'})[status]||status;
@@ -87,7 +97,10 @@ function showSection(name){
  $('storeSection').hidden=name!=='store';
 }
 document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{showSection(b.dataset.section);if(b.dataset.section==='orders')loadOrders();});
-$('refreshOrders').onclick=loadOrders;
+$('refreshOrders').onclick=()=>loadOrders();
+setInterval(()=>{
+ if(user&&store)loadOrders(true);
+},12000);
 db?.auth.onAuthStateChange((_event,session)=>{if(!session&&user){user=null;store=null;showLogin('Your session has ended. Please sign in again.');}});
 if(!db)showLogin('The database connection could not be initialised. Reload and try again.',true);else db.auth.getSession().then(({data,error})=>{if(error)showLogin(error.message,true);else if(data.session)loadMerchant(data.session.user).catch(err=>showLogin(err.message,true));});
 })();
