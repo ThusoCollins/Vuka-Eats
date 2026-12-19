@@ -198,7 +198,7 @@ async function loadMarketplaceData(){
   renderCart();
 }
 
-function checkoutMessage(text,error=false){const node=$('#checkoutMessage');node.textContent=text;node.hidden=false;node.classList.toggle('error',error);}
+function checkoutMessage(text,error=false){const node=$('#checkoutMessage');node.textContent=text;node.hidden=false;node.classList.toggle('error',error);node.setAttribute('role',error?'alert':'status');}
 function currentCheckoutMode(){return document.querySelector('input[name="checkoutMode"]:checked')?.value||'guest';}
 function updateCheckoutMode(){
  const account=currentCheckoutMode()==='account';
@@ -229,9 +229,12 @@ function openCheckout(){
 async function placeCustomerOrder(event){
  event.preventDefault();
  const f=event.currentTarget,b=$('#placeOrderButton');
+ if(!f.reportValidity())return;
  const fd=new FormData(f);
- b.disabled=true;checkoutMessage('Submitting your order securely…');
+ const originalButtonText=b.textContent;
+ b.disabled=true;b.textContent='Placing order…';checkoutMessage('Submitting your order securely. Please keep this page open.');
  try{
+  if(!db)throw new Error('The ordering service is unavailable. Refresh the page and try again.');
   let session=null;
   if(currentCheckoutMode()==='account'){
    const email=String(fd.get('accountEmail')||'').trim(),password=String(fd.get('accountPassword')||'');
@@ -268,8 +271,13 @@ async function placeCustomerOrder(event){
   $('#checkoutDialog').close();
   showInfo('Order #'+data.order_number+' submitted','Your order has been sent to the food business. The merchant must accept it before preparation begins. Your tracking code is saved in this browser.','ORDER RECEIVED');
   const trackingLink=$('#trackOrderLink');trackingLink.href='track-order.html?token='+encodeURIComponent(data.tracking_token);trackingLink.hidden=false;
- }catch(err){checkoutMessage(err.message||'We could not submit your order. Please try again.',true);}
- finally{b.disabled=false;}
+ }catch(err){
+  console.error('Dash Express checkout failed:',err);
+  checkoutMessage(err.message||'We could not submit your order. Please try again.',true);
+ }finally{
+  b.disabled=false;
+  if($('#checkoutDialog').open)b.textContent=originalButtonText;
+ }
 }
 function updateCartLocation(){const label=$('#cartLocation');if(label)label.textContent=deliveryAddress?'Delivery area: '+formatDeliveryAddress(deliveryAddress):'Delivery area not selected';}
 function openCart(){$('#overlay').hidden=false;$('#cartDrawer').classList.add('open');$('#cartDrawer').setAttribute('aria-hidden','false');document.body.classList.add('cart-open');updateCartLocation();$('#closeCart').focus();}
