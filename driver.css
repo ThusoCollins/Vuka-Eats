@@ -72,3 +72,7 @@ body{background:#FFFFFF;color:#111111;font-family:Arial,Helvetica,sans-serif}
 .sidebar{background:#111111!important}
 .primary-button,.approve-button,.count-pill,.nav-count,.toast,.filter-pill.active,.status-badge.active{background:#06C167!important;color:#111111!important;border-color:#06C167!important}
 .nav-item.active,.nav-item:hover{background:#06C167!important;color:#111111!important}
+
+/* Prevent iOS Safari from auto-zooming when a form control receives focus. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),select,textarea{font-size:16px!important}
