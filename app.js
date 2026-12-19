@@ -105,7 +105,7 @@ function renderProducts(){
   document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>addToCart(b.dataset.add)));
 }
 function renderAll(){renderStores();renderProducts();}
-function showInfo(title,text,eyebrow='DASH EXPRESS'){$('#dialogTitle').textContent=title;$('#dialogText').textContent=text;$('#dialogEyebrow').textContent=eyebrow;$('#infoDialog').showModal();}
+function showInfo(title,text,eyebrow='DASH EXPRESS'){$('#dialogTitle').textContent=title;$('#dialogText').textContent=text;$('#dialogEyebrow').textContent=eyebrow;const track=$('#trackOrderLink');if(track)track.hidden=true;$('#infoDialog').showModal();}
 function addToCart(id){
   const p=products.find(x=>String(x.id)===String(id));
   if(!p)return;
@@ -266,8 +266,8 @@ async function placeCustomerOrder(event){
   try{localStorage.setItem('dashExpressLastOrder',JSON.stringify({token:data.tracking_token,orderNumber:data.order_number}));}catch(e){}
   cart=[];saveCart();renderCart();
   $('#checkoutDialog').close();
-  showInfo('Order #'+data.order_number+' submitted','Your order has been sent to '+(cart[0]?.store||'the food business')+'. Save this tracking code: '+data.tracking_token+'. The merchant must accept your order before preparation begins.','ORDER RECEIVED');
-  if(session)showInfo('Order #'+data.order_number+' submitted','Your order has been sent to the food business. Save this tracking code: '+data.tracking_token+'. You are signed in, and order history will be added to your customer account in a later step.','ORDER RECEIVED');
+  showInfo('Order #'+data.order_number+' submitted','Your order has been sent to the food business. The merchant must accept it before preparation begins. Your tracking code is saved in this browser.','ORDER RECEIVED');
+  const trackingLink=$('#trackOrderLink');trackingLink.href='track-order.html?token='+encodeURIComponent(data.tracking_token);trackingLink.hidden=false;
  }catch(err){checkoutMessage(err.message||'We could not submit your order. Please try again.',true);}
  finally{b.disabled=false;}
 }
