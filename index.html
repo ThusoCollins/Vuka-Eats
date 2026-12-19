@@ -78,7 +78,7 @@
     </div>
   </footer>
   <div class="overlay" id="overlay" hidden></div>
-  <aside class="drawer" id="cartDrawer" aria-label="Shopping basket" aria-hidden="true"><div class="drawer-head"><div><span class="eyebrow">YOUR ORDER</span><h2>Your basket</h2><p class="cart-location" id="cartLocation">Delivery area not selected</p></div><button class="icon-button" id="closeCart" aria-label="Close cart">×</button></div><div id="cartItems" class="cart-items"><div class="empty-cart">Your basket is empty.<br/><span>Find your next meal nearby.</span></div></div><div class="cart-summary"><div><span>Subtotal</span><strong id="subtotal">R0.00</strong></div><div><span>Delivery</span><strong>Calculated at checkout</strong></div><button class="primary-button" id="checkoutButton" disabled>Continue to checkout</button><small>Demo only: checkout and payment are not connected.</small></div></aside>
+  <aside class="drawer" id="cartDrawer" aria-label="Shopping basket" aria-hidden="true"><div class="drawer-head"><div><span class="eyebrow">YOUR ORDER</span><h2>Your basket</h2><p class="cart-location" id="cartLocation">Delivery area not selected</p></div><button class="icon-button" id="closeCart" aria-label="Close cart">×</button></div><div id="cartItems" class="cart-items"><div class="empty-cart">Your basket is empty.<br/><span>Find your next meal nearby.</span></div></div><div class="cart-summary"><div><span>Subtotal</span><strong id="subtotal">R0.00</strong></div><div><span>Delivery</span><strong>Calculated at checkout</strong></div><button class="primary-button" id="checkoutButton" disabled>Continue to checkout</button><small>Choose guest checkout or use a customer account. Payment collection is not connected yet.</small></div></aside>
   <dialog id="deliveryAddressDialog" class="address-dialog" aria-labelledby="addressDialogTitle">
     <form id="deliveryAddressForm">
       <span class="eyebrow">DASH EXPRESS</span>
@@ -94,9 +94,37 @@
       <button type="submit" class="primary-button address-submit">Browse this area</button>
     </form>
   </dialog>
+  <dialog id="checkoutDialog" class="checkout-dialog" aria-labelledby="checkoutTitle">
+    <form id="checkoutForm">
+      <div class="checkout-head"><div><span class="eyebrow">DASH EXPRESS CHECKOUT</span><h2 id="checkoutTitle">Delivery details</h2><p>Choose how you want to place your order.</p></div><button type="button" class="icon-button" id="closeCheckout" aria-label="Close checkout">×</button></div>
+      <fieldset class="checkout-choice"><legend>Checkout method</legend>
+        <label><input type="radio" name="checkoutMode" value="guest" checked> Guest checkout</label>
+        <label><input type="radio" name="checkoutMode" value="account"> Customer account</label>
+      </fieldset>
+      <div class="checkout-fields">
+        <label>Recipient name<input name="customerName" required maxlength="120" autocomplete="name"></label>
+        <label>Mobile number<input name="customerPhone" required type="tel" maxlength="30" autocomplete="tel"></label>
+        <label>Email address <span>(optional for guests)</span><input name="customerEmail" type="email" maxlength="254" autocomplete="email"></label>
+        <label>Delivery area<input name="deliveryArea" id="checkoutArea" required maxlength="120"></label>
+        <label>Street address / delivery location<input name="addressLine" required maxlength="300" autocomplete="street-address" placeholder="House number, street or clear landmark"></label>
+        <label>Delivery instructions <span>(optional)</span><textarea name="deliveryInstructions" rows="2" maxlength="500" placeholder="Gate, unit number or directions"></textarea></label>
+        <label>Order note <span>(optional)</span><textarea name="customerNote" rows="2" maxlength="500" placeholder="Any additional information for the food business"></textarea></label>
+      </div>
+      <section id="accountCheckoutFields" class="account-checkout-fields" hidden>
+        <div class="checkout-choice"><label><input type="radio" name="accountAction" value="signin" checked> Sign in</label><label><input type="radio" name="accountAction" value="signup"> Create account</label></div>
+        <label>Email for account<input name="accountEmail" type="email" autocomplete="email"></label>
+        <label>Password<input name="accountPassword" type="password" minlength="8" autocomplete="current-password"></label>
+        <p class="field-hint">Creating an account requires a password of at least 8 characters.</p>
+      </section>
+      <div class="checkout-total"><span>Order subtotal</span><strong id="checkoutSubtotal">R0.00</strong></div>
+      <p id="checkoutMessage" class="checkout-message" role="status" hidden></p>
+      <button class="primary-button" id="placeOrderButton" type="submit">Place order</button>
+      <small class="checkout-disclaimer">Your order will be sent to the food business for confirmation. Online payment is not available yet.</small>
+    </form>
+  </dialog>
   <dialog id="infoDialog"><form method="dialog"><button class="icon-button dialog-close" aria-label="Close">×</button><span class="eyebrow" id="dialogEyebrow">DASH EXPRESS</span><h2 id="dialogTitle">Coming next</h2><p id="dialogText">This feature is part of the next development phase.</p><button class="primary-button">Close</button></form></dialog>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-client.js"></script>
-  <script src="app.js?v=dash-express-live-marketplace-20261219"></script>
+  <script src="app.js?v=customer-checkout-20261219"></script>
 </body>
 </html>
