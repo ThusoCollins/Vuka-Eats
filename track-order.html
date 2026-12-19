@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>Track your order | Dash Express</title>
+<link rel="stylesheet" href="styles.css?v=customer-checkout-20261219">
+<style>
+.track-shell{width:min(560px,calc(100% - 28px));margin:55px auto;padding:26px;background:#fff;border:1px solid #E8E8E8;border-radius:16px}
+.track-shell h1{font-size:27px;margin:8px 0}.track-shell p{color:#666;font-size:13px;line-height:1.55}
+.track-form{display:grid;gap:12px;margin-top:20px}.track-form label{display:grid;gap:7px;font-size:12px;font-weight:700}.track-form input{width:100%;box-sizing:border-box;border:1px solid #DADADA;border-radius:9px;padding:13px;font-size:16px!important}
+.track-result{margin-top:20px;padding:18px;border:1px solid #E8E8E8;border-radius:12px}.track-result h2{font-size:20px;margin:0 0 10px}.track-result dl{display:grid;grid-template-columns:1fr 1fr;gap:12px}.track-result dt{font-size:11px;color:#666}.track-result dd{margin:4px 0 0;font-size:14px;font-weight:700}.track-items{padding-left:19px;font-size:13px;line-height:1.7}
+.track-message{font-size:12px;color:#A32118}
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html"><img class="brand-logo" src="dash-express-logo.svg" alt="Dash Express"></a><a class="back-link" href="index.html">Back to marketplace</a></header>
+<main class="track-shell">
+<span class="eyebrow">DASH EXPRESS</span>
+<h1>Track your order</h1>
+<p>Enter the tracking code shown after checkout. Keep this code private because anyone with it can view the order status.</p>
+<form id="trackForm" class="track-form">
+<label>Order tracking code<input id="trackingToken" type="text" autocomplete="off" spellcheck="false" required placeholder="Paste your tracking code"></label>
+<button class="primary-button" type="submit">Check order status</button>
+</form>
+<p id="trackMessage" class="track-message" role="status" hidden></p>
+<section id="trackResult" class="track-result" hidden></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-client.js"></script>
+<script src="track-order.js?v=customer-order-tracking-20261219"></script>
+</body>
+</html>
