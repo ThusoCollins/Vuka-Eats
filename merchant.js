@@ -12,11 +12,11 @@ async function loadMerchant(currentUser){
  if(merchantError)throw merchantError;
  const merchant=merchantRows&&merchantRows[0];
  if(!merchant||merchant.verification_status!=='approved'){await db.auth.signOut();showLogin('No approved merchant store is linked to this account. Check your application status or contact Dash Express support.',true);return;}
- const {data:storeRows,error:storeError}=await db.from('stores').select('id,name,description,category,address,phone,is_open,is_published').eq('merchant_id',merchant.id).limit(1);
+ const {data:storeRows,error:storeError}=await db.from('stores').select('id,name,description,category,address,phone,is_open,is_published,publication_review_status,publication_review_notes').eq('merchant_id',merchant.id).limit(1);
  if(storeError)throw storeError;
  store=storeRows&&storeRows[0];
  if(!store){showLogin('Your merchant account is approved, but no store record was found. Contact Dash Express support.',true);return;}
- showDashboard();$('storeHeading').textContent=store.name;$('storeSubheading').textContent=merchant.trading_name+' · Manage your store and menu';$('publishStatus').textContent=store.is_published?'Published':'Not published yet';$('openStatus').textContent=store.is_open?'Open':'Closed';$('storeOpen').checked=!!store.is_open;
+ showDashboard();$('storeHeading').textContent=store.name;$('storeSubheading').textContent=merchant.trading_name+' · Manage your store and menu';$('publishStatus').textContent=store.is_published?'Published':'Not published yet';$('openStatus').textContent=store.is_open?'Open':'Closed';$('storeOpen').checked=!!store.is_open;const reviewBox=$('publicationReviewMessage');reviewBox.hidden=false;if(store.publication_review_status==='changes_requested'){message(reviewBox,'Changes requested by Dash Express: '+(store.publication_review_notes||'Please review your store details and menu.'));}else if(store.is_published){message(reviewBox,'Your store has passed review and is published on the marketplace.');}else{message(reviewBox,'Your store is not yet visible to customers. Complete your store details and menu, then Dash Express will review it before publication.');}
  const f=$('storeForm');['name','category','description','address','phone'].forEach(k=>{f.elements[k].value=store[k]||'';});
  await Promise.all([loadCategories(),loadProducts()]);
 }
