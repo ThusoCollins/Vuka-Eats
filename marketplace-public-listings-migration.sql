@@ -7,23 +7,26 @@ ALTER TABLE public.stores
   ADD COLUMN IF NOT EXISTS delivery_area_key text;
 
 -- Backfill the delivery area from the merchant's approved application.
-UPDATE public.stores AS s
-SET delivery_area = source.area,
-    delivery_area_key = lower(regexp_replace(trim(source.area), '\s+', ' ', 'g'))
-FROM LATERAL (
-  SELECT ma.area
-  FROM public.merchants AS m
+WITH store_areas AS (
+  SELECT DISTINCT ON (s.id)
+    s.id AS store_id,
+    ma.area
+  FROM public.stores AS s
+  JOIN public.merchants AS m ON m.id = s.merchant_id
   JOIN public.merchant_applications AS ma ON ma.user_id = m.owner_user_id
-  WHERE m.id = s.merchant_id
+  WHERE s.delivery_area_key IS NULL
     AND (
       ma.store_id = s.id
       OR ma.merchant_id = s.merchant_id
       OR ma.application_status = 'approved'
     )
-  ORDER BY ma.reviewed_at DESC NULLS LAST, ma.submitted_at DESC
-  LIMIT 1
-) AS source
-WHERE s.delivery_area_key IS NULL;
+  ORDER BY s.id, ma.reviewed_at DESC NULLS LAST, ma.submitted_at DESC
+)
+UPDATE public.stores AS s
+SET delivery_area = store_areas.area,
+    delivery_area_key = lower(regexp_replace(trim(store_areas.area), '\s+', ' ', 'g'))
+FROM store_areas
+WHERE s.id = store_areas.store_id;
 
 CREATE OR REPLACE FUNCTION public.set_store_delivery_area_from_application()
 RETURNS trigger
@@ -128,3 +131,8 @@ COMMENT ON COLUMN public.stores.delivery_area IS
   'Customer-facing delivery area copied from the merchant application.';
 COMMENT ON COLUMN public.stores.delivery_area_key IS
   'Normalised delivery area used for case-insensitive marketplace filtering.';
+
+
+CREATE INDEX IF NOT EXISTS idx_stores_public_delivery_area
+ON public.stores(delivery_area_key)
+WHERE is_published = true;
