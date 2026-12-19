@@ -8,6 +8,7 @@ $('loginTab').addEventListener('click',()=>setTab('login'));
 $('signupTab').addEventListener('click',()=>setTab('signup'));
 $('registrationStatus').addEventListener('change',e=>{$('registrationNumberField').hidden=e.target.value!=='registered';$('registrationNumber').required=e.target.value==='registered';});
 async function loadApplication(user){
+$('signOut').hidden=false;
 authArea.hidden=true;
 applicationArea.hidden=false;
 $('authMessage').hidden=true;
@@ -19,7 +20,8 @@ if(eligibilityError){
 message($('applicationMessage'),'We could not verify this account type. Please try again later.',true);
 return;
 }
-message($('existingApplication'),'This account is reserved for driver registration and cannot be used to apply as a merchant. Sign out and use a different account for merchant registration.',true);
+message($('existingApplication'),'This account is reserved for driver registration and cannot be used to apply as a merchant. Use a different account for merchant registration.',true);
+$('signOut').hidden=true;
 $('existingApplication').hidden=false;
 return;
 }
@@ -36,6 +38,7 @@ $('applicationForm').hidden=app.application_status!=='rejected';
 }else{
 $('applicationForm').hidden=false;
 $('existingApplication').hidden=true;
+if(app && app.application_status==='rejected') $('signOut').hidden=true;
 }
 }
 async function updateSession(session){
