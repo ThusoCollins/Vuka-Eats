@@ -401,3 +401,24 @@ footer.site-footer .footer-bottom span{display:block;min-width:0}
 .product-visual img{display:block;width:100%;height:100%;object-fit:cover}
 .store-visual .store-badge{font-family:Arial,Helvetica,sans-serif;font-size:9px;font-weight:800;letter-spacing:.5px;padding:6px 9px;border-radius:20px;background:#06C167;color:#111}
 .store-visual .store-kind{margin-top:12px}
+
+/* Customer checkout */
+.checkout-dialog{width:min(520px,calc(100% - 28px));max-width:520px;max-height:calc(100dvh - 24px);overflow:auto;border:0;border-radius:18px;padding:24px;box-shadow:0 20px 70px rgba(0,0,0,.25)}
+.checkout-dialog::backdrop{background:rgba(17,17,17,.62)}
+.checkout-dialog form{display:grid;gap:15px}
+.checkout-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.checkout-head h2{margin:5px 0;font-size:25px}
+.checkout-head p,.field-hint,.checkout-disclaimer{margin:0;color:#666;font-size:12px;line-height:1.5}
+.checkout-choice{display:flex;flex-wrap:wrap;gap:12px 22px;margin:0;padding:12px;border:1px solid #E8E8E8;border-radius:11px}
+.checkout-choice legend{padding:0 5px;font-size:12px;font-weight:700}
+.checkout-choice label,.account-checkout-fields .checkout-choice label{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
+.checkout-choice input{accent-color:#06C167}
+.checkout-fields,.account-checkout-fields{display:grid;gap:12px}
+.checkout-fields label,.account-checkout-fields>label{display:grid;gap:6px;font-size:12px;font-weight:700}
+.checkout-fields label span{font-weight:400;color:#777}
+.checkout-fields input,.checkout-fields textarea,.account-checkout-fields input{width:100%;box-sizing:border-box;border:1px solid #DADADA;border-radius:9px;padding:11px 12px;font:inherit;font-size:16px!important;outline-color:#06C167}
+.checkout-total{display:flex;justify-content:space-between;padding:14px 0;border-top:1px solid #E8E8E8;font-size:14px}
+.checkout-message{margin:0;padding:11px;border-radius:8px;background:#F5F5F5;color:#222;font-size:12px;line-height:1.5}
+.checkout-message.error{background:#FFF0EF;color:#A32118}
+.checkout-disclaimer{text-align:center}
+@media(max-width:480px){.checkout-dialog{padding:19px}.checkout-head h2{font-size:22px}}
