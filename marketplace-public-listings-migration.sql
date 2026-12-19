@@ -18,7 +18,6 @@ WITH store_areas AS (
     AND (
       ma.store_id = s.id
       OR ma.merchant_id = s.merchant_id
-      OR ma.application_status = 'approved'
     )
   ORDER BY s.id, ma.reviewed_at DESC NULLS LAST, ma.submitted_at DESC
 )
