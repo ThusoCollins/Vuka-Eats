@@ -31,3 +31,7 @@ body{background:#FFFFFF;color:#111111;font-family:Arial,Helvetica,sans-serif}
 .brand-logo{background:transparent!important;object-fit:contain}
 
 :root{--green:#111111!important;--green-2:#222222!important;--green:#06C167!important;--ivory:#FFFFFF!important;--ink:#111111!important;--muted:#666666!important;--line:#E8E8E8!important;--soft:#F5F5F5!important;--sage:#E8F8EF!important}.sidebar{background:#111111!important}.primary-button,.approve-button,.count-pill,.nav-count,.toast,.filter-pill.active{background:#06C167!important;color:#111111!important;border-color:#06C167!important}.nav-item.active,.nav-item:hover{background:#06C167!important;color:#111111!important}
+
+/* Prevent iOS Safari from auto-zooming when a form control receives focus. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),select,textarea{font-size:16px!important}
