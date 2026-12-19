@@ -21,7 +21,8 @@ message($('applicationMessage'),'We could not verify this account type. Please t
 return;
 }
 message($('existingApplication'),'This account is reserved for driver registration and cannot be used to apply as a merchant. Use a different account for merchant registration.',true);
-$('signOut').hidden=true;
+$('signOut').textContent='Go back to signing in';
+$('signOut').hidden=false;
 $('existingApplication').hidden=false;
 return;
 }
@@ -38,7 +39,10 @@ $('applicationForm').hidden=app.application_status!=='rejected';
 }else{
 $('applicationForm').hidden=false;
 $('existingApplication').hidden=true;
-if(app && app.application_status==='rejected') $('signOut').hidden=true;
+if(app && app.application_status==='rejected'){
+$('signOut').textContent='Go back to signing in';
+$('signOut').hidden=false;
+}
 }
 }
 async function updateSession(session){
@@ -70,7 +74,7 @@ const {error}=await db.from('merchant_applications').insert(payload);if(error)th
 form.reset();message($('applicationMessage'),'Your merchant application has been submitted. It is now awaiting review. Your store will not be visible to customers until it has been approved and published.');form.hidden=true;
 }catch(err){message($('applicationMessage'),err.message,true);}finally{button.disabled=false;}
 });
-$('signOut').addEventListener('click',async()=>{const {error}=await db.auth.signOut();if(error)message(authMessage,error.message,true);else location.reload();});
+$('signOut').addEventListener('click',async()=>{const {error}=await db.auth.signOut();if(error){message(authMessage,error.message,true);return;}setTab('login');await updateSession(null);});
 db.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>updateSession(session),0);});
 db.auth.getSession().then(({data,error})=>{if(error)message(authMessage,error.message,true);else updateSession(data.session);});
 })();
