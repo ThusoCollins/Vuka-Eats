@@ -1,6 +1,6 @@
 (function(){
 const db=window.vukaSupabase,$=id=>document.getElementById(id);
-let user=null,store=null,products=[],categories=[];
+let user=null,store=null,products=[],categories=[],orders=[];
 const money=cents=>'R'+(Number(cents||0)/100).toFixed(2);
 function message(node,text,error=false){node.textContent=text;node.className='message'+(error?' error':'');}
 function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -18,7 +18,7 @@ async function loadMerchant(currentUser){
  if(!store){showLogin('Your merchant account is approved, but no store record was found. Contact Dash Express support.',true);return;}
  showDashboard();$('storeHeading').textContent=store.name;$('storeSubheading').textContent=merchant.trading_name+' · Manage your store and menu';$('publishStatus').textContent=store.is_published?'Published':'Not published yet';$('openStatus').textContent=store.is_open?'Open':'Closed';$('storeOpen').checked=!!store.is_open;const reviewBox=$('publicationReviewMessage');reviewBox.hidden=false;if(store.publication_review_status==='changes_requested'){message(reviewBox,'Changes requested by Dash Express: '+(store.publication_review_notes||'Please review your store details and menu.'));}else if(store.is_published){message(reviewBox,'Your store has passed review and is published on the marketplace.');}else{message(reviewBox,'Your store is not yet visible to customers. Complete your store details and menu, then Dash Express will review it before publication.');}
  const f=$('storeForm');['name','category','description','address','phone'].forEach(k=>{f.elements[k].value=store[k]||'';});
- await Promise.all([loadCategories(),loadProducts()]);
+ await Promise.all([loadCategories(),loadProducts(),loadOrders()]);
 }
 async function loadCategories(){const {data,error}=await db.from('product_categories').select('id,name').order('name');if(error)throw error;categories=data||[];$('productCategory').innerHTML='<option value="">Choose a category</option>'+categories.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');}
 async function loadProducts(){const {data,error}=await db.from('products').select('id,name,description,category_id,price_cents,image_url,is_available,stock_quantity').eq('store_id',store.id).order('created_at',{ascending:false});if(error)throw error;products=data||[];renderProducts();renderOverview();}
@@ -40,6 +40,45 @@ $('signOut').onclick=async()=>{await db.auth.signOut();user=null;store=null;show
 $('storeOpen').onchange=async e=>{const {error}=await db.from('stores').update({is_open:e.target.checked}).eq('id',store.id);if(error){e.target.checked=!e.target.checked;message($('globalMessage'),error.message,true);return;}store.is_open=e.target.checked;$('openStatus').textContent=store.is_open?'Open':'Closed';renderOverview();message($('globalMessage'),store.is_open?'Your store is marked open.':'Your store is marked closed.');};
 $('storeForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button[type=submit]');b.disabled=true;try{const payload={name:f.elements.name.value.trim(),category:f.elements.category.value,description:f.elements.description.value.trim()||null,address:f.elements.address.value.trim(),phone:f.elements.phone.value.trim()||null};const {error}=await db.from('stores').update(payload).eq('id',store.id);if(error)throw error;Object.assign(store,payload);$('storeHeading').textContent=store.name;message($('globalMessage'),'Store details saved.');}catch(err){message($('globalMessage'),err.message,true);}finally{b.disabled=false;}};
 $('productForm').onsubmit=saveProduct;$('addProduct').onclick=()=>openProduct();$('closeDialog').onclick=()=>$('productDialog').close();$('cancelDialog').onclick=()=>$('productDialog').close();$('productSearch').oninput=renderProducts;
+
+async function loadOrders(){
+ const list=$('merchantOrderList');
+ if(!list)return;
+ list.innerHTML='<div class="empty">Loading orders…</div>';
+ const {data,error}=await db.rpc('merchant_get_orders');
+ if(error){list.innerHTML='<div class="empty">Could not load orders.</div>';message($('ordersMessage'),error.message,true);return;}
+ orders=Array.isArray(data)?data:[];
+ renderOrders();
+}
+function orderStatusLabel(status){
+ return ({placed:'New order',accepted:'Accepted',preparing:'Preparing',ready_for_pickup:'Ready for pickup',cancelled:'Rejected / cancelled',delivered:'Delivered'})[status]||status;
+}
+function orderActions(order){
+ if(order.status==='placed')return '<button class="primary" data-order-action="accepted" data-order-id="'+esc(order.id)+'">Accept order</button><button class="secondary danger" data-order-action="cancelled" data-order-id="'+esc(order.id)+'">Reject</button>';
+ if(order.status==='accepted')return '<button class="primary" data-order-action="preparing" data-order-id="'+esc(order.id)+'">Start preparing</button><button class="secondary danger" data-order-action="cancelled" data-order-id="'+esc(order.id)+'">Cancel order</button>';
+ if(order.status==='preparing')return '<button class="primary" data-order-action="ready_for_pickup" data-order-id="'+esc(order.id)+'">Mark ready for pickup</button>';
+ return '';
+}
+function renderOrders(){
+ const list=$('merchantOrderList');
+ if(!orders.length){list.innerHTML='<div class="empty">No customer orders yet. New orders will appear here when customers check out.</div>';return;}
+ list.innerHTML=orders.map(order=>{
+  const items=Array.isArray(order.items)?order.items:[];
+  const date=order.created_at?new Date(order.created_at).toLocaleString():'';
+  return '<article class="merchant-order-card"><div class="merchant-order-head"><div><strong>Order #'+esc(order.order_number)+'</strong><span>'+esc(date)+'</span></div><span class="order-status order-status-'+esc(order.status)+'">'+esc(orderStatusLabel(order.status))+'</span></div><div class="merchant-order-customer"><strong>'+esc(order.customer_name||'Customer')+'</strong><span>'+esc(order.customer_phone||'')+'</span><span>'+esc(order.address_line||'')+(order.delivery_area?' · '+esc(order.delivery_area):'')+'</span></div><ul class="merchant-order-items">'+items.map(item=>'<li><span>'+esc(item.quantity)+' × '+esc(item.name)+'</span><strong>'+money(item.line_total_cents)+'</strong></li>').join('')+'</ul><div class="merchant-order-total"><span>Order total</span><strong>'+money(order.total_cents)+'</strong></div>'+(order.customer_note?'<p class="order-note"><strong>Customer note:</strong> '+esc(order.customer_note)+'</p>':'')+(order.delivery_instructions?'<p class="order-note"><strong>Delivery instructions:</strong> '+esc(order.delivery_instructions)+'</p>':'')+'<div class="merchant-order-actions">'+orderActions(order)+'</div></article>';
+ }).join('');
+ document.querySelectorAll('[data-order-action]').forEach(button=>button.addEventListener('click',()=>updateOrderStatus(button.dataset.orderId,button.dataset.orderAction,button)));
+}
+async function updateOrderStatus(orderId,status,button){
+ const labels={accepted:'Accepting order…',cancelled:'Updating order…',preparing:'Updating preparation…',ready_for_pickup:'Marking order ready…'};
+ button.disabled=true;button.textContent=labels[status]||'Updating…';
+ try{
+  const {error}=await db.rpc('merchant_update_order_status',{p_order_id:orderId,p_new_status:status,p_note:null});
+  if(error)throw error;
+  message($('ordersMessage'),'Order status updated: '+orderStatusLabel(status)+'.');
+  await loadOrders();
+ }catch(error){message($('ordersMessage'),error.message,true);button.disabled=false;button.textContent='Try again';}
+}
 function showSection(name){
  document.querySelectorAll('[data-section]').forEach(b=>b.classList.toggle('active',b.dataset.section===name));
  $('overviewSection').hidden=name!=='overview';
@@ -47,7 +86,8 @@ function showSection(name){
  $('menuSection').hidden=name!=='menu';
  $('storeSection').hidden=name!=='store';
 }
-document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>showSection(b.dataset.section));
+document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{showSection(b.dataset.section);if(b.dataset.section==='orders')loadOrders();});
+$('refreshOrders').onclick=loadOrders;
 db?.auth.onAuthStateChange((_event,session)=>{if(!session&&user){user=null;store=null;showLogin('Your session has ended. Please sign in again.');}});
 if(!db)showLogin('The database connection could not be initialised. Reload and try again.',true);else db.auth.getSession().then(({data,error})=>{if(error)showLogin(error.message,true);else if(data.session)loadMerchant(data.session.user).catch(err=>showLogin(err.message,true));});
 })();
