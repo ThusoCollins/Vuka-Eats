@@ -34,6 +34,11 @@ $('applicationForm').hidden=true;
 const labels={pending:'Received',under_review:'Under review',approved:'Approved',rejected:'Not approved'};
 const detail='Application for '+app.business_name+'. Status: '+(labels[app.application_status]||app.application_status)+'. '+(app.review_notes||'');
 message($('existingApplication'),detail,app.application_status==='rejected');
+if(app.application_status==='approved'){
+const dashboardLink=document.createElement('a');
+dashboardLink.href='merchant.html';dashboardLink.textContent='Open merchant dashboard';dashboardLink.className='primary';dashboardLink.style.display='inline-block';dashboardLink.style.marginTop='12px';
+$('existingApplication').appendChild(dashboardLink);
+}
 $('existingApplication').hidden=false;
 $('applicationForm').hidden=app.application_status!=='rejected';
 }else{
