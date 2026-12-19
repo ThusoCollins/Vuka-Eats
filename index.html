@@ -37,7 +37,47 @@
   </div>
 </section>
   </main>
-  <footer><div class="brand"><img class="brand-logo" src="dash-express-logo.svg" alt="Dash Express"></div><span>Food delivery in your community</span><span>© <span id="year"></span> Dash Express</span></footer>
+  <footer class="site-footer" id="footer">
+    <div class="footer-main">
+      <div class="footer-brand">
+        <a class="brand" href="#home" aria-label="Dash Express home"><img class="brand-logo" src="dash-express-logo.svg" alt="Dash Express"></a>
+        <p>Food delivery made easier. Discover local food businesses and order meals in your area.</p>
+      </div>
+      <div class="footer-column">
+        <h3>Discover</h3>
+        <a href="#home">Browse restaurants</a>
+        <a href="#home">Popular dishes</a>
+        <a href="#home">Delivery areas</a>
+        <a href="#home">How it works</a>
+      </div>
+      <div class="footer-column">
+        <h3>Work with us</h3>
+        <a href="merchant-register.html">Become a merchant</a>
+        <a href="driver-register.html">Become a driver</a>
+        <a href="merchant-register.html">Merchant sign in</a>
+        <a href="driver.html">Driver sign in</a>
+      </div>
+      <div class="footer-column">
+        <h3>Help and support</h3>
+        <a href="#footer" aria-disabled="true" title="Coming soon">Help centre</a>
+        <a href="#footer" aria-disabled="true" title="Coming soon">FAQs</a>
+        <a href="#footer" aria-disabled="true" title="Coming soon">Contact us</a>
+        <a href="#footer" aria-disabled="true" title="Coming soon">Report an issue</a>
+      </div>
+      <div class="footer-column">
+        <h3>Legal</h3>
+        <a href="#footer" aria-disabled="true" title="Coming soon">Terms and conditions</a>
+        <a href="#footer" aria-disabled="true" title="Coming soon">Privacy policy</a>
+        <a href="#footer" aria-disabled="true" title="Coming soon">Refund and cancellation policy</a>
+        <a href="#footer" aria-disabled="true" title="Coming soon">Merchant terms</a>
+        <a href="#footer" aria-disabled="true" title="Coming soon">Driver terms</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="year"></span> Dash Express. All rights reserved.</span>
+      <span>Food delivery in your community</span>
+    </div>
+  </footer>
   <div class="overlay" id="overlay" hidden></div>
   <aside class="drawer" id="cartDrawer" aria-label="Shopping basket" aria-hidden="true"><div class="drawer-head"><div><span class="eyebrow">YOUR ORDER</span><h2>Your basket</h2><p class="cart-location" id="cartLocation">Delivery area not selected</p></div><button class="icon-button" id="closeCart" aria-label="Close cart">×</button></div><div id="cartItems" class="cart-items"><div class="empty-cart">Your basket is empty.<br/><span>Find your next meal nearby.</span></div></div><div class="cart-summary"><div><span>Subtotal</span><strong id="subtotal">R0.00</strong></div><div><span>Delivery</span><strong>Calculated at checkout</strong></div><button class="primary-button" id="checkoutButton" disabled>Continue to checkout</button><small>Demo only: checkout and payment are not connected.</small></div></aside>
   <dialog id="deliveryAddressDialog" class="address-dialog" aria-labelledby="addressDialogTitle">
