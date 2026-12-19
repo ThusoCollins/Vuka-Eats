@@ -343,3 +343,40 @@ footer.site-footer .footer-bottom{display:flex;justify-content:space-between;ali
   footer.site-footer .footer-brand{grid-column:1/-1}
   footer.site-footer .footer-bottom{flex-direction:column;align-items:flex-start;gap:7px}
 }
+
+
+/* Footer cleanup: text-only brand area and consistent bottom divider */
+footer.site-footer .footer-brand .brand,
+footer.site-footer .footer-brand .brand-logo{display:none!important}
+footer.site-footer .footer-brand p{
+  max-width:250px;
+  margin:0;
+  color:#C7C7C7;
+  font-size:13px;
+  line-height:1.7;
+}
+footer.site-footer .footer-bottom{
+  display:flex!important;
+  flex-direction:row;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px 24px;
+  width:100%;
+  box-sizing:border-box;
+  margin:0;
+  padding:18px 0 2px;
+  border-top:1px solid #454545;
+  color:#BDBDBD;
+  font-size:12px;
+  line-height:1.5;
+}
+footer.site-footer .footer-bottom span{display:block;min-width:0}
+@media(max-width:560px){
+  footer.site-footer .footer-bottom{
+    flex-direction:column;
+    align-items:flex-start;
+    gap:8px;
+    padding-top:16px;
+  }
+}
