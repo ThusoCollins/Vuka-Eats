@@ -197,6 +197,80 @@ async function loadMarketplaceData(){
   renderAll();
   renderCart();
 }
+
+function checkoutMessage(text,error=false){const node=$('#checkoutMessage');node.textContent=text;node.hidden=false;node.classList.toggle('error',error);}
+function currentCheckoutMode(){return document.querySelector('input[name="checkoutMode"]:checked')?.value||'guest';}
+function updateCheckoutMode(){
+ const account=currentCheckoutMode()==='account';
+ $('#accountCheckoutFields').hidden=!account;
+ $('#placeOrderButton').textContent=account?'Continue and place order':'Place order';
+}
+function openCheckout(){
+ if(!cart.length){showInfo('Your basket is empty','Add food items before continuing to checkout.');return;}
+ if(!deliveryAddress?.area){closeCart();openDeliveryAddressDialog();return;}
+ const f=$('#checkoutForm');
+ f.elements.deliveryArea.value=deliveryAddress.area;
+ f.elements.customerName.value='';
+ f.elements.customerPhone.value='';
+ f.elements.customerEmail.value='';
+ f.elements.addressLine.value='';
+ f.elements.deliveryInstructions.value='';
+ f.elements.customerNote.value='';
+ f.elements.accountEmail.value='';
+ f.elements.accountPassword.value='';
+ document.querySelector('input[name="checkoutMode"][value="guest"]').checked=true;
+ document.querySelector('input[name="accountAction"][value="signin"]').checked=true;
+ $('#checkoutSubtotal').textContent=money(cart.reduce((sum,item)=>sum+item.qty*item.price,0));
+ $('#checkoutMessage').hidden=true;
+ updateCheckoutMode();
+ closeCart();
+ $('#checkoutDialog').showModal();
+}
+async function placeCustomerOrder(event){
+ event.preventDefault();
+ const f=event.currentTarget,b=$('#placeOrderButton');
+ const fd=new FormData(f);
+ b.disabled=true;checkoutMessage('Submitting your order securely…');
+ try{
+  let session=null;
+  if(currentCheckoutMode()==='account'){
+   const email=String(fd.get('accountEmail')||'').trim(),password=String(fd.get('accountPassword')||'');
+   if(!email||!password)throw new Error('Enter your account email and password.');
+   const action=document.querySelector('input[name="accountAction"]:checked')?.value||'signin';
+   if(action==='signup'){
+    const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:String(fd.get('customerName')).trim(),phone:String(fd.get('customerPhone')).trim()}}});
+    if(error)throw error;
+    session=data.session;
+    if(!session)throw new Error('Your account has been created. Confirm your email, then return and sign in to place the order.');
+   }else{
+    const {data,error}=await db.auth.signInWithPassword({email,password});
+    if(error)throw error;
+    session=data.session;
+   }
+  }
+  const items=cart.map(item=>({product_id:item.id,quantity:item.qty}));
+  const {data,error}=await db.rpc('place_customer_order',{
+   p_customer_name:String(fd.get('customerName')).trim(),
+   p_customer_phone:String(fd.get('customerPhone')).trim(),
+   p_customer_email:String(fd.get('customerEmail')||'').trim()||null,
+   p_address_line:String(fd.get('addressLine')).trim(),
+   p_delivery_area:String(fd.get('deliveryArea')).trim(),
+   p_delivery_instructions:String(fd.get('deliveryInstructions')||'').trim()||null,
+   p_latitude:deliveryAddress?.latitude??null,
+   p_longitude:deliveryAddress?.longitude??null,
+   p_items:items,
+   p_customer_note:String(fd.get('customerNote')||'').trim()||null
+  });
+  if(error)throw error;
+  if(!data?.order_id||!data?.tracking_token)throw new Error('The order response was incomplete. Contact support before submitting again.');
+  try{localStorage.setItem('dashExpressLastOrder',JSON.stringify({token:data.tracking_token,orderNumber:data.order_number}));}catch(e){}
+  cart=[];saveCart();renderCart();
+  $('#checkoutDialog').close();
+  showInfo('Order #'+data.order_number+' submitted','Your order has been sent to '+(cart[0]?.store||'the food business')+'. Save this tracking code: '+data.tracking_token+'. The merchant must accept your order before preparation begins.','ORDER RECEIVED');
+  if(session)showInfo('Order #'+data.order_number+' submitted','Your order has been sent to the food business. Save this tracking code: '+data.tracking_token+'. You are signed in, and order history will be added to your customer account in a later step.','ORDER RECEIVED');
+ }catch(err){checkoutMessage(err.message||'We could not submit your order. Please try again.',true);}
+ finally{b.disabled=false;}
+}
 function updateCartLocation(){const label=$('#cartLocation');if(label)label.textContent=deliveryAddress?'Delivery area: '+formatDeliveryAddress(deliveryAddress):'Delivery area not selected';}
 function openCart(){$('#overlay').hidden=false;$('#cartDrawer').classList.add('open');$('#cartDrawer').setAttribute('aria-hidden','false');document.body.classList.add('cart-open');updateCartLocation();$('#closeCart').focus();}
 function closeCart(){$('#overlay').hidden=true;$('#cartDrawer').classList.remove('open');$('#cartDrawer').setAttribute('aria-hidden','true');document.body.classList.remove('cart-open');$('#openCart').focus();}
@@ -213,7 +287,10 @@ $('#openCart').addEventListener('click',openCart);
 $('#closeCart').addEventListener('click',closeCart);
 $('#overlay').addEventListener('click',closeCart);
 $('#changeLocation').addEventListener('click',openDeliveryAddressDialog);
-$('#checkoutButton').addEventListener('click',()=>showInfo('Checkout is not connected yet',deliveryAddress?'Selected area: '+formatDeliveryAddress(deliveryAddress)+'. Checkout and order submission are the next development phase.':'Please enter a delivery address before checkout.','CHECKOUT'));
+$('#checkoutButton').addEventListener('click',openCheckout);
+$('#checkoutForm').addEventListener('submit',placeCustomerOrder);
+$('#closeCheckout').addEventListener('click',()=>$('#checkoutDialog').close());
+document.querySelectorAll('input[name="checkoutMode"]').forEach(input=>input.addEventListener('change',updateCheckoutMode));
 renderCategories();
 renderAll();
 renderCart();
