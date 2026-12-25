@@ -166,6 +166,13 @@ BEGIN
     LEFT JOIN public.customer_addresses a ON a.id=o.address_id
     WHERE o.status='ready_for_pickup'
       AND s.is_published=true
+      AND EXISTS (
+        SELECT 1 FROM public.driver_applications da
+        WHERE da.user_id=v_driver.user_id
+          AND da.application_status='approved'
+          AND lower(regexp_replace(trim(da.residential_area), '\\s+', ' ', 'g')) =
+              lower(regexp_replace(trim(coalesce(o.delivery_area,a.city,'')), '\\s+', ' ', 'g'))
+      )
   ) q;
 
   SELECT coalesce(jsonb_agg(row_data ORDER BY created_at DESC),'[]'::jsonb)
@@ -330,3 +337,65 @@ GRANT EXECUTE ON FUNCTION public.driver_set_availability(boolean) TO authenticat
 GRANT EXECUTE ON FUNCTION public.driver_get_workspace() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.driver_accept_delivery(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.driver_update_delivery_status(uuid,text,text) TO authenticated;
+
+
+-- Allow applicants to read their own application and submit one pending application.
+-- Administrators can read all applications; decisions are made only through the RPC.
+ALTER TABLE public.driver_applications ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS driver_applications_read_own ON public.driver_applications;
+CREATE POLICY driver_applications_read_own
+  ON public.driver_applications FOR SELECT TO authenticated
+  USING (user_id=auth.uid());
+DROP POLICY IF EXISTS driver_applications_insert_own ON public.driver_applications;
+CREATE POLICY driver_applications_insert_own
+  ON public.driver_applications FOR INSERT TO authenticated
+  WITH CHECK (user_id=auth.uid() AND application_status='pending');
+DROP POLICY IF EXISTS driver_applications_admin_read ON public.driver_applications;
+CREATE POLICY driver_applications_admin_read
+  ON public.driver_applications FOR SELECT TO authenticated
+  USING (private.is_admin());
+
+-- Keep merchant order history visible after a driver accepts and completes delivery.
+CREATE OR REPLACE FUNCTION public.merchant_get_orders()
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE v_orders jsonb;
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Sign in required.'; END IF;
+
+  SELECT coalesce(jsonb_agg(order_row ORDER BY created_at DESC),'[]'::jsonb)
+  INTO v_orders
+  FROM (
+    SELECT
+      o.id,o.order_number,o.status,o.created_at,o.subtotal_cents,
+      o.delivery_fee_cents,o.total_cents,o.customer_note,
+      coalesce(o.guest_name,'Customer') AS customer_name,
+      o.guest_phone AS customer_phone,
+      a.address_line,a.city AS delivery_area,a.delivery_instructions,
+      coalesce((
+        SELECT jsonb_agg(jsonb_build_object(
+          'name',oi.product_name_snapshot,
+          'quantity',oi.quantity,
+          'unit_price_cents',oi.unit_price_cents,
+          'line_total_cents',oi.line_total_cents
+        ) ORDER BY oi.id)
+        FROM public.order_items oi WHERE oi.order_id=o.id
+      ),'[]'::jsonb) AS items,
+      o.created_at AS sort_created_at
+    FROM public.orders o
+    JOIN public.stores s ON s.id=o.store_id
+    JOIN public.merchants m ON m.id=s.merchant_id
+    LEFT JOIN public.customer_addresses a ON a.id=o.address_id
+    WHERE m.owner_user_id=auth.uid()
+      AND o.status IN ('placed','accepted','preparing','ready_for_pickup','assigned','picked_up','in_transit','cancelled','delivered')
+  ) AS order_row;
+  RETURN v_orders;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.merchant_get_orders() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.merchant_get_orders() TO authenticated;
