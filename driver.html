@@ -2,44 +2,58 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#111111">
-  <title>Dash Express | Driver Portal</title>
-  <link rel="stylesheet" href="driver.css?v=no-form-zoom-20261219">
+  <title>Driver workspace | Dash Express</title>
+  <link rel="stylesheet" href="driver.css?v=live-driver-workspace-20261225">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="driver.html"><img class="brand-logo" src="dash-express-logo.svg" alt="Dash Express"></a>
-    <div class="top-actions"><span class="town">Your service area</span><button class="avatar" aria-label="Driver profile">D</button></div>
+    <a class="brand" href="index.html"><img class="brand-logo" src="dash-express-logo.svg" alt="Dash Express"></a>
+    <div class="top-actions"><a class="town" href="driver-register.html">Driver application</a><button class="outline-button" id="signOut" type="button" hidden>Sign out</button></div>
   </header>
   <main class="shell">
-    <section class="welcome-row">
-      <div><p class="eyebrow">DRIVER WORKSPACE</p><h1>Good day, Driver</h1><p class="muted">Manage your availability and deliveries from one place.</p></div>
-      <div class="availability-card"><span id="availabilityLabel" class="status-dot offline">Currently offline</span><label class="switch"><input id="availabilityToggle" type="checkbox"><span class="slider"></span></label></div>
+    <section id="loginPanel" class="panel driver-login">
+      <p class="eyebrow">DRIVER WORKSPACE</p>
+      <h1>Sign in to manage deliveries</h1>
+      <p class="muted">Only approved driver accounts can access delivery assignments.</p>
+      <form id="loginForm" class="driver-login-form">
+        <label>Email address<input id="email" type="email" autocomplete="username" required></label>
+        <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+        <button class="primary-button" type="submit">Sign in</button>
+      </form>
+      <p id="loginMessage" class="driver-message" role="status"></p>
+      <p class="driver-register-link">Not registered as a driver? <a href="driver-register.html">Apply here</a>.</p>
     </section>
 
-    <section class="stats-grid" aria-label="Today's summary">
-      <article class="stat-card"><span>Deliveries today</span><strong id="deliveriesToday">2</strong><small>Completed</small></article>
-      <article class="stat-card"><span>Today's earnings</span><strong id="earningsToday">R 86.00</strong><small>Demo estimate</small></article>
-      <article class="stat-card"><span>Active delivery</span><strong id="activeCount">1</strong><small>In progress</small></article>
-    </section>
-
-    <section class="content-grid">
-      <div class="main-column">
-        <div class="section-heading"><div><p class="eyebrow">DELIVERY QUEUE</p><h2>Available assignments</h2></div><span class="count-pill" id="queueCount">2 new</span></div>
-        <div id="assignmentList" class="assignment-list"></div>
-        <div class="section-heading history-heading"><div><p class="eyebrow">RECENT ACTIVITY</p><h2>Delivery history</h2></div></div>
-        <div class="history-card" id="historyList"></div>
-      </div>
-      <aside class="side-column">
-        <section class="panel profile-panel"><div class="panel-title"><h2>Driver profile</h2><span class="verified-tag">DEMO PROFILE</span></div><div class="profile-person"><div class="profile-avatar">D</div><div><strong>Demo Driver</strong><p>Local delivery partner</p></div></div><div class="detail-row"><span>Vehicle</span><strong id="vehicleDisplay">Motorcycle</strong></div><div class="detail-row"><span>Registration</span><strong id="registrationDisplay">Demo vehicle</strong></div><button class="outline-button" id="editProfileButton">Edit profile</button></section>
-        <section class="panel guidance-panel"><p class="eyebrow">DELIVERY CHECKLIST</p><h2>Before you set off</h2><ul><li>Confirm the correct order and merchant.</li><li>Check the package before leaving.</li><li>Contact the customer if directions are unclear.</li><li>Confirm delivery before closing the job.</li></ul></section>
-      </aside>
+    <section id="dashboard" hidden>
+      <section class="welcome-row">
+        <div><p class="eyebrow">DRIVER WORKSPACE</p><h1>Manage your deliveries</h1><p class="muted">Accept available orders, collect them and confirm delivery.</p></div>
+        <div class="availability-card"><span id="availabilityLabel" class="status-dot offline">Currently offline</span><label class="switch"><input id="availabilityToggle" type="checkbox"><span class="slider"></span></label></div>
+      </section>
+      <p id="workspaceMessage" class="driver-message" role="status"></p>
+      <section class="stats-grid" aria-label="Delivery summary">
+        <article class="stat-card"><span>Completed deliveries</span><strong id="deliveriesToday">0</strong><small>Recent history</small></article>
+        <article class="stat-card"><span>Delivery fees</span><strong id="earningsTotal">R 0.00</strong><small>Fees shown on completed orders</small></article>
+        <article class="stat-card"><span>Active delivery</span><strong id="activeCount">0</strong><small>Assigned to you</small></article>
+      </section>
+      <section class="content-grid">
+        <div class="main-column">
+          <div class="section-heading"><div><p class="eyebrow">DELIVERY QUEUE</p><h2>Available assignments</h2></div><span class="count-pill" id="queueCount">0 available</span></div>
+          <div id="assignmentList" class="assignment-list"></div>
+          <div class="section-heading history-heading"><div><p class="eyebrow">YOUR DELIVERIES</p><h2>Recent history</h2></div></div>
+          <div class="history-card" id="historyList"></div>
+        </div>
+        <aside class="side-column">
+          <section class="panel profile-panel"><div class="panel-title"><h2>Driver profile</h2><span class="verified-tag">APPROVED</span></div><div class="profile-person"><div class="profile-avatar">D</div><div><strong id="driverName">Approved driver</strong><p>Dash Express delivery partner</p></div></div><div class="detail-row"><span>Vehicle</span><strong id="vehicleDisplay">Not available</strong></div><div class="detail-row"><span>Registration</span><strong id="registrationDisplay">Not provided</strong></div></section>
+          <section class="panel guidance-panel"><p class="eyebrow">DELIVERY CHECKLIST</p><h2>Before you set off</h2><ul><li>Confirm the order number with the food business.</li><li>Check the package before leaving.</li><li>Use the delivery address and instructions provided.</li><li>Only mark the order delivered after handing it to the customer.</li></ul></section>
+        </aside>
+      </section>
     </section>
   </main>
-  <dialog id="profileDialog"><form method="dialog" id="profileForm"><div class="dialog-head"><div><p class="eyebrow">YOUR DETAILS</p><h2>Driver profile</h2></div><button class="close-button" value="cancel" aria-label="Close">×</button></div><label>Display name<input id="driverName" value="Demo Driver" required></label><label>Vehicle type<select id="vehicleType"><option>Motorcycle</option><option>Car</option><option>Bicycle</option><option>On foot</option></select></label><label>Vehicle registration<input id="vehicleRegistration" placeholder="e.g. ABC 123 L"></label><div class="dialog-actions"><button class="outline-button" value="cancel">Cancel</button><button class="primary-button" id="saveProfile" value="save">Save profile</button></div></form></dialog>
-  <dialog id="proofDialog"><form method="dialog" id="proofForm"><div class="dialog-head"><div><p class="eyebrow">COMPLETE DELIVERY</p><h2>Proof of delivery</h2></div><button class="close-button" value="cancel" aria-label="Close">×</button></div><p class="muted">For this prototype, confirm that the parcel was handed to the customer. A production version will support a secure PIN, signature or photo where appropriate.</p><label>Confirmation note<input id="proofNote" placeholder="e.g. Handed to customer" required></label><div class="dialog-actions"><button class="outline-button" value="cancel">Cancel</button><button class="primary-button" id="confirmProof" value="confirm">Confirm delivery</button></div></form></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="driver.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-client.js"></script>
+  <script src="driver.js?v=live-driver-workspace-20261225"></script>
 </body>
 </html>
