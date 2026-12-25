@@ -5,7 +5,8 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 
 ALTER TABLE public.orders
   ADD COLUMN IF NOT EXISTS delivery_pin_hash text,
-  ADD COLUMN IF NOT EXISTS delivery_pin_verified_at timestamptz;
+  ADD COLUMN IF NOT EXISTS delivery_pin_verified_at timestamptz,
+  ADD COLUMN IF NOT EXISTS delivery_pin_attempts integer NOT NULL DEFAULT 0 CHECK (delivery_pin_attempts >= 0);
 
 -- Recreate checkout so every new order receives a random six-digit customer PIN.
 CREATE OR REPLACE FUNCTION public.place_customer_order(
@@ -40,7 +41,11 @@ DECLARE
   v_order_id uuid;
   v_order_number bigint;
   v_token uuid;
-  v_pin text := lpad(floor(random()*1000000)::integer::text,6,'0');
+  v_random bytea := gen_random_bytes(4);
+  v_pin text := lpad(mod(
+    get_byte(v_random,0)::bigint*16777216 + get_byte(v_random,1)::bigint*65536 +
+    get_byte(v_random,2)::bigint*256 + get_byte(v_random,3)::bigint,1000000
+  )::text,6,'0');
   v_pin_hash text;
   v_name text := trim(coalesce(p_customer_name,''));
   v_phone text := trim(coalesce(p_customer_phone,''));
@@ -98,7 +103,7 @@ BEGIN
     ));
   END LOOP;
 
-  v_pin_hash := encode(digest(convert_to(v_pin,'UTF8'),'sha256'),'hex');
+  v_pin_hash := crypt(v_pin,gen_salt('bf',10));
   INSERT INTO public.customer_addresses(user_id,recipient_name,phone,address_line,city,delivery_instructions,latitude,longitude)
   VALUES(v_user_id,v_name,v_phone,trim(p_address_line),trim(p_delivery_area),
     nullif(trim(coalesce(p_delivery_instructions,'')),''),p_latitude,p_longitude)
@@ -214,8 +219,10 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'This delivery is not assigned to your account.'; END IF;
   IF v_order.status <> 'in_transit' THEN RAISE EXCEPTION 'The order must be in transit before delivery can be confirmed.'; END IF;
   IF v_order.delivery_pin_verified_at IS NOT NULL THEN RAISE EXCEPTION 'This delivery has already been confirmed.'; END IF;
-  IF v_order.delivery_pin_hash IS NULL OR v_order.delivery_pin_hash <> encode(digest(convert_to(p_pin,'UTF8'),'sha256'),'hex') THEN
-    RAISE EXCEPTION 'The customer PIN is incorrect. Ask the customer to check their order confirmation.';
+  IF v_order.delivery_pin_attempts >= 5 THEN RAISE EXCEPTION 'PIN verification is locked after five incorrect attempts. Contact support.'; END IF;
+  IF v_order.delivery_pin_hash IS NULL OR crypt(p_pin,v_order.delivery_pin_hash) <> v_order.delivery_pin_hash THEN
+    UPDATE public.orders SET delivery_pin_attempts=delivery_pin_attempts+1 WHERE id=p_order_id;
+    RETURN false;
   END IF;
 
   UPDATE public.orders
