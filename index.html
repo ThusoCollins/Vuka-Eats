@@ -118,6 +118,8 @@
         <p class="field-hint">Creating an account requires a password of at least 8 characters.</p>
       </section>
       <div class="checkout-total"><span>Order subtotal</span><strong id="checkoutSubtotal">R0.00</strong></div>
+      <div class="checkout-total"><span>Delivery fee</span><strong id="checkoutDeliveryFee">Calculating…</strong></div>
+      <div class="checkout-total"><strong>Order total</strong><strong id="checkoutTotal">Calculating…</strong></div>
       <p id="checkoutMessage" class="checkout-message" role="status" hidden></p>
       <button class="primary-button" id="placeOrderButton" type="submit">Place order</button>
       <small class="checkout-disclaimer">Your order will be sent to the food business for confirmation. Online payment is not available yet.</small>
@@ -126,6 +128,6 @@
   <dialog id="infoDialog"><form method="dialog"><button class="icon-button dialog-close" aria-label="Close">×</button><span class="eyebrow" id="dialogEyebrow">DASH EXPRESS</span><h2 id="dialogTitle">Coming next</h2><p id="dialogText">This feature is part of the next development phase.</p><a id="trackOrderLink" class="primary-button" href="track-order.html" hidden>Track this order</a><button class="primary-button">Close</button></form></dialog>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-client.js"></script>
-  <script src="app.js?v=delivery-pin-release-20261226"></script>
+  <script src="app.js?v=central-area-delivery-fees-20261226"></script>
 </body>
 </html>
