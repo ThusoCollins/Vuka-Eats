@@ -1,22 +1,68 @@
 (function(){
 const db=window.vukaSupabase,$=id=>document.getElementById(id);
-const labels={placed:'Awaiting merchant confirmation',accepted:'Accepted by the food business',preparing:'Being prepared',ready_for_pickup:'Ready for pickup',assigned:'Delivery driver assigned',picked_up:'Picked up by driver',in_transit:'On the way',delivered:'Delivered',cancelled:'Cancelled',failed:'Unable to complete'};
+const labels={
+ placed:'Order placed',
+ accepted:'Accepted by food business',
+ preparing:'Being prepared',
+ ready_for_pickup:'Ready for pickup',
+ assigned:'Driver assigned',
+ picked_up:'Picked up by driver',
+ in_transit:'On the way',
+ delivered:'Delivered',
+ cancelled:'Cancelled',
+ failed:'Unable to complete'
+};
+const stages=['placed','accepted','preparing','ready_for_pickup','assigned','picked_up','in_transit','delivered'];
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-let trackingTimer=null;let currentToken=null;
-async function check(token){
- $('trackMessage').hidden=true;
- const {data,error}=await db.rpc('get_customer_order_status',{p_tracking_token:token});
- if(error)throw error;
- if(!data)throw new Error('No order was found for that tracking code. Check the code and try again.');
- $('trackResult').innerHTML='<h2>Order #'+esc(data.order_number)+'</h2><section class="delivery-pin-panel"><span class="pin-eyebrow">DELIVERY CONFIRMATION PIN</span><strong class="delivery-pin-value">'+esc(data.delivery_pin||'Not available')+'</strong><p>Show this PIN to your driver when they hand over your order. You can return to this tracking page if you need to check it again.</p></section><dl><div><dt>Food business</dt><dd>'+esc(data.store_name)+'</dd></div><div><dt>Status</dt><dd>'+esc(labels[data.status]||data.status)+'</dd></div><div><dt>Order total</dt><dd>R'+(Number(data.total_cents||0)/100).toFixed(2)+'</dd></div><div><dt>Last updated</dt><dd>'+esc(new Date(data.updated_at).toLocaleString())+'</dd></div></dl><h3>Items</h3><ul class="track-items">'+(data.items||[]).map(i=>'<li>'+esc(i.quantity)+' × '+esc(i.name)+'</li>').join('')+'</ul>';
- $('trackResult').hidden=false;
+function date(v){const d=new Date(v);return Number.isNaN(d.getTime())?'Time unavailable':d.toLocaleString();}
+function money(cents){return 'R'+(Number(cents||0)/100).toFixed(2);}
+let trackingTimer=null,currentToken=null,requestInProgress=false;
+function renderTimeline(data){
+ const events=Array.isArray(data.events)?data.events:[];
+ const terminal=['cancelled','failed'].includes(data.status);
+ const currentIndex=stages.indexOf(data.status);
+ const history=events.length?events:[{to_status:'placed',created_at:data.created_at}];
+ const timeline=history.map((event,index)=>{
+  const status=event.to_status||'placed';
+  const isCurrent=index===history.length-1;
+  return '<li class="timeline-event '+(isCurrent?'current':'complete')+'"><span class="timeline-dot" aria-hidden="true"></span><div class="timeline-copy"><strong>'+esc(labels[status]||status)+'</strong><time>'+esc(date(event.created_at))+'</time></div></li>';
+ }).join('');
+ const upcoming=!terminal&&currentIndex>=0?stages.slice(currentIndex+1).map(status=>'<li class="timeline-event upcoming"><span class="timeline-dot" aria-hidden="true"></span><div class="timeline-copy"><strong>'+esc(labels[status])+'</strong><span>Pending</span></div></li>').join(''):'';
+ return '<section class="tracking-progress"><div class="tracking-progress-head"><h3>Order progress</h3><span class="tracking-current">'+esc(labels[data.status]||data.status)+'</span></div><ol class="tracking-timeline">'+timeline+upcoming+'</ol></section>';
 }
-$('trackForm').addEventListener('submit',async e=>{e.preventDefault();currentToken=$('trackingToken').value.trim();try{await check(currentToken);if(trackingTimer)clearInterval(trackingTimer);trackingTimer=setInterval(()=>{if(currentToken)check(currentToken).catch(()=>{});},15000);}catch(error){$('trackMessage').textContent=error.message||'Could not retrieve order status.';$('trackMessage').hidden=false;}});
+async function check(token){
+ if(requestInProgress)return;
+ requestInProgress=true;
+ try{
+  const {data,error}=await db.rpc('get_customer_order_status',{p_tracking_token:token});
+  if(error)throw error;
+  if(!data)throw new Error('No order was found for that tracking code. Check the code and try again.');
+  const terminal=['delivered','cancelled','failed'].includes(data.status);
+  $('trackResult').innerHTML=
+   '<h2>Order #'+esc(data.order_number)+'</h2>'+
+   '<section class="delivery-pin-panel"><span class="pin-eyebrow">DELIVERY CONFIRMATION PIN</span><strong class="delivery-pin-value">'+esc(data.delivery_pin||'Not available')+'</strong><p>Show this PIN to your driver when they hand over your order. You can return to this tracking page if you need to check it again.</p></section>'+
+   renderTimeline(data)+
+   '<dl><div><dt>Food business</dt><dd>'+esc(data.store_name)+'</dd></div><div><dt>Current status</dt><dd>'+esc(labels[data.status]||data.status)+'</dd></div><div><dt>Order total</dt><dd>'+money(data.total_cents)+'</dd></div><div><dt>Last updated</dt><dd>'+esc(date(data.updated_at))+'</dd></div></dl>'+
+   '<h3>Items</h3><ul class="track-items">'+(data.items||[]).map(i=>'<li>'+esc(i.quantity)+' × '+esc(i.name)+'</li>').join('')+'</ul>';
+  $('trackResult').hidden=false;
+  $('trackMessage').hidden=true;
+  if(terminal&&trackingTimer){clearInterval(trackingTimer);trackingTimer=null;}
+ }finally{requestInProgress=false;}
+}
+$('trackForm').addEventListener('submit',async e=>{
+ e.preventDefault();currentToken=$('trackingToken').value.trim();
+ try{
+  await check(currentToken);
+  if(trackingTimer)clearInterval(trackingTimer);
+  trackingTimer=setInterval(()=>{if(currentToken)check(currentToken).catch(showError);},15000);
+ }catch(error){showError(error);}
+});
+function showError(error){$('trackMessage').textContent=error.message||'Could not retrieve order status.';$('trackMessage').hidden=false;}
 try{
  const params=new URLSearchParams(location.search),query=params.get('token');
  const saved=JSON.parse(localStorage.getItem('dashExpressLastOrder')||'null');
  const token=query||(saved&&saved.token);
- if(token){currentToken=token;$('trackingToken').value=token;if(db){check(token).catch(error=>{$('trackMessage').textContent=error.message;$('trackMessage').hidden=false;});trackingTimer=setInterval(()=>{if(currentToken)check(currentToken).catch(()=>{});},15000);}}
+ if(token){currentToken=token;$('trackingToken').value=token;if(db){check(token).catch(showError);trackingTimer=setInterval(()=>{if(currentToken)check(currentToken).catch(showError);},15000);}}
 }catch(e){}
 if(!db){$('trackMessage').textContent='The order tracking connection is unavailable. Refresh and try again.';$('trackMessage').hidden=false;}
 })();
