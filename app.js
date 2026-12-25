@@ -320,6 +320,7 @@ $('#overlay').addEventListener('click',closeCart);
 $('#changeLocation').addEventListener('click',openDeliveryAddressDialog);
 $('#checkoutButton').addEventListener('click',openCheckout);
 $('#checkoutForm').addEventListener('submit',placeCustomerOrder);
+$('#checkoutArea').addEventListener('change',()=>loadCheckoutDeliveryFee());
 $('#closeCheckout').addEventListener('click',()=>$('#checkoutDialog').close());
 document.querySelectorAll('input[name="checkoutMode"]').forEach(input=>input.addEventListener('change',updateCheckoutMode));
 renderCategories();
