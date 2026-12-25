@@ -265,11 +265,11 @@ async function placeCustomerOrder(event){
    p_customer_note:String(fd.get('customerNote')||'').trim()||null
   });
   if(error)throw error;
-  if(!data?.order_id||!data?.tracking_token||!/^[0-9]{6}$/.test(String(data?.delivery_pin||'')))throw new Error('The order response was incomplete. Contact support before submitting again.');
+  if(!data?.order_id||!data?.tracking_token)throw new Error('The order response was incomplete. Contact support before submitting again.');
   try{localStorage.setItem('dashExpressLastOrder',JSON.stringify({token:data.tracking_token,orderNumber:data.order_number}));}catch(e){}
   cart=[];saveCart();renderCart();
   $('#checkoutDialog').close();
-  showInfo('Order #'+data.order_number+' submitted','Your order has been sent to the food business. Your six-digit delivery PIN is '+data.delivery_pin+'. Give this PIN to the driver when they hand over your order. You can view it again on your order tracking page. The merchant must accept your order before preparation begins. Your tracking code is saved in this browser.','ORDER RECEIVED');
+  showInfo('Order #'+data.order_number+' submitted','Your order has been sent to the food business. The delivery PIN will appear on your tracking page after a driver accepts the delivery. Your tracking code is saved in this browser.','ORDER RECEIVED');
   const trackingLink=$('#trackOrderLink');trackingLink.href='track-order.html?token='+encodeURIComponent(data.tracking_token);trackingLink.hidden=false;
  }catch(err){
   console.error('Dash Express checkout failed:',err);
