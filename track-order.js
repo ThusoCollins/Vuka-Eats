@@ -38,9 +38,15 @@ async function check(token){
   if(error)throw error;
   if(!data)throw new Error('No order was found for that tracking code. Check the code and try again.');
   const terminal=['delivered','cancelled','failed'].includes(data.status);
+  const pinStatuses=['assigned','picked_up','in_transit'];
+  const pinPanel=data.delivery_pin&&pinStatuses.includes(data.status)
+   ?'<section class="delivery-pin-panel"><span class="pin-eyebrow">DELIVERY CONFIRMATION PIN</span><strong class="delivery-pin-value">'+esc(data.delivery_pin)+'</strong><p>Show this PIN to your driver when they hand over your order. You can return to this tracking page if you need to check it again.</p></section>'
+   :(['placed','accepted','preparing','ready_for_pickup'].includes(data.status)
+    ?'<section class="delivery-pin-pending"><strong>Delivery PIN not available yet</strong><p>Your PIN will appear here once a driver accepts your delivery. You do not need to memorise or save it.</p></section>'
+    :'');
   $('trackResult').innerHTML=
    '<h2>Order #'+esc(data.order_number)+'</h2>'+
-   '<section class="delivery-pin-panel"><span class="pin-eyebrow">DELIVERY CONFIRMATION PIN</span><strong class="delivery-pin-value">'+esc(data.delivery_pin||'Not available')+'</strong><p>Show this PIN to your driver when they hand over your order. You can return to this tracking page if you need to check it again.</p></section>'+
+   pinPanel+
    renderTimeline(data)+
    '<dl><div><dt>Food business</dt><dd>'+esc(data.store_name)+'</dd></div><div><dt>Current status</dt><dd>'+esc(labels[data.status]||data.status)+'</dd></div><div><dt>Order total</dt><dd>'+money(data.total_cents)+'</dd></div><div><dt>Last updated</dt><dd>'+esc(date(data.updated_at))+'</dd></div></dl>'+
    '<h3>Items</h3><ul class="track-items">'+(data.items||[]).map(i=>'<li>'+esc(i.quantity)+' × '+esc(i.name)+'</li>').join('')+'</ul>'+
