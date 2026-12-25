@@ -98,6 +98,7 @@ $('assignmentList').addEventListener('click',async e=>{
    result=await db.rpc('driver_update_delivery_status',{p_order_id:update.dataset.id,p_new_status:update.dataset.update,p_note:null});
   }
   if(result.error)throw result.error;
+  if(update&&update.dataset.update==='delivered'&&result.data!==true)throw new Error('The customer PIN is incorrect. Check it with the customer. Five incorrect attempts will lock verification.');
   await loadWorkspace(true);toast(accept?'Delivery accepted.':update.dataset.update==='delivered'?'Delivery completed.':'Delivery status updated.');
  }catch(error){message(error.message,true);button.disabled=false;}
 });
