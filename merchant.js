@@ -61,7 +61,7 @@ async function loadOrders(silent=false){
  }
 }
 function orderStatusLabel(status){
- return ({placed:'New order',accepted:'Accepted',preparing:'Preparing',ready_for_pickup:'Ready for pickup',cancelled:'Rejected / cancelled',delivered:'Delivered'})[status]||status;
+ return ({placed:'New order',accepted:'Accepted',preparing:'Preparing',ready_for_pickup:'Ready for pickup',assigned:'Driver assigned',picked_up:'Picked up',in_transit:'On the way',cancelled:'Rejected / cancelled',delivered:'Delivered'})[status]||status;
 }
 function orderActions(order){
  if(order.status==='placed')return '<button class="primary" data-order-action="accepted" data-order-id="'+esc(order.id)+'">Accept order</button><button class="secondary danger" data-order-action="cancelled" data-order-id="'+esc(order.id)+'">Reject</button>';
