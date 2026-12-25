@@ -265,7 +265,7 @@ async function placeCustomerOrder(event){
    p_customer_note:String(fd.get('customerNote')||'').trim()||null
   });
   if(error)throw error;
-  if(!data?.order_id||!data?.tracking_token)throw new Error('The order response was incomplete. Contact support before submitting again.');
+  if(!data?.order_id||!data?.tracking_token||!/^[0-9]{6}$/.test(String(data?.delivery_pin||'')))throw new Error('The order response was incomplete. Contact support before submitting again.');
   try{localStorage.setItem('dashExpressLastOrder',JSON.stringify({token:data.tracking_token,orderNumber:data.order_number}));}catch(e){}
   cart=[];saveCart();renderCart();
   $('#checkoutDialog').close();
