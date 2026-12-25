@@ -392,6 +392,17 @@ async function updateInterface(session) {
       : '';
     result.textContent = 'Your driver application is already on record. Current status: ' + status + (submittedDate ? '. Submitted: ' + submittedDate + '.' : '.') + reviewNotes;
     result.className = 'result show';
+    if (existingApplication.application_status === 'approved') {
+      const workspaceLink = document.createElement('a');
+      workspaceLink.href = 'driver.html';
+      workspaceLink.textContent = 'Open driver workspace';
+      workspaceLink.style.display = 'inline-block';
+      workspaceLink.style.marginTop = '10px';
+      workspaceLink.style.fontWeight = '700';
+      workspaceLink.style.color = '#048B4A';
+      result.appendChild(document.createElement('br'));
+      result.appendChild(workspaceLink);
+    }
     return;
   }
 
