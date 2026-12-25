@@ -1,14 +1,27 @@
 (function(){
 const db=window.vukaSupabase;
 const $=id=>document.getElementById(id);
-const labels={placed:'Awaiting merchant confirmation',accepted:'Accepted by food business',preparing:'Being prepared',ready_for_pickup:'Ready for pickup',assigned:'Driver assigned',picked_up:'Picked up by driver',in_transit:'On the way',delivered:'Delivered',cancelled:'Cancelled',failed:'Unable to complete'};
+const labels={placed:'Order placed',accepted:'Accepted by food business',preparing:'Being prepared',ready_for_pickup:'Ready for pickup',assigned:'Driver assigned',picked_up:'Picked up by driver',in_transit:'On the way',delivered:'Delivered',cancelled:'Cancelled',failed:'Unable to complete'};
 let currentUser=null;
+let refreshTimer=null;
 function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function money(cents){return 'R'+(Number(cents||0)/100).toFixed(2);}
 function date(value){const d=new Date(value);return Number.isNaN(d.getTime())?'Date unavailable':d.toLocaleString();}
 function setMessage(id,message,isError=false){const el=$(id);el.textContent=message||'';el.classList.toggle('error',isError);}
-function showAccount(user){currentUser=user;$('loginPanel').hidden=true;$('accountPanel').hidden=false;$('accountEmail').textContent=user.email||'Signed-in customer';}
-function showLogin(){currentUser=null;$('accountPanel').hidden=true;$('loginPanel').hidden=false;}
+function showAccount(user){currentUser=user;$('loginPanel').hidden=true;$('accountPanel').hidden=false;$('accountEmail').textContent=user.email||'Signed-in customer';startAutoRefresh();}
+function showLogin(){currentUser=null;stopAutoRefresh();$('accountPanel').hidden=true;$('loginPanel').hidden=false;}
+function renderNotifications(notifications){
+ const list=$('notificationList');
+ const rows=Array.isArray(notifications)?notifications:[];
+ $('updatesCount').textContent=rows.length+' update'+(rows.length===1?'':'s');
+ if(!rows.length){list.innerHTML='<p class="empty-state compact">No order updates yet. Updates will appear here as your orders progress.</p>';return;}
+ list.innerHTML=rows.map(item=>{
+  const status=item.status||'';
+  const message=labels[status]||status||'Order updated';
+  const note=item.note&&item.note!==message?item.note:'';
+  return '<article class="notification-item"><span class="notification-dot '+(['cancelled','failed'].includes(status)?'alert':'')+'"></span><div class="notification-content"><div class="notification-top"><strong>'+esc(message)+'</strong><time>'+esc(date(item.created_at))+'</time></div><p>Order #'+esc(item.order_number)+' · '+esc(item.store_name||'Food business')+'</p>'+(note?'<small>'+esc(note)+'</small>':'')+'</div></article>';
+ }).join('');
+}
 function renderOrders(orders){
  const list=$('orderList');
  if(!Array.isArray(orders)||!orders.length){list.innerHTML='<div class="empty-state"><strong>No account orders yet.</strong><br/>Orders placed while signed in will appear here. Guest orders remain available through their tracking code.</div>';return;}
@@ -26,6 +39,17 @@ function renderOrders(orders){
   '</article>';
  }).join('');
 }
+async function loadNotifications(){
+ if(!db||!currentUser)return;
+ try{
+  const {data,error}=await db.rpc('get_my_customer_notifications');
+  if(error)throw error;
+  renderNotifications(data||[]);
+ }catch(error){
+  console.error('Customer order updates failed:',error);
+  $('notificationList').innerHTML='<p class="empty-state compact">Order updates could not be loaded. Use Refresh to try again.</p>';
+ }
+}
 async function loadOrders(){
  if(!db||!currentUser){setMessage('accountMessage','The account service is unavailable. Refresh and try again.',true);return;}
  $('refreshOrders').disabled=true;
@@ -35,12 +59,15 @@ async function loadOrders(){
   const {data,error}=await db.rpc('get_my_customer_orders');
   if(error)throw error;
   renderOrders(data||[]);
+  await loadNotifications();
  }catch(error){
   console.error('Customer order history failed:',error);
   $('orderList').innerHTML='<p class="empty-state">Your order history could not be loaded. Please refresh and try again.</p>';
   setMessage('accountMessage',error.message||'Could not load your orders.',true);
  }finally{$('refreshOrders').disabled=false;}
 }
+function startAutoRefresh(){stopAutoRefresh();refreshTimer=setInterval(()=>{if(currentUser&&!document.hidden)loadOrders();},15000);}
+function stopAutoRefresh(){if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}}
 $('loginForm').addEventListener('submit',async event=>{
  event.preventDefault();
  const button=$('signInButton');
