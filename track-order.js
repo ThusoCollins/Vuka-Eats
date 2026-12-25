@@ -43,9 +43,27 @@ async function check(token){
    '<section class="delivery-pin-panel"><span class="pin-eyebrow">DELIVERY CONFIRMATION PIN</span><strong class="delivery-pin-value">'+esc(data.delivery_pin||'Not available')+'</strong><p>Show this PIN to your driver when they hand over your order. You can return to this tracking page if you need to check it again.</p></section>'+
    renderTimeline(data)+
    '<dl><div><dt>Food business</dt><dd>'+esc(data.store_name)+'</dd></div><div><dt>Current status</dt><dd>'+esc(labels[data.status]||data.status)+'</dd></div><div><dt>Order total</dt><dd>'+money(data.total_cents)+'</dd></div><div><dt>Last updated</dt><dd>'+esc(date(data.updated_at))+'</dd></div></dl>'+
-   '<h3>Items</h3><ul class="track-items">'+(data.items||[]).map(i=>'<li>'+esc(i.quantity)+' × '+esc(i.name)+'</li>').join('')+'</ul>';
+   '<h3>Items</h3><ul class="track-items">'+(data.items||[]).map(i=>'<li>'+esc(i.quantity)+' × '+esc(i.name)+'</li>').join('')+'</ul>'+
+   (data.status==='placed'?'<div class="track-cancel-wrap"><p>Your order has not yet been accepted by the food business. You can cancel it here.</p><button id="cancelOrderButton" class="secondary-button" type="button">Cancel order</button></div>':'');
   $('trackResult').hidden=false;
   $('trackMessage').hidden=true;
+  const cancelButton=$('cancelOrderButton');
+  if(cancelButton){
+   cancelButton.addEventListener('click',async()=>{
+    if(!currentToken||!window.confirm('Cancel this order? This action cannot be undone.'))return;
+    cancelButton.disabled=true;
+    cancelButton.textContent='Cancelling...';
+    try{
+     const {error}=await db.rpc('cancel_customer_order',{p_tracking_token:currentToken});
+     if(error)throw error;
+     await check(currentToken);
+    }catch(error){
+     showError(error);
+     cancelButton.disabled=false;
+     cancelButton.textContent='Cancel order';
+    }
+   });
+  }
   if(terminal&&trackingTimer){clearInterval(trackingTimer);trackingTimer=null;}
  }finally{requestInProgress=false;}
 }
