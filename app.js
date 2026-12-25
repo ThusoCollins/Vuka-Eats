@@ -199,6 +199,24 @@ async function loadMarketplaceData(){
 }
 
 function checkoutMessage(text,error=false){const node=$('#checkoutMessage');node.textContent=text;node.hidden=false;node.classList.toggle('error',error);node.setAttribute('role',error?'alert':'status');}
+async function loadCheckoutDeliveryFee(subtotal=cart.reduce((sum,item)=>sum+item.qty*item.price,0)){
+ const button=$('#placeOrderButton');
+ try{
+  const area=String($('#checkoutArea').value||deliveryAddress?.area||'').trim();
+  const {data,error}=await db.rpc('get_delivery_fee_for_area',{p_area:area});
+  if(error)throw error;
+  if(!data||!Number.isInteger(Number(data.fee_cents)))throw new Error('Delivery has not been configured for this area yet. Please contact support or choose another area.');
+  const fee=Number(data.fee_cents)/100;
+  $('#checkoutDeliveryFee').textContent=money(fee);
+  $('#checkoutTotal').textContent=money(subtotal+fee);
+  button.disabled=false;
+ }catch(error){
+  $('#checkoutDeliveryFee').textContent='Unavailable';
+  $('#checkoutTotal').textContent='Unavailable';
+  button.disabled=true;
+  checkoutMessage(error.message||'Could not calculate the delivery fee.',true);
+ }
+}
 function currentCheckoutMode(){return document.querySelector('input[name="checkoutMode"]:checked')?.value||'guest';}
 function updateCheckoutMode(){
  const account=currentCheckoutMode()==='account';
@@ -220,11 +238,16 @@ function openCheckout(){
  f.elements.accountPassword.value='';
  document.querySelector('input[name="checkoutMode"][value="guest"]').checked=true;
  document.querySelector('input[name="accountAction"][value="signin"]').checked=true;
- $('#checkoutSubtotal').textContent=money(cart.reduce((sum,item)=>sum+item.qty*item.price,0));
+ const subtotal=cart.reduce((sum,item)=>sum+item.qty*item.price,0);
+ $('#checkoutSubtotal').textContent=money(subtotal);
+ $('#checkoutDeliveryFee').textContent='Checking area fee…';
+ $('#checkoutTotal').textContent='Calculating…';
+ $('#placeOrderButton').disabled=true;
  $('#checkoutMessage').hidden=true;
  updateCheckoutMode();
  closeCart();
  $('#checkoutDialog').showModal();
+ loadCheckoutDeliveryFee(subtotal);
 }
 async function placeCustomerOrder(event){
  event.preventDefault();
