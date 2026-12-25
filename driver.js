@@ -1,42 +1,101 @@
-const seedAssignments = [
-  {id:'LM-2048',merchant:'Thavha Kitchen',merchantAddress:'Malamulele Road, Thohoyandou',customer:'Customer A',customerAddress:'Block F, Thohoyandou',items:'2 meal items',fee:32, distance:'3.2 km',status:'Available'},
-  {id:'LM-2051',merchant:'Thohoyandou Fresh Market',merchantAddress:'Main Road, Thohoyandou',customer:'Customer B',customerAddress:'Makwarela, Thohoyandou',items:'1 grocery order',fee:38,distance:'4.8 km',status:'Available'},
-  {id:'LM-2039',merchant:'Venda Bakery',merchantAddress:'Town Centre, Thohoyandou',customer:'Customer C',customerAddress:'P East, Thohoyandou',items:'1 bakery order',fee:29,distance:'2.1 km',status:'Delivered',note:'Handed to customer'}
-];
-const stateKey='localMarketDriverDemoV1';
-let state=loadState();
-let proofOrderId=null;
+(function(){
+const db=window.vukaSupabase;
 const $=id=>document.getElementById(id);
-function loadState(){try{const saved=JSON.parse(localStorage.getItem(stateKey));return saved||{online:false,assignments:seedAssignments,profile:{name:'Demo Driver',vehicle:'Motorcycle',registration:'Demo vehicle'}}}catch{return{online:false,assignments:seedAssignments,profile:{name:'Demo Driver',vehicle:'Motorcycle',registration:'Demo vehicle'}}}}
-function save(){localStorage.setItem(stateKey,JSON.stringify(state));}
-function money(value){return 'R '+Number(value).toFixed(2)}
-function toast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2400)}
-function progressLabel(status){return ({Accepted:'Accepted',Collected:'Collected', 'On the way':'On the way',Delivered:'Delivered'})[status]||status}
-function nextAction(order){if(order.status==='Accepted')return ['Mark collected','Collected'];if(order.status==='Collected')return ['Start delivery','On the way'];if(order.status==='On the way')return ['Confirm delivery','Proof'];return null}
-function render(){
-  $('availabilityToggle').checked=state.online;
-  $('availabilityLabel').textContent=state.online?'Currently online':'Currently offline';
-  $('availabilityLabel').className='status-dot '+(state.online?'online':'offline');
-  $('driverName').value=state.profile.name;$('vehicleType').value=state.profile.vehicle;$('vehicleRegistration').value=state.profile.registration;
-  $('vehicleDisplay').textContent=state.profile.vehicle;$('registrationDisplay').textContent=state.profile.registration||'Not provided';
-  const completed=state.assignments.filter(x=>x.status==='Delivered');const active=state.assignments.filter(x=>['Accepted','Collected','On the way'].includes(x.status));
-  $('deliveriesToday').textContent=completed.length;$('earningsToday').textContent=money(completed.reduce((sum,x)=>sum+x.fee,0));$('activeCount').textContent=active.length;
-  const available=state.assignments.filter(x=>x.status==='Available');$('queueCount').textContent=available.length+' new';
-  const list=$('assignmentList');list.innerHTML='';
-  const visible=state.assignments.filter(x=>x.status!=='Delivered');
-  if(!visible.length){list.innerHTML='<div class="empty-state">No active assignments. New jobs will appear here when available.</div>'}
-  visible.forEach(order=>{
-    const card=document.createElement('article');card.className='assignment-card';
-    const actions=order.status==='Available'?`<button class="primary-button" data-action="accept" data-id="${order.id}" ${!state.online?'disabled':''}>Accept delivery</button><button class="outline-button" data-action="decline" data-id="${order.id}">Decline</button>`:(()=>{const next=nextAction(order);return next?`<button class="primary-button" data-action="${next[1]==='Proof'?'proof':'progress'}" data-next="${next[1]}" data-id="${order.id}">${next[0]}</button>`:''})();
-    card.innerHTML=`<div class="assignment-top"><div><div class="order-id">ORDER ${order.id}</div><strong>${order.items}</strong></div><div class="order-price">${money(order.fee)} fee</div></div><div class="route"><div class="route-rail"><i></i><b></b><i></i></div><div class="route-details"><strong>Pickup: ${order.merchant}</strong><span>${order.merchantAddress}</span><div style="height:13px"></div><strong>Drop-off: ${order.customer}</strong><span>${order.customerAddress}</span></div></div><div class="assignment-meta"><span class="meta-chip">${order.distance}</span><span class="meta-chip">${progressLabel(order.status)}</span></div><div class="card-actions">${actions}</div>`;
-    list.appendChild(card);
-  });
-  const history=$('historyList');history.innerHTML='';const done=state.assignments.filter(x=>x.status==='Delivered').slice().reverse();
-  if(!done.length){history.innerHTML='<div class="empty-state">Completed deliveries will appear here.</div>'}else done.forEach(order=>{const row=document.createElement('div');row.className='history-item';row.innerHTML=`<div><strong>${order.id} · ${order.merchant}</strong><span>${order.customerAddress} · ${order.note||'Delivery confirmed'}</span></div><span class="history-amount">${money(order.fee)}</span>`;history.appendChild(row)});
+let session=null,workspace=null,refreshTimer=null,busy=false;
+const money=cents=>'R '+(Number(cents||0)/100).toFixed(2);
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function message(text,error=false){$('workspaceMessage').textContent=text||'';$('workspaceMessage').className='driver-message'+(error?' error':'');}
+function loginMessage(text,error=false){$('loginMessage').textContent=text||'';$('loginMessage').className='driver-message'+(error?' error':'');}
+function toast(text){const el=$('toast');el.textContent=text;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2600);}
+function statusLabel(status){return ({ready_for_pickup:'Ready for pickup',assigned:'Driver assigned',picked_up:'Picked up',in_transit:'On the way',delivered:'Delivered'})[status]||status;}
+function nextStep(status){return ({assigned:{next:'picked_up',label:'Confirm pickup'},picked_up:{next:'in_transit',label:'Start delivery'},in_transit:{next:'delivered',label:'Confirm delivery'}})[status]||null;}
+function itemSummary(items){return (items||[]).map(i=>esc(i.quantity)+' × '+esc(i.name)).join(', ');}
+function renderOrder(order,active){
+ const step=active?nextStep(order.status):null;
+ const actions=active&&step?'<button class="primary-button" data-update="'+esc(step.next)+'" data-id="'+esc(order.id)+'">'+step.label+'</button>':'';
+ return '<article class="assignment-card"><div class="assignment-top"><div><div class="order-id">ORDER #'+esc(order.order_number)+'</div><strong>'+esc(order.store_name||'Food business')+'</strong></div><div class="order-price">'+money(order.delivery_fee_cents)+' fee</div></div><div class="route"><div class="route-rail"><i></i><b></b><i></i></div><div class="route-details"><strong>Pickup</strong><span>'+esc(order.store_address||'Address not provided')+'</span><div style="height:13px"></div><strong>Drop-off: '+esc(order.customer_name||'Customer')+'</strong><span>'+esc(order.delivery_address||'Address not provided')+(order.delivery_area?' · '+esc(order.delivery_area):'')+'</span>'+(order.customer_phone?'<span>Customer phone: '+esc(order.customer_phone)+'</span>':'')+(order.delivery_instructions?'<span>Instructions: '+esc(order.delivery_instructions)+'</span>':'')+'</div></div><p class="driver-order-items">'+itemSummary(order.items)+'</p><div class="assignment-meta"><span class="meta-chip">'+esc(statusLabel(order.status))+'</span></div><div class="card-actions">'+(active?actions:'<button class="primary-button" data-accept="'+esc(order.id)+'" '+(!workspace.driver.is_available?'disabled':'')+'>Accept delivery</button>')+'</div></article>';
 }
-$('availabilityToggle').addEventListener('change',event=>{state.online=event.target.checked;save();render();toast(state.online?'You are now available for assignments.':'You are now offline.')});
-$('assignmentList').addEventListener('click',event=>{const button=event.target.closest('button[data-action]');if(!button)return;const order=state.assignments.find(x=>x.id===button.dataset.id);if(!order)return;const action=button.dataset.action;if(action==='accept'){if(!state.online){toast('Go online before accepting an assignment.');return}order.status='Accepted';toast('Assignment accepted.')}else if(action==='decline'){order.status='Declined';toast('Assignment declined.')}else if(action==='progress'){order.status=button.dataset.next;toast('Order status updated.')}else if(action==='proof'){proofOrderId=order.id;$('proofNote').value='';$('proofDialog').showModal();return}save();render()});
-$('editProfileButton').addEventListener('click',()=>$('profileDialog').showModal());
-$('profileForm').addEventListener('submit',event=>{if(event.submitter?.value==='cancel')return;event.preventDefault();state.profile={name:$('driverName').value.trim(),vehicle:$('vehicleType').value,registration:$('vehicleRegistration').value.trim()};save();$('profileDialog').close();render();toast('Driver profile saved on this device.')});
-$('proofForm').addEventListener('submit',event=>{if(event.submitter?.value==='cancel')return;event.preventDefault();const order=state.assignments.find(x=>x.id===proofOrderId);if(!order)return;order.status='Delivered';order.note=$('proofNote').value.trim();order.completedAt=new Date().toISOString();save();$('proofDialog').close();render();toast('Delivery marked as completed.')});
-render();
+function render(){
+ if(!workspace)return;
+ const d=workspace.driver;
+ $('availabilityToggle').checked=!!d.is_available;
+ $('availabilityLabel').textContent=d.is_available?'Currently online':'Currently offline';
+ $('availabilityLabel').className='status-dot '+(d.is_available?'online':'offline');
+ $('vehicleDisplay').textContent=d.vehicle_type||'Not provided';
+ $('registrationDisplay').textContent=d.registration_plate||'Not provided';
+ $('driverName').textContent=session?.user?.user_metadata?.full_name||session?.user?.email||'Approved driver';
+ const queue=workspace.queue||[],active=workspace.active||[],history=workspace.history||[];
+ $('queueCount').textContent=queue.length+' available';
+ $('activeCount').textContent=active.length;
+ $('deliveriesToday').textContent=history.length;
+ $('earningsTotal').textContent=money(history.reduce((sum,o)=>sum+Number(o.delivery_fee_cents||0),0));
+ $('assignmentList').innerHTML=queue.length?queue.map(o=>renderOrder(o,false)).join(''):'<div class="empty-state">No deliveries are waiting for a driver in your service area. Keep this page open while you are online.</div>';
+ if(active.length){
+  $('assignmentList').insertAdjacentHTML('afterbegin','<div class="active-delivery-heading">Your active delivery</div>'+active.map(o=>renderOrder(o,true)).join(''));
+ }
+ $('historyList').innerHTML=history.length?history.map(o=>'<div class="history-item"><div><strong>Order #'+esc(o.order_number)+' · '+esc(o.store_name)+'</strong><span>'+esc(o.delivery_address||'')+' · '+esc(o.delivered_at?new Date(o.delivered_at).toLocaleString():'Delivered')+'</span></div><span class="history-amount">'+money(o.delivery_fee_cents)+'</span></div>').join(''):'<div class="empty-state">Completed deliveries will appear here.</div>';
+}
+async function loadWorkspace(silent=false){
+ if(!session||busy)return;
+ const {data,error}=await db.rpc('driver_get_workspace');
+ if(error){if(!silent)message(error.message,true);return;}
+ workspace=data;
+ render();
+ if(!silent)message('Your delivery workspace is up to date.');
+}
+async function enterWorkspace(currentSession){
+ session=currentSession;
+ $('loginPanel').hidden=true;$('dashboard').hidden=false;$('signOut').hidden=false;
+ try{await loadWorkspace();}catch(error){message(error.message,true);}
+ if(refreshTimer)clearInterval(refreshTimer);
+ refreshTimer=setInterval(()=>loadWorkspace(true),15000);
+}
+async function leaveWorkspace(text=''){
+ if(refreshTimer)clearInterval(refreshTimer);
+ refreshTimer=null;session=null;workspace=null;
+ $('dashboard').hidden=true;$('loginPanel').hidden=false;$('signOut').hidden=true;
+ if(text)loginMessage(text);
+}
+$('loginForm').addEventListener('submit',async e=>{
+ e.preventDefault();const button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;loginMessage('Signing in...');
+ try{
+  const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+  if(error)throw error;
+  await enterWorkspace(data.session);
+ }catch(error){await db.auth.signOut();loginMessage(error.message||'Could not sign in.',true);}
+ finally{button.disabled=false;}
+});
+$('signOut').addEventListener('click',async()=>{await db.auth.signOut();await leaveWorkspace('You have signed out.');});
+$('availabilityToggle').addEventListener('change',async e=>{
+ const requested=e.target.checked;e.target.disabled=true;
+ try{
+  const {error}=await db.rpc('driver_set_availability',{p_is_available:requested});
+  if(error)throw error;
+  await loadWorkspace(true);toast(requested?'You are now online.':'You are now offline.');
+ }catch(error){e.target.checked=!requested;message(error.message,true);}
+ finally{e.target.disabled=false;}
+});
+$('assignmentList').addEventListener('click',async e=>{
+ const accept=e.target.closest('[data-accept]'),update=e.target.closest('[data-update]');
+ if(!accept&&!update)return;
+ const button=accept||update;if(button.disabled)return;button.disabled=true;
+ try{
+  let result;
+  if(accept)result=await db.rpc('driver_accept_delivery',{p_order_id:accept.dataset.accept});
+  else{
+   const note=update.dataset.update==='delivered'?'Handed to customer':null;
+   result=await db.rpc('driver_update_delivery_status',{p_order_id:update.dataset.id,p_new_status:update.dataset.update,p_note:note});
+  }
+  if(result.error)throw result.error;
+  await loadWorkspace(true);toast(accept?'Delivery accepted.':update.dataset.update==='delivered'?'Delivery completed.':'Delivery status updated.');
+ }catch(error){message(error.message,true);button.disabled=false;}
+});
+db.auth.onAuthStateChange(async(event,currentSession)=>{
+ if(event==='SIGNED_OUT'){await leaveWorkspace('Your session has ended. Please sign in again.');}
+});
+if(!db){loginMessage('The database connection could not be initialised. Reload and try again.',true);}
+else db.auth.getSession().then(({data,error})=>{
+ if(error){loginMessage(error.message,true);return;}
+ if(data.session)enterWorkspace(data.session);
+});
+})();
