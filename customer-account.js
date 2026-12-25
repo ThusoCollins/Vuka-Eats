@@ -1,0 +1,67 @@
+(function(){
+const db=window.vukaSupabase;
+const $=id=>document.getElementById(id);
+const labels={placed:'Awaiting merchant confirmation',accepted:'Accepted by food business',preparing:'Being prepared',ready_for_pickup:'Ready for pickup',assigned:'Driver assigned',picked_up:'Picked up by driver',in_transit:'On the way',delivered:'Delivered',cancelled:'Cancelled',failed:'Unable to complete'};
+let currentUser=null;
+function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function money(cents){return 'R'+(Number(cents||0)/100).toFixed(2);}
+function date(value){const d=new Date(value);return Number.isNaN(d.getTime())?'Date unavailable':d.toLocaleString();}
+function setMessage(id,message,isError=false){const el=$(id);el.textContent=message||'';el.classList.toggle('error',isError);}
+function showAccount(user){currentUser=user;$('loginPanel').hidden=true;$('accountPanel').hidden=false;$('accountEmail').textContent=user.email||'Signed-in customer';}
+function showLogin(){currentUser=null;$('accountPanel').hidden=true;$('loginPanel').hidden=false;}
+function renderOrders(orders){
+ const list=$('orderList');
+ if(!Array.isArray(orders)||!orders.length){list.innerHTML='<div class="empty-state"><strong>No account orders yet.</strong><br/>Orders placed while signed in will appear here. Guest orders remain available through their tracking code.</div>';return;}
+ list.innerHTML=orders.map(order=>{
+  const token=order.tracking_token;
+  const items=Array.isArray(order.items)?order.items:[];
+  const status=labels[order.status]||order.status||'Status unavailable';
+  const trackUrl=token?'track-order.html?token='+encodeURIComponent(token):'track-order.html';
+  return '<article class="order-card">'+
+   '<div class="order-card-head"><div><h2>Order #'+esc(order.order_number)+'</h2><div class="order-date">'+esc(date(order.created_at))+'</div><div class="muted">'+esc(order.store_name||'Food business')+'</div></div><span class="status '+(order.status==='cancelled'||order.status==='failed'?'cancelled':'')+'">'+esc(status)+'</span></div>'+
+   '<div class="order-meta"><div><span>Delivery area</span><strong>'+esc(order.delivery_area||'Not recorded')+'</strong></div><div><span>Delivery address</span><strong>'+esc(order.address_line||'Not recorded')+'</strong></div></div>'+
+   (order.delivery_pin?'<div class="pin-box"><span>DELIVERY CONFIRMATION PIN</span><strong>'+esc(order.delivery_pin)+'</strong><small>Show this PIN to the driver when your order is handed over.</small></div>':'')+
+   '<strong>Items</strong><ul class="order-items">'+items.map(item=>'<li>'+esc(item.quantity)+' × '+esc(item.name)+' · '+money(item.line_total_cents)+'</li>').join('')+'</ul>'+
+   '<div class="order-bottom"><strong class="order-total">'+money(order.total_cents)+'</strong><div class="order-actions">'+(token?'<a class="track-link" href="'+trackUrl+'">Track order</a>':'<a class="track-link" href="track-order.html">Open tracking</a>')+'</div></div>'+
+  '</article>';
+ }).join('');
+}
+async function loadOrders(){
+ if(!db||!currentUser){setMessage('accountMessage','The account service is unavailable. Refresh and try again.',true);return;}
+ $('refreshOrders').disabled=true;
+ $('orderList').innerHTML='<p class="empty-state">Loading your orders…</p>';
+ setMessage('accountMessage','');
+ try{
+  const {data,error}=await db.rpc('get_my_customer_orders');
+  if(error)throw error;
+  renderOrders(data||[]);
+ }catch(error){
+  console.error('Customer order history failed:',error);
+  $('orderList').innerHTML='<p class="empty-state">Your order history could not be loaded. Please refresh and try again.</p>';
+  setMessage('accountMessage',error.message||'Could not load your orders.',true);
+ }finally{$('refreshOrders').disabled=false;}
+}
+$('loginForm').addEventListener('submit',async event=>{
+ event.preventDefault();
+ const button=$('signInButton');
+ button.disabled=true;button.textContent='Signing in…';setMessage('loginMessage','');
+ try{
+  if(!db)throw new Error('The account service is unavailable. Refresh and try again.');
+  const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+  if(error)throw error;
+  showAccount(data.user);await loadOrders();
+ }catch(error){setMessage('loginMessage',error.message||'Sign in failed.',true);}
+ finally{button.disabled=false;button.textContent='Sign in';}
+});
+$('refreshOrders').addEventListener('click',loadOrders);
+$('signOut').addEventListener('click',async()=>{
+ const {error}=await db.auth.signOut();
+ if(error){setMessage('accountMessage',error.message,true);return;}
+ showLogin();$('password').value='';setMessage('loginMessage','You have signed out.');
+});
+(async()=>{
+ if(!db){setMessage('loginMessage','The account service is unavailable. Refresh and try again.',true);return;}
+ const {data:{session}}=await db.auth.getSession();
+ if(session?.user){showAccount(session.user);await loadOrders();}
+})();
+})();
