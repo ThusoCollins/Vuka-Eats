@@ -8,6 +8,19 @@ function showLogin(text='',error=false){$('loginPanel').hidden=false;$('dashboar
 function showDashboard(){$('loginPanel').hidden=true;$('dashboard').hidden=false;}
 async function loadMerchant(currentUser){
  user=currentUser;
+ const {data:accountAvailable,error:eligibilityError}=await db.rpc('account_type_available',{p_requested_type:'merchant'});
+ if(eligibilityError){
+  await db.auth.signOut();
+  user=null;
+  showLogin('We could not verify that this account is eligible for merchant access. Please try again later.',true);
+  return;
+ }
+ if(accountAvailable!==true){
+  await db.auth.signOut();
+  user=null;
+  showLogin('This account is registered for driver services and cannot be used to access the merchant dashboard. Sign in with your merchant account instead.',true);
+  return;
+ }
  const {data:merchantRows,error:merchantError}=await db.from('merchants').select('id,trading_name,verification_status').eq('owner_user_id',user.id).limit(1);
  if(merchantError)throw merchantError;
  const merchant=merchantRows&&merchantRows[0];
