@@ -36,17 +36,24 @@ function render(){
  $('historyList').innerHTML=history.length?history.map(o=>'<div class="history-item"><div><strong>Order #'+esc(o.order_number)+' · '+esc(o.store_name)+'</strong><span>'+esc(o.delivery_address||'')+' · '+esc(o.delivered_at?new Date(o.delivered_at).toLocaleString():'Delivered')+'</span></div><span class="history-amount">'+money(o.delivery_fee_cents)+'</span></div>').join(''):'<div class="empty-state">Completed deliveries will appear here.</div>';
 }
 async function loadWorkspace(silent=false){
- if(!session||busy)return;
+ if(!session||busy)return false;
  const {data,error}=await db.rpc('driver_get_workspace');
- if(error){if(!silent)message(error.message,true);return;}
+ if(error){if(!silent)message(error.message,true);if(!silent)throw error;return false;}
  workspace=data;
  render();
  if(!silent)message('Your delivery workspace is up to date.');
+ return true;
 }
 async function enterWorkspace(currentSession){
  session=currentSession;
  $('loginPanel').hidden=true;$('dashboard').hidden=false;$('signOut').hidden=false;
- try{await loadWorkspace();}catch(error){message(error.message,true);}
+ try{
+  await loadWorkspace();
+ }catch(error){
+  await db.auth.signOut();
+  await leaveWorkspace(error.message||'This account cannot access the driver workspace.');
+  return;
+ }
  if(refreshTimer)clearInterval(refreshTimer);
  refreshTimer=setInterval(()=>loadWorkspace(true),15000);
 }
