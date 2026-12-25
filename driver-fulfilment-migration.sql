@@ -49,6 +49,18 @@ BEGIN
     RAISE EXCEPTION 'Driver application not found.';
   END IF;
 
+  IF p_decision='approved' AND lower(v_application.vehicle_type) IN ('motorcycle','car','small van')
+     AND NOT v_application.has_valid_drivers_licence THEN
+    RAISE EXCEPTION 'A valid driving licence is required for this vehicle type.';
+  END IF;
+
+  IF p_decision='approved' AND EXISTS (
+    SELECT 1 FROM public.users
+    WHERE id=v_application.user_id AND role IN ('merchant_owner','merchant_staff','admin')
+  ) THEN
+    RAISE EXCEPTION 'This account is already assigned to another account type.';
+  END IF;
+
   UPDATE public.driver_applications
   SET application_status = p_decision,
       review_notes = nullif(trim(coalesce(p_review_notes,'')),''),
