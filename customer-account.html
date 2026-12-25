@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#06C167">
 <title>Customer account | Dash Express</title>
-<link rel="stylesheet" href="customer-account.css?v=customer-account-20261226">
+<link rel="stylesheet" href="customer-account.css?v=customer-account-notifications-1">
 </head>
 <body>
 <header class="topbar">
@@ -16,7 +16,7 @@
   <section id="loginPanel" class="account-panel auth-panel">
     <span class="eyebrow">CUSTOMER ACCOUNT</span>
     <h1>Sign in to your account</h1>
-    <p class="muted">View your orders, delivery progress and confirmation PINs in one place.</p>
+    <p class="muted">View your orders, delivery progress and order updates in one place.</p>
     <form id="loginForm" class="account-form">
       <label>Email address<input id="email" type="email" autocomplete="email" required></label>
       <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
@@ -31,12 +31,17 @@
       <div><span class="eyebrow">CUSTOMER ACCOUNT</span><h1>Your orders</h1><p id="accountEmail" class="muted"></p></div>
       <div class="heading-actions"><button id="refreshOrders" class="secondary-button" type="button">Refresh</button><button id="signOut" class="secondary-button" type="button">Sign out</button></div>
     </div>
+    <section class="updates-panel" aria-labelledby="updatesHeading">
+      <div class="updates-heading"><div><span class="eyebrow">ORDER ACTIVITY</span><h2 id="updatesHeading">Recent updates</h2></div><span id="updatesCount" class="updates-count">0 updates</span></div>
+      <div id="notificationList" class="notification-list"><p class="empty-state compact">Loading order updates…</p></div>
+    </section>
     <p id="accountMessage" class="message" role="status" aria-live="polite"></p>
+    <div class="orders-heading"><h2>Order history</h2><span class="muted">Your latest 50 orders</span></div>
     <div id="orderList" class="order-list"><p class="empty-state">Loading your orders…</p></div>
   </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-client.js"></script>
-<script src="customer-account.js?v=customer-account-20261226"></script>
+<script src="customer-account.js?v=customer-account-notifications-1"></script>
 </body>
 </html>
