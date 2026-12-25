@@ -12,6 +12,22 @@
 .track-form{display:grid;gap:12px;margin-top:20px}.track-form label{display:grid;gap:7px;font-size:12px;font-weight:700}.track-form input{width:100%;box-sizing:border-box;border:1px solid #DADADA;border-radius:9px;padding:13px;font-size:16px!important}
 .track-result{margin-top:20px;padding:18px;border:1px solid #E8E8E8;border-radius:12px}.track-result h2{font-size:20px;margin:0 0 10px}.track-result dl{display:grid;grid-template-columns:1fr 1fr;gap:12px}.track-result dt{font-size:11px;color:#666}.track-result dd{margin:4px 0 0;font-size:14px;font-weight:700}.track-items{padding-left:19px;font-size:13px;line-height:1.7}
 .delivery-pin-panel{margin:18px 0;padding:17px;border-radius:12px;background:#E8F8EF;border:1px solid #B9E9CC}.pin-eyebrow{display:block;font-size:10px;font-weight:800;letter-spacing:.08em;color:#048B4A}.delivery-pin-value{display:block;margin:7px 0;font-size:34px;letter-spacing:.16em;color:#111;font-variant-numeric:tabular-nums}.delivery-pin-panel p{margin:0;color:#333;font-size:12px}.track-message{font-size:12px;color:#A32118}
+.tracking-progress{margin:20px 0;padding:17px;border:1px solid #E8E8E8;border-radius:12px;background:#fff}
+.tracking-progress-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.tracking-progress-head h3{margin:0;font-size:16px}
+.tracking-current{font-size:11px;font-weight:700;color:#048B4A;background:#E8F8EF;padding:6px 9px;border-radius:20px}
+.tracking-timeline{list-style:none;margin:0;padding:0 0 0 5px}
+.timeline-event{position:relative;display:flex;gap:12px;min-height:57px;padding:0 0 14px 0}
+.timeline-event:not(:last-child):before{content:"";position:absolute;left:5px;top:13px;bottom:-1px;width:2px;background:#DDE5DF}
+.timeline-dot{position:relative;z-index:1;flex:0 0 12px;width:12px;height:12px;margin-top:3px;border-radius:50%;background:#D5D5D5;border:2px solid #fff;box-shadow:0 0 0 1px #D5D5D5}
+.timeline-event.complete .timeline-dot,.timeline-event.current .timeline-dot{background:#06C167;box-shadow:0 0 0 1px #06C167}
+.timeline-event.current .timeline-dot{box-shadow:0 0 0 4px #DDF6E8}
+.timeline-copy{display:grid;gap:4px;margin-top:-1px}
+.timeline-copy strong{font-size:13px;color:#222}
+.timeline-copy time,.timeline-copy span{font-size:11px;color:#777}
+.timeline-event.upcoming .timeline-copy strong{font-weight:500;color:#888}
+.timeline-event.upcoming .timeline-dot{background:#fff}
+@media(max-width:480px){.track-shell{margin:22px auto;padding:18px}.tracking-progress-head{align-items:flex-start;flex-direction:column;gap:8px}}
 </style>
 </head>
 <body>
@@ -29,6 +45,6 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-client.js"></script>
-<script src="track-order.js?v=delivery-pin-tracking-20261226"></script>
+<script src="track-order.js?v=customer-order-timeline-20261226"></script>
 </body>
 </html>
