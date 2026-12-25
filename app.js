@@ -269,7 +269,7 @@ async function placeCustomerOrder(event){
   try{localStorage.setItem('dashExpressLastOrder',JSON.stringify({token:data.tracking_token,orderNumber:data.order_number}));}catch(e){}
   cart=[];saveCart();renderCart();
   $('#checkoutDialog').close();
-  showInfo('Order #'+data.order_number+' submitted','Your order has been sent to the food business. The merchant must accept it before preparation begins. Your tracking code is saved in this browser.','ORDER RECEIVED');
+  showInfo('Order #'+data.order_number+' submitted','Your order has been sent to the food business. Your six-digit delivery PIN is '+data.delivery_pin+'. Give this PIN to the driver only when they hand over your order. Keep it private until then. The merchant must accept your order before preparation begins. Your tracking code is saved in this browser.','ORDER RECEIVED');
   const trackingLink=$('#trackOrderLink');trackingLink.href='track-order.html?token='+encodeURIComponent(data.tracking_token);trackingLink.hidden=false;
  }catch(err){
   console.error('Dash Express checkout failed:',err);
