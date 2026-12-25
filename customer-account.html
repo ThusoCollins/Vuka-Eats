@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#06C167">
+<title>Customer account | Dash Express</title>
+<link rel="stylesheet" href="customer-account.css?v=customer-account-20261226">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html"><img src="dash-express-logo.svg" alt="Dash Express"></a>
+  <a class="back-link" href="index.html">Back to marketplace</a>
+</header>
+<main class="account-page">
+  <section id="loginPanel" class="account-panel auth-panel">
+    <span class="eyebrow">CUSTOMER ACCOUNT</span>
+    <h1>Sign in to your account</h1>
+    <p class="muted">View your orders, delivery progress and confirmation PINs in one place.</p>
+    <form id="loginForm" class="account-form">
+      <label>Email address<input id="email" type="email" autocomplete="email" required></label>
+      <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+      <button id="signInButton" class="primary-button" type="submit">Sign in</button>
+    </form>
+    <p id="loginMessage" class="message" role="status" aria-live="polite"></p>
+    <p class="account-help">New to Dash Express? Choose Customer account at checkout and select Create account when placing your first order.</p>
+  </section>
+
+  <section id="accountPanel" hidden>
+    <div class="account-heading">
+      <div><span class="eyebrow">CUSTOMER ACCOUNT</span><h1>Your orders</h1><p id="accountEmail" class="muted"></p></div>
+      <div class="heading-actions"><button id="refreshOrders" class="secondary-button" type="button">Refresh</button><button id="signOut" class="secondary-button" type="button">Sign out</button></div>
+    </div>
+    <p id="accountMessage" class="message" role="status" aria-live="polite"></p>
+    <div id="orderList" class="order-list"><p class="empty-state">Loading your orders…</p></div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-client.js"></script>
+<script src="customer-account.js?v=customer-account-20261226"></script>
+</body>
+</html>
