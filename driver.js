@@ -8,7 +8,7 @@ function message(text,error=false){$('workspaceMessage').textContent=text||'';$(
 function loginMessage(text,error=false){$('loginMessage').textContent=text||'';$('loginMessage').className='driver-message'+(error?' error':'');}
 function toast(text){const el=$('toast');el.textContent=text;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2600);}
 function statusLabel(status){return ({ready_for_pickup:'Ready for pickup',assigned:'Driver assigned',picked_up:'Picked up',in_transit:'On the way',delivered:'Delivered'})[status]||status;}
-function nextStep(status){return ({assigned:{next:'picked_up',label:'Confirm pickup'},picked_up:{next:'in_transit',label:'Start delivery'},in_transit:{next:'delivered',label:'Confirm delivery'}})[status]||null;}
+function nextStep(status){return ({assigned:{next:'picked_up',label:'Confirm pickup'},picked_up:{next:'in_transit',label:'Start delivery'},in_transit:{next:'delivered',label:'Verify PIN & complete delivery'}})[status]||null;}
 function itemSummary(items){return (items||[]).map(i=>esc(i.quantity)+' × '+esc(i.name)).join(', ');}
 function renderOrder(order,active){
  const step=active?nextStep(order.status):null;
@@ -89,9 +89,13 @@ $('assignmentList').addEventListener('click',async e=>{
  try{
   let result;
   if(accept)result=await db.rpc('driver_accept_delivery',{p_order_id:accept.dataset.accept});
-  else{
-   const note=update.dataset.update==='delivered'?'Handed to customer':null;
-   result=await db.rpc('driver_update_delivery_status',{p_order_id:update.dataset.id,p_new_status:update.dataset.update,p_note:note});
+  else if(update.dataset.update==='delivered'){
+   const pin=window.prompt('Ask the customer for their six-digit delivery PIN, then enter it here:');
+   if(pin===null){button.disabled=false;return;}
+   if(!/^[0-9]{6}$/.test(pin.trim()))throw new Error('Enter the six-digit PIN provided by the customer.');
+   result=await db.rpc('driver_verify_delivery_pin',{p_order_id:update.dataset.id,p_pin:pin.trim()});
+  }else{
+   result=await db.rpc('driver_update_delivery_status',{p_order_id:update.dataset.id,p_new_status:update.dataset.update,p_note:null});
   }
   if(result.error)throw result.error;
   await loadWorkspace(true);toast(accept?'Delivery accepted.':update.dataset.update==='delivered'?'Delivery completed.':'Delivery status updated.');
