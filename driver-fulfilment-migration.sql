@@ -170,8 +170,8 @@ BEGIN
         SELECT 1 FROM public.driver_applications da
         WHERE da.user_id=v_driver.user_id
           AND da.application_status='approved'
-          AND lower(regexp_replace(trim(da.residential_area), '\\s+', ' ', 'g')) =
-              lower(regexp_replace(trim(coalesce(o.delivery_area,a.city,'')), '\\s+', ' ', 'g'))
+          AND lower(regexp_replace(trim(da.residential_area), '[[:space:]]+', ' ', 'g')) =
+              lower(regexp_replace(trim(coalesce(o.delivery_area,a.city,'')), '[[:space:]]+', ' ', 'g'))
       )
   ) q;
 
