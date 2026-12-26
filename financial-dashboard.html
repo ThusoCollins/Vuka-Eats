@@ -57,6 +57,11 @@
 <div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Food business</th><th>Amount</th><th>Customer reference</th><th>Submitted</th><th>Bank statement reference and confirmation</th></tr></thead><tbody id="pendingEftRows"><tr><td colspan="7">Loading pending EFT payments...</td></tr></tbody></table></div>
 </section>
 <section class="panel">
+<div class="section-heading"><div><h2>Pending customer refunds</h2><p>Full EFT refunds required for cancelled orders with verified payments. Transfer the amount to the customer first, then record the bank reference here.</p></div><button id="refreshRefunds" class="secondary" type="button">Refresh refunds</button></div>
+<div class="notice warning">Only record a refund after the full amount has been transferred and the transaction is visible in the bank account. This records the refund; it does not initiate a bank transfer.</div>
+<div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Food business</th><th>Refund amount</th><th>Reason</th><th>Original EFT reference</th><th>Refund bank reference</th></tr></thead><tbody id="pendingRefundRows"><tr><td colspan="7">Loading pending refunds...</td></tr></tbody></table></div>
+</section>
+<section class="panel">
 <div class="section-heading"><div><h2>Order financial allocations</h2><p>Expected allocations recorded when each order was placed. These records do not confirm that money was collected or transferred.</p></div><button id="refresh" class="secondary">Refresh</button></div>
 <div class="table-wrap"><table><thead><tr><th>Order</th><th>Merchant</th><th>Food subtotal</th><th>Service fee</th><th>Delivery fee</th><th>Driver earning</th><th>Delivery margin</th><th>Fulfilment</th><th>Driver payout</th><th>Payment</th></tr></thead><tbody id="ledgerRows"><tr><td colspan="10">Loading records...</td></tr></tbody></table></div>
 </section>
