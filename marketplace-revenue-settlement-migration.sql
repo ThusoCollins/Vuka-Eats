@@ -291,7 +291,7 @@ BEGIN
     RAISE EXCEPTION 'Administrator access required.';
   END IF;
   IF p_service_fee_basis_points IS NULL OR p_service_fee_basis_points NOT BETWEEN 0 AND 10000 THEN
-    RAISE EXCEPTION 'The service fee must be between 0% and 100%.';
+    RAISE EXCEPTION 'The service fee must be between 0 and 100 percent.';
   END IF;
   IF p_driver_earning_cents IS NULL OR p_driver_earning_cents NOT BETWEEN 0 AND 100000 THEN
     RAISE EXCEPTION 'Driver earnings must be between R0.00 and R1,000.00 per delivery.';
