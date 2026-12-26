@@ -274,12 +274,15 @@ function openCheckout(){
  $('#checkoutServiceFee').textContent='Calculating…';
  $('#checkoutDeliveryFee').textContent='Checking area fee…';
  $('#checkoutTotal').textContent='Calculating…';
+ checkoutFeeReady=false;checkoutBankReady=false;
  $('#placeOrderButton').disabled=true;
+ $('#eftBankDetails').innerHTML='<p>Loading EFT bank details...</p>';
  $('#checkoutMessage').hidden=true;
  updateCheckoutMode();
  closeCart();
  $('#checkoutDialog').showModal();
  loadCheckoutDeliveryFee(subtotal);
+ loadEftBankDetails();
 }
 async function placeCustomerOrder(event){
  event.preventDefault();
