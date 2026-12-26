@@ -19,6 +19,11 @@ BEGIN
 END;
 $$;
 
+UPDATE public.order_refunds
+SET approved_at=coalesce(approved_at,refunded_at),
+    approved_by=coalesce(approved_by,recorded_by)
+WHERE status='refunded';
+
 ALTER TABLE public.order_refunds
   ADD CONSTRAINT order_refunds_amount_positive CHECK(amount_cents>0),
   ADD CONSTRAINT order_refunds_status_check CHECK(status IN ('pending','approved','refunded')),
