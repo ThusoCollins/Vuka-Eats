@@ -267,6 +267,12 @@ async function openCheckout(mode='guest'){
   const {data:profile,error:profileError}=await db.rpc('get_my_customer_profile');
   if(profileError){showInfo('Could not load your saved details','Please return to My Account, check your details and try again.');return;}
   accountProfile=profile||{};
+  if(accountProfile.delivery_area){
+   deliveryAddress={area:accountProfile.delivery_area,latitude:accountProfile.latitude??null,longitude:accountProfile.longitude??null};
+   try{localStorage.setItem(DELIVERY_ADDRESS_KEY,JSON.stringify(deliveryAddress));}catch(e){}
+   updateDeliveryLocationLabel();
+   updateCartLocation();
+  }
   history.replaceState({},'',window.location.pathname);
  }
  const f=$('#checkoutForm');
@@ -283,6 +289,7 @@ async function openCheckout(mode='guest'){
   f.elements[name].readOnly=mode==='account'&&savedAddressReady;
  });
  f.elements.customerEmail.readOnly=mode==='account';
+ f.elements.customerNote.closest('label').hidden=mode==='account';
  document.querySelector('input[name="checkoutMode"][value="'+(mode==='account'?'account':'guest')+'"]').checked=true;
  const subtotal=cart.reduce((sum,item)=>sum+item.qty*item.price,0);
  $('#checkoutSubtotal').textContent=money(subtotal);
