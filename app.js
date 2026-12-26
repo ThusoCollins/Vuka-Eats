@@ -284,7 +284,7 @@ async function openCheckout(mode='guest'){
  $('#placeOrderButton').disabled=true;
  $('#eftBankDetails').innerHTML='<p>Loading EFT bank details...</p>';
  $('#checkoutMessage').hidden=true;
- updateCheckoutMode();
+ $('#placeOrderButton').textContent='Place order';
  closeCart();
  $('#checkoutDialog').showModal();
  loadCheckoutDeliveryFee(subtotal);
