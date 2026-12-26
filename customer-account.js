@@ -40,13 +40,29 @@ function showLogin(){currentUser=null;stopAutoRefresh();$('accountPanel').hidden
 function renderNotifications(notifications){
  const list=$('notificationList');
  const rows=Array.isArray(notifications)?notifications:[];
- $('updatesCount').textContent=rows.length+' update'+(rows.length===1?'':'s');
- if(!rows.length){list.innerHTML='<p class="empty-state compact">No order updates yet. Updates will appear here as your orders progress.</p>';return;}
- list.innerHTML=rows.map(item=>{
-  const status=item.status||'';
-  const message=labels[status]||status||'Order updated';
-  const note=item.note&&item.note!==message?item.note:'';
-  return '<article class="notification-item"><span class="notification-dot '+(['cancelled','failed'].includes(status)?'alert':'')+'"></span><div class="notification-content"><div class="notification-top"><strong>'+esc(message)+'</strong><time>'+esc(date(item.created_at))+'</time></div><p>Order #'+esc(item.order_number)+' · '+esc(item.store_name||'Food business')+'</p>'+(note?'<small>'+esc(note)+'</small>':'')+'</div></article>';
+ const grouped=new Map();
+ rows.forEach(item=>{
+  const key=String(item.order_number||'unknown');
+  if(!grouped.has(key))grouped.set(key,[]);
+  grouped.get(key).push(item);
+ });
+ const orders=[...grouped.entries()].map(([orderNumber,events])=>{
+  events.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  return {orderNumber,events,latest:events[0]};
+ }).sort((a,b)=>new Date(b.latest.created_at)-new Date(a.latest.created_at));
+ $('updatesCount').textContent=orders.length+' order'+(orders.length===1?'':'s');
+ if(!orders.length){list.innerHTML='<p class="empty-state compact">No order updates yet. Updates will appear here as your orders progress.</p>';return;}
+ list.innerHTML=orders.map(order=>{
+  const latest=order.latest;
+  const latestStatus=labels[latest.status]||'Order updated';
+  const eventRows=order.events.map(item=>{
+   const message=labels[item.status]||'Order updated';
+   return '<li class="order-update-event"><span class="update-event-marker"></span><div><strong>'+esc(message)+'</strong><time>'+esc(date(item.created_at))+'</time></div></li>';
+  }).join('');
+  return '<article class="order-update-card">'+
+   '<div class="order-update-head"><div><span class="order-update-number">ORDER #'+esc(order.orderNumber)+'</span><h3>'+esc(latest.store_name||'Food business')+'</h3><p>Latest update: '+esc(date(latest.created_at))+'</p></div><span class="order-update-status">'+esc(latestStatus)+'</span></div>'+
+   '<details class="order-update-details"><summary>View '+order.events.length+' update'+(order.events.length===1?'':'s')+' for this order</summary><ol class="order-update-timeline">'+eventRows+'</ol></details>'+
+  '</article>';
  }).join('');
 }
 function renderOrders(orders){
