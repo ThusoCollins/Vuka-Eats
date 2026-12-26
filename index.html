@@ -107,7 +107,8 @@
         <label>Mobile number<input name="customerPhone" required type="tel" maxlength="30" autocomplete="tel"></label>
         <label>Email address <span>(optional for guests)</span><input name="customerEmail" type="email" maxlength="254" autocomplete="email"></label>
         <label>Delivery area<input name="deliveryArea" id="checkoutArea" required maxlength="120"></label>
-        <label>Street address / delivery location<input name="addressLine" required maxlength="300" autocomplete="street-address" placeholder="House number, street or clear landmark"></label>
+        <label>Street address / delivery location<input name="addressLine" required maxlength="220" autocomplete="street-address" placeholder="House number, street or clear landmark"></label>
+        <label>Gate number, unit or access code <span>(optional)</span><input name="gateNumber" type="text" maxlength="80" placeholder="Gate or unit number"></label>
         <label>Delivery instructions <span>(optional)</span><textarea name="deliveryInstructions" rows="2" maxlength="500" placeholder="Gate, unit number or directions"></textarea></label>
         <label>Order note <span>(optional)</span><textarea name="customerNote" rows="2" maxlength="500" placeholder="Any additional information for the food business"></textarea></label>
       </div>
@@ -125,6 +126,6 @@
   <dialog id="infoDialog"><form method="dialog"><button class="icon-button dialog-close" aria-label="Close">×</button><span class="eyebrow" id="dialogEyebrow">DASH EXPRESS</span><h2 id="dialogTitle">Coming next</h2><p id="dialogText">This feature is part of the next development phase.</p><a id="trackOrderLink" class="primary-button" href="track-order.html" hidden>Track this order</a><button class="primary-button">Close</button></form></dialog>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-client.js"></script>
-  <script src="app.js?v=customer-account-checkout-20261226"></script>
+  <script src="app.js?v=saved-customer-profile-20261226"></script>
 </body>
 </html>
