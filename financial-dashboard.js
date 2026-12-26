@@ -180,7 +180,7 @@ $('#staffAccountRows').addEventListener('submit',async event=>{
   if(data?.error)throw new Error(data.error);
   await refreshAll();
   note($('#notice'),data?.message||'Staff account status updated in Supabase Authentication and Dash Express.');
- }catch(e){note($('#notice'),e.message||'Staff account status could not be changed. Refresh the list and check the account status before retrying.',true);button.disabled=false;button.textContent=nextActive?'Reactivate account':'Suspend account';}
+ }catch(e){const detail=[e?.name,e?.message,e?.context?.message,e?.context?.name,e?.cause?.message].filter(Boolean).join(' | ');note($('#notice'),'Staff authentication request failed: '+(detail||'No additional error details were returned.'),true);button.disabled=false;button.textContent=nextActive?'Reactivate account':'Suspend account';}
 });
 $('#staffAccountSearch').addEventListener('input',renderStaffAccounts);
 $('#staffAccountFilter').addEventListener('change',renderStaffAccounts);
