@@ -67,7 +67,7 @@ async function check(token){
    renderTimeline(data)+
    '<dl><div><dt>Food business</dt><dd>'+esc(data.store_name)+'</dd></div><div><dt>Current status</dt><dd>'+esc(labels[data.status]||data.status)+'</dd></div><div><dt>Order total</dt><dd>'+money(data.total_cents)+'</dd></div><div><dt>Last updated</dt><dd>'+esc(date(data.updated_at))+'</dd></div></dl>'+
    '<h3>Items</h3><ul class="track-items">'+(data.items||[]).map(i=>'<li>'+esc(i.quantity)+' × '+esc(i.name)+'</li>').join('')+'</ul>'+
-   (data.status==='placed'?'<div class="track-cancel-wrap"><p>Your order has not yet been accepted by the food business. You can cancel it here.</p><button id="cancelOrderButton" class="secondary-button" type="button">Cancel order</button></div>':'');
+   (['pending_payment','placed'].includes(data.status)?'<div class="track-cancel-wrap"><p>'+(data.status==='pending_payment'?'Your EFT payment has not yet been verified. You can cancel this order here.':'Your order has not yet been accepted by the food business. You can cancel it here.')+'</p><button id="cancelOrderButton" class="secondary-button" type="button">Cancel order</button></div>':'');
   $('trackResult').hidden=false;
   $('trackMessage').hidden=true;
   const cancelButton=$('cancelOrderButton');
