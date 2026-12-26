@@ -203,18 +203,24 @@ async function loadCheckoutDeliveryFee(subtotal=cart.reduce((sum,item)=>sum+item
  const button=$('#placeOrderButton');
  try{
   const area=String($('#checkoutArea').value||deliveryAddress?.area||'').trim();
-  const {data,error}=await db.rpc('get_delivery_fee_for_area',{p_area:area});
+  const {data,error}=await db.rpc('get_checkout_fee_quote',{
+   p_area:area,
+   p_subtotal_cents:Math.round(subtotal*100)
+  });
   if(error)throw error;
-  if(!data||!Number.isInteger(Number(data.fee_cents)))throw new Error('Delivery has not been configured for this area yet. Please contact support or choose another area.');
-  const fee=Number(data.fee_cents)/100;
-  $('#checkoutDeliveryFee').textContent=money(fee);
-  $('#checkoutTotal').textContent=money(subtotal+fee);
+  if(!data||!Number.isInteger(Number(data.delivery_fee_cents))||!Number.isInteger(Number(data.service_fee_cents)))throw new Error('The order fees could not be calculated. Please try again.');
+  const serviceFee=Number(data.service_fee_cents)/100;
+  const deliveryFee=Number(data.delivery_fee_cents)/100;
+  $('#checkoutServiceFee').textContent=money(serviceFee);
+  $('#checkoutDeliveryFee').textContent=money(deliveryFee);
+  $('#checkoutTotal').textContent=money(Number(data.total_cents)/100);
   button.disabled=false;
  }catch(error){
+  $('#checkoutServiceFee').textContent='Unavailable';
   $('#checkoutDeliveryFee').textContent='Unavailable';
   $('#checkoutTotal').textContent='Unavailable';
   button.disabled=true;
-  checkoutMessage(error.message||'Could not calculate the delivery fee.',true);
+  checkoutMessage(error.message||'Could not calculate the order fees.',true);
  }
 }
 function currentCheckoutMode(){return document.querySelector('input[name="checkoutMode"]:checked')?.value||'guest';}
@@ -240,6 +246,7 @@ function openCheckout(){
  document.querySelector('input[name="accountAction"][value="signin"]').checked=true;
  const subtotal=cart.reduce((sum,item)=>sum+item.qty*item.price,0);
  $('#checkoutSubtotal').textContent=money(subtotal);
+ $('#checkoutServiceFee').textContent='Calculating…';
  $('#checkoutDeliveryFee').textContent='Checking area fee…';
  $('#checkoutTotal').textContent='Calculating…';
  $('#placeOrderButton').disabled=true;
