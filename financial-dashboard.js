@@ -1,0 +1,68 @@
+(function(){
+const db=window.vukaSupabase,$=s=>document.querySelector(s);
+let ledger=[],earnings=[];
+const money=c=>'R'+(Number(c||0)/100).toFixed(2);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function note(node,text,error=false){node.textContent=text;node.classList.toggle('error',error);}
+function pill(value){const v=String(value||'unknown');return '<span class="pill '+esc(v)+'">'+esc(v.replaceAll('_',' '))+'</span>';}
+async function checkAdmin(session){
+ if(!session){$('#loginPanel').hidden=false;$('#dashboard').hidden=true;return;}
+ const {data,error}=await db.from('users').select('role,full_name').eq('id',session.user.id).single();
+ if(error||data?.role!=='admin'){await db.auth.signOut();$('#loginPanel').hidden=false;$('#dashboard').hidden=true;note($('#loginMessage'),'This account does not have administrator access.',true);return;}
+ $('#loginPanel').hidden=true;$('#dashboard').hidden=false;$('#adminIdentity').textContent='Signed in as '+(data.full_name||session.user.email)+' (administrator)';
+ await refreshAll();
+}
+async function loadSettings(){
+ const {data,error}=await db.rpc('admin_get_financial_settings');
+ if(error)throw error;
+ $('#settingsForm').elements.driverEarning.value=(Number(data.driver_earning_cents||0)/100).toFixed(2);
+}
+function renderLedger(){
+ const rows=ledger;
+ $('#ledgerRows').innerHTML=rows.length?rows.map(x=>'<tr><td>#'+esc(x.order_number||'')+'</td><td>'+esc(x.merchant_name||'Merchant')+'</td><td>'+money(x.food_subtotal_cents)+'</td><td>'+money(x.service_fee_cents)+'</td><td>'+money(x.delivery_fee_cents)+'</td><td>'+money(x.driver_earning_cents)+'</td><td>'+money(x.delivery_margin_cents)+'</td><td>'+pill(x.fulfilment_state)+'</td><td>'+pill(x.driver_payout_state)+'</td><td>'+pill(x.payment_state)+'</td></tr>').join(''):'<tr><td colspan="10" class="empty">No financial ledger records yet.</td></tr>';
+ const completed=rows.filter(x=>x.fulfilment_state==='completed');
+ $('#serviceFees').textContent=money(rows.reduce((s,x)=>s+Number(x.service_fee_cents||0),0));
+ $('#deliveryFees').textContent=money(rows.reduce((s,x)=>s+Number(x.delivery_fee_cents||0),0));
+ $('#merchantFood').textContent=money(completed.reduce((s,x)=>s+Number(x.food_subtotal_cents||0),0));
+}
+function renderEarnings(){
+ const filter=$('#payoutFilter').value;
+ const rows=earnings.filter(x=>filter==='all'||x.status===filter);
+ $('#payoutRows').innerHTML=rows.length?rows.map(x=>'<tr><td>'+esc(x.driver_name||'Driver')+'</td><td>#'+esc(x.order_number||'')+'</td><td>'+money(x.amount_cents)+'</td><td>'+pill(x.status)+'</td><td>'+new Date(x.created_at).toLocaleString('en-ZA')+'</td><td>'+(x.paid_at?new Date(x.paid_at).toLocaleString('en-ZA'):'-')+'</td><td>'+(x.status==='outstanding'?'<form class="payout-action" data-payout-form="'+esc(x.id)+'"><input name="reference" maxlength="120" placeholder="Bank reference" required><button type="submit">Mark paid</button></form>':esc(x.payout_reference||'-'))+'</td></tr>').join(''):'<tr><td colspan="7" class="empty">No driver payouts in this filter.</td></tr>';
+ $('#driverOutstanding').textContent=money(earnings.filter(x=>x.status==='outstanding').reduce((s,x)=>s+Number(x.amount_cents||0),0));
+}
+async function refreshAll(){
+ note($('#notice'),'Loading financial records...');
+ const [l,e]=await Promise.all([
+  db.rpc('admin_list_order_financial_ledger',{p_fulfilment_state:'all'}),
+  db.rpc('admin_list_driver_earnings',{p_status:'all'})
+ ]);
+ if(l.error)throw l.error;if(e.error)throw e.error;
+ ledger=Array.isArray(l.data)?l.data:[];earnings=Array.isArray(e.data)?e.data:[];
+ renderLedger();renderEarnings();await loadSettings();
+ note($('#notice'),'Financial records loaded. Allocations are not proof of customer payment or merchant settlement.');
+}
+$('#loginForm').addEventListener('submit',async event=>{
+ event.preventDefault();const form=event.currentTarget,button=form.querySelector('button');button.disabled=true;note($('#loginMessage'),'Signing in...');
+ const {data,error}=await db.auth.signInWithPassword({email:form.elements.email.value.trim(),password:form.elements.password.value});
+ if(error)note($('#loginMessage'),error.message,true);else await checkAdmin(data.session);
+ button.disabled=false;
+});
+$('#settingsForm').addEventListener('submit',async event=>{
+ event.preventDefault();const form=event.currentTarget,button=$('#saveSettings');button.disabled=true;
+ try{const cents=Math.round(Number(form.elements.driverEarning.value)*100);const {error}=await db.rpc('admin_update_financial_settings',{p_service_fee_basis_points:0,p_driver_earning_cents:cents});if(error)throw error;note($('#settingsMessage'),'Driver earning updated. This applies to new orders only.');}
+ catch(e){note($('#settingsMessage'),e.message,true);}finally{button.disabled=false;}
+});
+$('#payoutFilter').addEventListener('change',renderEarnings);
+$('#refresh').addEventListener('click',()=>refreshAll().catch(e=>note($('#notice'),e.message,true)));
+$('#payoutRows').addEventListener('submit',async event=>{
+ const form=event.target.closest('[data-payout-form]');if(!form)return;event.preventDefault();
+ const button=form.querySelector('button');button.disabled=true;
+ try{const {error}=await db.rpc('admin_mark_driver_earning_paid',{p_earning_id:form.dataset.payoutForm,p_payout_reference:form.elements.reference.value.trim()});if(error)throw error;await refreshAll();}
+ catch(e){note($('#notice'),e.message,true);button.disabled=false;}
+});
+$('#signOut').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
+if(!db){note($('#loginMessage'),'Supabase did not initialise. Check the client configuration.',true);return;}
+db.auth.getSession().then(({data,error})=>{if(error)note($('#loginMessage'),error.message,true);else checkAdmin(data.session);});
+db.auth.onAuthStateChange((_event,session)=>setTimeout(()=>checkAdmin(session),0));
+})();
