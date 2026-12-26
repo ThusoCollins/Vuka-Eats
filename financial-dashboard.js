@@ -25,6 +25,16 @@ function renderLedger(){
  $('#deliveryFees').textContent=money(activeRows.reduce((s,x)=>s+Number(x.delivery_fee_cents||0),0));
  $('#merchantFood').textContent=money(completed.reduce((s,x)=>s+Number(x.food_subtotal_cents||0),0));
 }
+function renderMerchantSummary(){
+ const totals=new Map();
+ ledger.filter(x=>!['cancelled','failed'].includes(x.fulfilment_state)).forEach(x=>{
+  const name=x.merchant_name||'Merchant';
+  const current=totals.get(name)||{count:0,cents:0};
+  current.count+=1;current.cents+=Number(x.food_subtotal_cents||0);totals.set(name,current);
+ });
+ const rows=Array.from(totals.entries()).sort((a,b)=>b[1].cents-a[1].cents);
+ $('#merchantRows').innerHTML=rows.length?rows.map(([name,v])=>'<tr><td>'+esc(name)+'</td><td>'+v.count+'</td><td>'+money(v.cents)+'</td></tr>').join(''):'<tr><td colspan="3" class="empty">No merchant allocations recorded yet.</td></tr>';
+}
 function renderEarnings(){
  const filter=$('#payoutFilter').value;
  const rows=earnings.filter(x=>filter==='all'||x.status===filter);
@@ -39,7 +49,7 @@ async function refreshAll(){
  ]);
  if(l.error)throw l.error;if(e.error)throw e.error;
  ledger=Array.isArray(l.data)?l.data:[];earnings=Array.isArray(e.data)?e.data:[];
- renderLedger();renderEarnings();await loadSettings();
+ renderLedger();renderMerchantSummary();renderEarnings();await loadSettings();
  note($('#notice'),'Financial records loaded. Allocations are not proof of customer payment or merchant settlement.');
 }
 $('#loginForm').addEventListener('submit',async event=>{
