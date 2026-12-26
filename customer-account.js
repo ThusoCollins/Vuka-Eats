@@ -73,12 +73,17 @@ function renderOrders(orders){
   const items=Array.isArray(order.items)?order.items:[];
   const status=labels[order.status]||order.status||'Status unavailable';
   const trackUrl=token?'track-order.html?token='+encodeURIComponent(token):'track-order.html';
+  const pin=order.delivery_pin&&['assigned','picked_up','in_transit'].includes(order.status)
+   ?'<div class="pin-box"><span>DELIVERY CONFIRMATION PIN</span><strong>'+esc(order.delivery_pin)+'</strong><small>Show this PIN to the driver when your order is handed over.</small></div>'
+   :(['placed','accepted','preparing','ready_for_pickup'].includes(order.status)?'<div class="pin-box pin-pending"><span>DELIVERY CONFIRMATION PIN</span><small>Your PIN will appear here once a driver accepts your delivery.</small></div>':'');
   return '<article class="order-card">'+
-   '<div class="order-card-head"><div><h2>Order #'+esc(order.order_number)+'</h2><div class="order-date">'+esc(date(order.created_at))+'</div><div class="muted">'+esc(order.store_name||'Food business')+'</div></div><span class="status '+(order.status==='cancelled'||order.status==='failed'?'cancelled':'')+'">'+esc(status)+'</span></div>'+
+   '<div class="order-card-head"><div class="order-summary-main"><h2>Order #'+esc(order.order_number)+'</h2><div class="order-date">'+esc(date(order.created_at))+'</div><div class="muted">'+esc(order.store_name||'Food business')+'</div></div><span class="status '+(order.status==='cancelled'||order.status==='failed'?'cancelled':'')+'">'+esc(status)+'</span></div>'+
+   '<div class="order-compact-bottom"><strong class="order-total">'+money(order.total_cents)+'</strong><a class="track-link" href="'+trackUrl+'">Track order</a></div>'+
+   '<details class="order-details"><summary>View order details</summary>'+
    '<div class="order-meta"><div><span>Delivery area</span><strong>'+esc(order.delivery_area||'Not recorded')+'</strong></div><div><span>Delivery address</span><strong>'+esc(order.address_line||'Not recorded')+'</strong></div></div>'+
-   (order.delivery_pin&&['assigned','picked_up','in_transit'].includes(order.status)?'<div class="pin-box"><span>DELIVERY CONFIRMATION PIN</span><strong>'+esc(order.delivery_pin)+'</strong><small>Show this PIN to the driver when your order is handed over.</small></div>':(['placed','accepted','preparing','ready_for_pickup'].includes(order.status)?'<div class="pin-box pin-pending"><span>DELIVERY CONFIRMATION PIN</span><small>Your PIN will appear here once a driver accepts your delivery.</small></div>':''))+
-   '<strong>Items</strong><ul class="order-items">'+items.map(item=>'<li>'+esc(item.quantity)+' × '+esc(item.name)+' · '+money(item.line_total_cents)+'</li>').join('')+'</ul>'+
-   '<div class="order-bottom"><strong class="order-total">'+money(order.total_cents)+'</strong><div class="order-actions">'+(token?'<a class="track-link" href="'+trackUrl+'">Track order</a>':'<a class="track-link" href="track-order.html">Open tracking</a>')+'</div></div>'+
+   pin+
+   '<strong class="order-items-heading">Items</strong><ul class="order-items">'+items.map(item=>'<li>'+esc(item.quantity)+' × '+esc(item.name)+' · '+money(item.line_total_cents)+'</li>').join('')+'</ul>'+
+   '</details>'+
   '</article>';
  }).join('');
 }
