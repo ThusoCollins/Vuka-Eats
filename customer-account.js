@@ -4,6 +4,7 @@ const $=id=>document.getElementById(id);
 const labels={placed:'Order placed',accepted:'Accepted by food business',preparing:'Being prepared',ready_for_pickup:'Ready for pickup',assigned:'Driver assigned',picked_up:'Picked up by driver',in_transit:'On the way',delivered:'Delivered',cancelled:'Cancelled',failed:'Unable to complete'};
 let currentUser=null;
 let refreshTimer=null;
+let profileLatitude=null,profileLongitude=null;
 let authMode='signin';
 function setAuthMode(mode){
  authMode=mode;
@@ -71,6 +72,8 @@ async function loadProfile(){
   $('profileArea').value=profile.delivery_area||'';
   $('profileAddress').value=profile.address_line||'';
   $('profileGate').value=profile.gate_number||'';
+  profileLatitude=profile.latitude??null;
+  profileLongitude=profile.longitude??null;
   setMessage('profileMessage','');
  }catch(error){
   console.error('Customer profile load failed:',error);
@@ -90,11 +93,18 @@ $('profileForm').addEventListener('submit',async event=>{
    p_address_line:$('profileAddress').value.trim()||null,
    p_gate_number:$('profileGate').value.trim()||null,
    p_delivery_area:$('profileArea').value.trim()||null,
-   p_latitude:null,
-   p_longitude:null
+   p_latitude:profileLatitude,
+   p_longitude:profileLongitude
   });
   if(error)throw error;
-  setMessage('profileMessage','Your details have been saved. They will be used automatically at your next checkout.');
+  const newEmail=$('profileEmail').value.trim();
+  if(newEmail&&newEmail.toLowerCase()!==(currentUser.email||'').toLowerCase()){
+   const {error:emailError}=await db.auth.updateUser({email:newEmail});
+   if(emailError)throw emailError;
+   setMessage('profileMessage','Your details have been saved. A confirmation link has been sent to the new email address. Your sign-in email will change after you confirm it.');
+  }else{
+   setMessage('profileMessage','Your details have been saved. They will be used automatically at your next checkout.');
+  }
  }catch(error){
   console.error('Customer profile save failed:',error);
   setMessage('profileMessage',error.message||'Your details could not be saved.',true);
