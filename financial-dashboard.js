@@ -209,6 +209,15 @@ $('#driverSummaryRows').addEventListener('submit',async event=>{
   note($('#notice'),'Payout recorded: '+data.deliveries_paid+' deliveries, '+money(data.total_paid_cents)+'. Reference: '+data.payout_reference+'.');
  }catch(e){note($('#notice'),e.message,true);button.disabled=false;}
 });
+function showAdminSection(name){
+ document.querySelectorAll('[data-admin-section]').forEach(button=>button.classList.toggle('active',button.dataset.adminSection===name));
+ $('#adminOverviewSection').hidden=name!=='overview';
+ $('#adminPaymentsSection').hidden=name!=='payments';
+ $('#adminStaffSection').hidden=name!=='staff';
+ $('#adminRecordsSection').hidden=name!=='records';
+ $('#adminPayoutsSection').hidden=name!=='payouts';
+}
+document.querySelectorAll('[data-admin-section]').forEach(button=>button.addEventListener('click',()=>showAdminSection(button.dataset.adminSection)));
 $('#signOut').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
 if(!db){note($('#loginMessage'),'Supabase did not initialise. Check the client configuration.',true);return;}
 db.auth.getSession().then(({data,error})=>{if(error)note($('#loginMessage'),error.message,true);else checkAdmin(data.session);});
