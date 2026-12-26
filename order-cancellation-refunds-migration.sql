@@ -47,7 +47,7 @@ BEGIN
   END IF;
 
   INSERT INTO public.order_refunds(order_id,payment_id,amount_cents,reason)
-  VALUES(p_order_id,v_payment.id,v_payment.amount_cents,left(trim(p_reason),500))
+  VALUES(p_order_id,v_payment.id,v_refund_amount,left(trim(p_reason),500))
   ON CONFLICT(order_id) DO NOTHING;
 END;
 $$;
@@ -97,7 +97,7 @@ BEGIN
   UPDATE public.order_financial_ledger SET payment_state='failed',updated_at=now()
   WHERE order_id=v_order.id AND payment_state='pending';
 
-  PERFORM private.create_order_refund_request(v_order.id,'Customer cancellation. Refund full verified EFT payment.');
+  PERFORM private.create_order_refund_request(v_order.id,'Customer cancellation. Refund food subtotal and delivery fee; service fee is non-refundable.');
 
   INSERT INTO public.order_events(order_id,actor_user_id,from_status,to_status,note)
   VALUES(v_order.id,auth.uid(),v_order.status,'cancelled',v_reason);
@@ -146,7 +146,7 @@ BEGIN
 
     PERFORM private.create_order_refund_request(
       v_order.id,
-      'Food business cancelled the order. Full verified EFT refund required.'
+      'Food business cancelled the order. Refund food subtotal and delivery fee; service fee is non-refundable.'
     );
   END IF;
 
@@ -242,7 +242,7 @@ BEGIN
 
   INSERT INTO public.order_events(order_id,actor_user_id,from_status,to_status,note)
   SELECT o.id,auth.uid(),o.status,o.status,
-    'Full EFT refund transferred to customer. Bank reference: '||trim(p_bank_transfer_reference)
+    'EFT refund (food subtotal and delivery fee; service fee excluded) transferred to customer. Bank reference: '||trim(p_bank_transfer_reference)
   FROM public.orders o WHERE o.id=v_refund.order_id;
 
   RETURN true;
