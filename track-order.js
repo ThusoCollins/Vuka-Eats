@@ -25,10 +25,10 @@ function renderRefundPanel(data){
  const merchantCancelled=String(refund.reason||'').startsWith('Food business cancelled the order.');
  const detail=merchantCancelled
   ?(refund.status==='pending'
-    ?'Unfortunately, '+(data.store_name||'the food business')+' could not fulfil your order. We apologise for the inconvenience. Your refund has been lodged and is awaiting administrator approval. Once approved, Dash Express will arrange the bank transfer. We hope to serve you again. Thank you for choosing Dash Express.'
+    ?'Unfortunately, '+(data.store_name||'the food business')+' could not fulfil your order. We apologise. Your refund is being processed and will be returned to your account shortly. Thank you for choosing Dash Express. We hope to serve you again.'
     :refund.status==='approved'
-      ?'Unfortunately, '+(data.store_name||'the food business')+' could not fulfil your order. We apologise for the inconvenience. Your refund has been approved and the bank transfer is being arranged. Please check your bank account for the funds. We hope to welcome you back soon.'
-      :'Your refund has been transferred following the cancellation by '+(data.store_name||'the food business')+'. We apologise again for the inconvenience and hope to serve you another time. Thank you for choosing Dash Express.')
+      ?'Your refund has been approved and the bank transfer is being arranged. Your money will be returned to your account shortly. We apologise for the inconvenience and hope to serve you again.'
+      :'Your refund has been transferred. We apologise again for the inconvenience and hope to serve you another time. Thank you for choosing Dash Express.')
   :(refund.status==='pending'?'Your request is awaiting administrator review.':refund.status==='approved'?'Your refund has been approved. The bank transfer is still being processed.':'Your refund has been transferred. Check your bank account for the funds.');
  const reason=merchantCancelled?'The food business could not fulfil the order.':refund.reason||'';
  return '<section class="refund-status-panel"><strong>'+esc(status)+'</strong><p>'+esc(detail)+'</p><dl><div><dt>Refund amount</dt><dd>'+money(refund.amount_cents)+'</dd></div><div><dt>Reason</dt><dd>'+esc(reason)+'</dd></div><div><dt>Requested</dt><dd>'+esc(date(refund.requested_at))+'</dd></div>'+(refund.approved_at?'<div><dt>Approved</dt><dd>'+esc(date(refund.approved_at))+'</dd></div>':'')+(refund.refunded_at?'<div><dt>Refunded</dt><dd>'+esc(date(refund.refunded_at))+'</dd></div>':'')+(refund.bank_transfer_reference?'<div><dt>Bank reference</dt><dd>'+esc(refund.bank_transfer_reference)+'</dd></div>':'')+'</dl></section>';
