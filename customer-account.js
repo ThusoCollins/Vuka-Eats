@@ -154,7 +154,7 @@ async function loadOrders(){
   setMessage('accountMessage',error.message||'Could not load your orders.',true);
  }finally{$('refreshOrders').disabled=false;}
 }
-function startAutoRefresh(){stopAutoRefresh();refreshTimer=setInterval(()=>{if(currentUser&&!document.hidden)loadOrders();},15000);}
+function startAutoRefresh(){stopAutoRefresh();refreshTimer=setInterval(()=>{if(!currentUser||document.hidden)return;const active=document.querySelector('.customer-nav-item.active')?.dataset.section;if(active==='orders')loadOrders();else if(active==='updates')loadNotifications();},15000);}
 function stopAutoRefresh(){if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}}
 $('toggleAuthMode').addEventListener('click',()=>setAuthMode(authMode==='signin'?'signup':'signin'));
 $('loginForm').addEventListener('submit',async event=>{
