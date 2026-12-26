@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#06C167">
 <title>Customer account | Dash Express</title>
-<link rel="stylesheet" href="customer-account.css?v=saved-customer-profile-20261226">
+<link rel="stylesheet" href="customer-account.css?v=customer-account-sections-20261226">
 </head>
 <body>
 <header class="topbar">
@@ -31,35 +31,46 @@
 
   <section id="accountPanel" hidden>
     <div class="account-heading">
-      <div><span class="eyebrow">CUSTOMER ACCOUNT</span><h1>Your orders</h1><p id="accountEmail" class="muted"></p></div>
+      <div><span class="eyebrow">CUSTOMER ACCOUNT</span><h1>My account</h1><p id="accountEmail" class="muted"></p></div>
       <div class="heading-actions"><button id="refreshOrders" class="secondary-button" type="button">Refresh</button><button id="signOut" class="secondary-button" type="button">Sign out</button></div>
     </div>
-    <section class="profile-panel" aria-labelledby="profileHeading">
-      <div class="profile-heading"><div><span class="eyebrow">MY ACCOUNT</span><h2 id="profileHeading">Personal and delivery details</h2><p class="muted">Save your details once. They will be filled in automatically when you check out.</p></div></div>
-      <form id="profileForm" class="profile-form">
-        <label>Full name<input id="profileFullName" type="text" autocomplete="name" maxlength="120" required></label>
-        <label>Mobile number<input id="profilePhone" type="tel" autocomplete="tel" maxlength="30" required></label>
-        <label>Email address<input id="profileEmail" type="email" autocomplete="email" maxlength="254" required></label>
-        <div class="profile-section-label">Default delivery address</div>
-        <label>Delivery area<input id="profileArea" type="text" maxlength="120" placeholder="Your town or area"></label>
-        <label>Street address / delivery location<input id="profileAddress" type="text" maxlength="200" autocomplete="street-address" placeholder="House number, street or clear landmark"></label>
-        <label>Gate number, unit or access code <span>(optional)</span><input id="profileGate" type="text" maxlength="80" placeholder="Gate or unit number"></label>
-        <p class="profile-hint">Delivery instructions such as directions or special handover requests can be entered separately each time you order.</p>
-        <p id="profileMessage" class="message" role="status" aria-live="polite"></p>
-        <button id="saveProfile" class="primary-button" type="submit">Save my details</button>
-      </form>
+    <nav class="customer-nav" aria-label="Customer account">
+      <button class="customer-nav-item active" data-section="details" type="button">My details</button>
+      <button class="customer-nav-item" data-section="orders" type="button">Order history</button>
+      <button class="customer-nav-item" data-section="updates" type="button">Recent updates</button>
+    </nav>
+    <section id="detailsSection" class="customer-section" aria-labelledby="profileHeading">
+      <section class="profile-panel">
+        <div class="profile-heading"><div><span class="eyebrow">MY ACCOUNT</span><h2 id="profileHeading">Personal and delivery details</h2><p class="muted">Save your details once. They will be filled in automatically when you check out.</p></div></div>
+        <form id="profileForm" class="profile-form">
+          <label>Full name<input id="profileFullName" type="text" autocomplete="name" maxlength="120" required></label>
+          <label>Mobile number<input id="profilePhone" type="tel" autocomplete="tel" maxlength="30" required></label>
+          <label>Email address<input id="profileEmail" type="email" autocomplete="email" maxlength="254" required></label>
+          <div class="profile-section-label">Default delivery address</div>
+          <label>Delivery area<input id="profileArea" type="text" maxlength="120" placeholder="Your town or area"></label>
+          <label>Street address / delivery location<input id="profileAddress" type="text" maxlength="200" autocomplete="street-address" placeholder="House number, street or clear landmark"></label>
+          <label>Gate number, unit or access code <span>(optional)</span><input id="profileGate" type="text" maxlength="80" placeholder="Gate or unit number"></label>
+          <p class="profile-hint">Delivery instructions such as directions or special handover requests can be entered separately each time you order.</p>
+          <p id="profileMessage" class="message" role="status" aria-live="polite"></p>
+          <button id="saveProfile" class="primary-button" type="submit">Save my details</button>
+        </form>
+      </section>
     </section>
-    <section class="updates-panel" aria-labelledby="updatesHeading">
-      <div class="updates-heading"><div><span class="eyebrow">ORDER ACTIVITY</span><h2 id="updatesHeading">Recent updates</h2></div><span id="updatesCount" class="updates-count">0 updates</span></div>
-      <div id="notificationList" class="notification-list"><p class="empty-state compact">Loading order updates…</p></div>
+    <section id="ordersSection" class="customer-section" hidden aria-labelledby="ordersHeading">
+      <div class="orders-heading"><div><h2 id="ordersHeading">Order history</h2><span class="muted">Your latest 50 orders</span></div></div>
+      <p id="accountMessage" class="message" role="status" aria-live="polite"></p>
+      <div id="orderList" class="order-list"><p class="empty-state">Loading your orders…</p></div>
     </section>
-    <p id="accountMessage" class="message" role="status" aria-live="polite"></p>
-    <div class="orders-heading"><h2>Order history</h2><span class="muted">Your latest 50 orders</span></div>
-    <div id="orderList" class="order-list"><p class="empty-state">Loading your orders…</p></div>
+    <section id="updatesSection" class="customer-section" hidden aria-labelledby="updatesHeading">
+      <section class="updates-panel">
+        <div class="updates-heading"><div><span class="eyebrow">ORDER ACTIVITY</span><h2 id="updatesHeading">Recent updates</h2></div><span id="updatesCount" class="updates-count">0 updates</span></div>
+        <div id="notificationList" class="notification-list"><p class="empty-state compact">Loading order updates…</p></div>
+      </section>
+    </section>
   </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-client.js"></script>
-<script src="customer-account.js?v=saved-customer-profile-20261226"></script>
+<script src="customer-account.js?v=customer-account-sections-20261226"></script>
 </body>
 </html>
