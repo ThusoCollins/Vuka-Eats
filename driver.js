@@ -46,8 +46,15 @@ async function loadWorkspace(silent=false){
 }
 async function enterWorkspace(currentSession){
  session=currentSession;
- $('loginPanel').hidden=true;$('dashboard').hidden=false;$('signOut').hidden=false;
  try{
+  const {data:account,error:accountError}=await db.from('users').select('role,is_active').eq('id',session.user.id).single();
+  if(accountError)throw accountError;
+  if(!account||account.role!=='driver'||account.is_active!==true){
+   await db.auth.signOut();
+   await leaveWorkspace('This Dash Express driver account is suspended or is not authorised for driver access. Contact platform administration if you believe this is an error.');
+   return;
+  }
+  $('loginPanel').hidden=true;$('dashboard').hidden=false;$('signOut').hidden=false;
   await loadWorkspace();
  }catch(error){
   await db.auth.signOut();
