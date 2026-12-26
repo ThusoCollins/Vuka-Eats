@@ -63,6 +63,10 @@ function renderEarnings(){
  $('#payoutRows').innerHTML=rows.length?rows.map(x=>'<tr><td>'+esc(x.driver_name||'Driver')+'</td><td>#'+esc(x.order_number||'')+'</td><td>'+money(x.amount_cents)+'</td><td>'+pill(x.status)+'</td><td>'+new Date(x.created_at).toLocaleString('en-ZA')+'</td><td>'+(x.paid_at?new Date(x.paid_at).toLocaleString('en-ZA'):'-')+'</td><td>'+esc(x.payout_reference||'-')+'</td></tr>').join(''):'<tr><td colspan="7" class="empty">No driver payouts in this filter.</td></tr>';
  $('#driverOutstanding').textContent=money(outstanding.reduce((s,x)=>s+Number(x.amount_cents||0),0));
 }
+function renderPendingRefunds(){
+ const rows=Array.isArray(pendingRefunds)?pendingRefunds:[];
+ $('#pendingRefundRows').innerHTML=rows.length?rows.map(x=>'<tr><td>#'+esc(x.order_number)+'</td><td>'+esc(x.customer_name||'Customer')+'<br><small>'+esc(x.customer_phone||'')+'</small></td><td>'+esc(x.store_name||'Food business')+'</td><td>'+money(x.amount_cents)+'</td><td>'+esc(x.reason||'')+'</td><td>'+esc(x.payment_reference||'')+'</td><td><form class="refund-action" data-refund-id="'+esc(x.refund_id)+'"><input name="bankReference" maxlength="120" placeholder="Refund bank reference" required><button type="submit">Record completed refund</button></form></td></tr>').join(''):'<tr><td colspan="7" class="empty">No pending refunds.</td></tr>';
+}
 function renderPendingEft(){
  const rows=Array.isArray(pendingEft)?pendingEft:[];
  $('#pendingEftRows').innerHTML=rows.length?rows.map(x=>'<tr><td>#'+esc(x.order_number)+'</td><td>'+esc(x.customer_name||'Customer')+'<br><small>'+esc(x.customer_phone||'')+'</small></td><td>'+esc(x.store_name||'Food business')+'</td><td>'+money(x.amount_cents)+'</td><td><strong>'+esc(x.payment_reference||'')+'</strong></td><td>'+new Date(x.created_at).toLocaleString('en-ZA')+'</td><td><form class="eft-verify-action" data-eft-payment="'+esc(x.payment_id)+'"><input name="bankReference" maxlength="120" placeholder="Bank statement reference" required><button type="submit">Confirm cleared payment</button></form></td></tr>').join(''):'<tr><td colspan="7" class="empty">No pending EFT payments.</td></tr>';
@@ -74,11 +78,12 @@ async function refreshAll(){
   db.rpc('admin_list_driver_earnings',{p_status:'all'}),
   db.rpc('admin_list_merchant_settlements'),
   db.rpc('admin_get_eft_bank_settings'),
-  db.rpc('admin_list_pending_eft_payments')
+  db.rpc('admin_list_pending_eft_payments'),
+  db.rpc('admin_list_pending_order_refunds')
  ]);
- if(l.error)throw l.error;if(e.error)throw e.error;if(m.error)throw m.error;if(b.error)throw b.error;if(p.error)throw p.error;if(r.error)throw r.error;
- ledger=Array.isArray(l.data)?l.data:[];earnings=Array.isArray(e.data)?e.data:[];merchantSettlements=m.data||{outstanding:[],history:[]};pendingEft=Array.isArray(p.data)?p.data:[];pendingRefunds=Array.isArray(r.data)?r.data:[];
- renderLedger();renderMerchantSummary();renderMerchantSettlements();renderEarnings();renderPendingEft();renderPendingRefunds();
+ if(l.error)throw l.error;if(e.error)throw e.error;if(m.error)throw m.error;if(b.error)throw b.error;if(p.error)throw p.error;if(r.error)throw r.error;if(r.error)throw r.error;
+ ledger=Array.isArray(l.data)?l.data:[];earnings=Array.isArray(e.data)?e.data:[];merchantSettlements=m.data||{outstanding:[],history:[]};pendingEft=Array.isArray(p.data)?p.data:[];pendingRefunds=Array.isArray(r.data)?r.data:[];pendingRefunds=Array.isArray(r.data)?r.data:[];
+ renderLedger();renderMerchantSummary();renderMerchantSettlements();renderEarnings();renderPendingEft();renderPendingRefunds();renderPendingRefunds();
  const bf=$('#eftBankForm'),v=b.data||{};
  bf.elements.accountHolder.value=v.account_holder||'';
  bf.elements.bankName.value=v.bank_name||'';
@@ -127,6 +132,18 @@ $('#pendingEftRows').addEventListener('submit',async event=>{
   note($('#notice'),'EFT payment verified and order released to the food business.');
  }catch(e){note($('#notice'),e.message,true);button.disabled=false;button.textContent='Confirm cleared payment';}
 });
+$('#pendingRefundRows').addEventListener('submit',async event=>{
+ const form=event.target.closest('[data-refund-id]');if(!form)return;event.preventDefault();
+ if(!window.confirm('Confirm only after the full refund has been transferred to the customer and the transaction is visible in the bank account. Record this refund as completed?'))return;
+ const button=form.querySelector('button');button.disabled=true;button.textContent='Recording...';
+ try{
+  const {error}=await db.rpc('admin_mark_order_refund_paid',{p_refund_id:form.dataset.refundId,p_bank_transfer_reference:form.elements.bankReference.value.trim()});
+  if(error)throw error;
+  await refreshAll();
+  note($('#notice'),'Refund recorded as completed. The associated EFT payment is now marked refunded.');
+ }catch(e){note($('#notice'),e.message,true);button.disabled=false;button.textContent='Record completed refund';}
+});
+$('#refreshRefunds').addEventListener('click',()=>refreshAll().catch(e=>note($('#notice'),e.message,true)));
 $('#refreshEft').addEventListener('click',()=>refreshAll().catch(e=>note($('#notice'),e.message,true)));
 $('#payoutFilter').addEventListener('change',renderEarnings);
 $('#refresh').addEventListener('click',()=>refreshAll().catch(e=>note($('#notice'),e.message,true)));
