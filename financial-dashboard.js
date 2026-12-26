@@ -134,7 +134,7 @@ $('#pendingEftRows').addEventListener('submit',async event=>{
 });
 $('#pendingRefundRows').addEventListener('submit',async event=>{
  const form=event.target.closest('[data-refund-id]');if(!form)return;event.preventDefault();
- if(!window.confirm('Confirm only after the full refund has been transferred to the customer and the transaction is visible in the bank account. Record this refund as completed?'))return;
+ if(!window.confirm('Confirm only after the displayed refund amount (food subtotal plus delivery fee, excluding the service fee) has been transferred to the customer and is visible in the bank account. Record this refund as completed?'))return;
  const button=form.querySelector('button');button.disabled=true;button.textContent='Recording...';
  try{
   const {error}=await db.rpc('admin_mark_order_refund_paid',{p_refund_id:form.dataset.refundId,p_bank_transfer_reference:form.elements.bankReference.value.trim()});
