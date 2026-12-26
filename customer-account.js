@@ -4,6 +4,22 @@ const $=id=>document.getElementById(id);
 const labels={placed:'Order placed',accepted:'Accepted by food business',preparing:'Being prepared',ready_for_pickup:'Ready for pickup',assigned:'Driver assigned',picked_up:'Picked up by driver',in_transit:'On the way',delivered:'Delivered',cancelled:'Cancelled',failed:'Unable to complete'};
 let currentUser=null;
 let refreshTimer=null;
+let authMode='signin';
+function setAuthMode(mode){
+ authMode=mode;
+ const creating=mode==='signup';
+ $('nameField').hidden=!creating;
+ $('phoneField').hidden=!creating;
+ $('fullName').required=creating;
+ $('phone').required=creating;
+ $('password').autocomplete=creating?'new-password':'current-password';
+ $('password').minLength=creating?8:1;
+ $('signInButton').textContent=creating?'Create account':'Sign in';
+ $('toggleAuthMode').textContent=creating?'I already have an account':'Create an account';
+ $('loginPanel').querySelector('h1').textContent=returnToCheckout()?(creating?'Create an account to continue':'Sign in to continue checkout'):(creating?'Create your customer account':'Sign in to your account');
+ $('loginPanel').querySelector('.muted').textContent=creating?'Create an account to keep track of your orders and delivery updates.':'View your orders, delivery progress and order updates in one place.';
+ setMessage('loginMessage','');
+}
 function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function money(cents){return 'R'+(Number(cents||0)/100).toFixed(2);}
 function date(value){const d=new Date(value);return Number.isNaN(d.getTime())?'Date unavailable':d.toLocaleString();}
@@ -70,18 +86,28 @@ async function loadOrders(){
 }
 function startAutoRefresh(){stopAutoRefresh();refreshTimer=setInterval(()=>{if(currentUser&&!document.hidden)loadOrders();},15000);}
 function stopAutoRefresh(){if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}}
+$('toggleAuthMode').addEventListener('click',()=>setAuthMode(authMode==='signin'?'signup':'signin'));
 $('loginForm').addEventListener('submit',async event=>{
  event.preventDefault();
  const button=$('signInButton');
- button.disabled=true;button.textContent='Signing in…';setMessage('loginMessage','');
+ button.disabled=true;button.textContent=authMode==='signup'?'Creating account…':'Signing in…';setMessage('loginMessage','');
  try{
   if(!db)throw new Error('The account service is unavailable. Refresh and try again.');
-  const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+  let data,error;
+  if(authMode==='signup'){
+   ({data,error}=await db.auth.signUp({email:$('email').value.trim(),password:$('password').value,options:{data:{full_name:$('fullName').value.trim(),phone:$('phone').value.trim()}}}));
+  }else{
+   ({data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value}));
+  }
   if(error)throw error;
+  if(authMode==='signup'&&!data.session){
+   setMessage('loginMessage','Your account has been created. Check your email to confirm it, then return here to sign in.');
+   return;
+  }
   if(returnToCheckout()){continueCheckout();return;}
   showAccount(data.user);await loadOrders();
- }catch(error){setMessage('loginMessage',error.message||'Sign in failed.',true);}
- finally{button.disabled=false;button.textContent='Sign in';}
+ }catch(error){setMessage('loginMessage',error.message||'Account access failed.',true);}
+ finally{button.disabled=false;button.textContent=authMode==='signup'?'Create account':'Sign in';}
 });
 $('refreshOrders').addEventListener('click',loadOrders);
 $('signOut').addEventListener('click',async()=>{
@@ -90,6 +116,7 @@ $('signOut').addEventListener('click',async()=>{
  showLogin();$('password').value='';setMessage('loginMessage','You have signed out.');
 });
 (async()=>{
+ setAuthMode('signin');
  if(!db){setMessage('loginMessage','The account service is unavailable. Refresh and try again.',true);return;}
  const {data:{session}}=await db.auth.getSession();
  if(session?.user){
