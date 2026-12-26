@@ -80,11 +80,10 @@ SECURITY DEFINER
 SET search_path = public, private, pg_temp
 AS $$
 DECLARE
-  v_service_rate integer;
   v_driver_earning integer;
 BEGIN
-  SELECT service_fee_basis_points,driver_earning_cents
-    INTO v_service_rate,v_driver_earning
+  SELECT driver_earning_cents
+    INTO v_driver_earning
   FROM public.platform_financial_settings
   WHERE singleton=true;
 
@@ -92,10 +91,9 @@ BEGIN
     RAISE EXCEPTION 'Dash Express financial settings have not been configured.';
   END IF;
 
-  NEW.service_fee_rate_basis_points := v_service_rate;
-  NEW.service_fee_cents := round(
-    (NEW.subtotal_cents::numeric * v_service_rate) / 10000
-  )::integer;
+  -- The customer service fee is fixed at R10.00 for every order.
+  NEW.service_fee_rate_basis_points := 0;
+  NEW.service_fee_cents := 1000;
   NEW.driver_earning_cents_snapshot := v_driver_earning;
   NEW.total_cents := NEW.subtotal_cents + NEW.service_fee_cents + NEW.delivery_fee_cents;
   RETURN NEW;
@@ -236,8 +234,7 @@ SET search_path = public, pg_temp
 AS $$
 DECLARE
   v_delivery_fee integer;
-  v_service_rate integer;
-  v_service_fee integer;
+  v_service_fee integer := 1000;
 BEGIN
   IF p_subtotal_cents IS NULL OR p_subtotal_cents < 0 THEN
     RAISE EXCEPTION 'Invalid food subtotal.';
@@ -253,19 +250,15 @@ BEGIN
     RAISE EXCEPTION 'Delivery has not been configured for this area yet.';
   END IF;
 
-  SELECT service_fee_basis_points INTO v_service_rate
-  FROM public.platform_financial_settings
-  WHERE singleton=true;
-
-  IF NOT FOUND THEN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.platform_financial_settings WHERE singleton=true
+  ) THEN
     RAISE EXCEPTION 'Dash Express financial settings have not been configured.';
   END IF;
 
-  v_service_fee := round((p_subtotal_cents::numeric*v_service_rate)/10000)::integer;
-
   RETURN jsonb_build_object(
     'food_subtotal_cents',p_subtotal_cents,
-    'service_fee_basis_points',v_service_rate,
+    'service_fee_basis_points',0,
     'service_fee_cents',v_service_fee,
     'delivery_fee_cents',v_delivery_fee,
     'total_cents',p_subtotal_cents+v_service_fee+v_delivery_fee
@@ -290,15 +283,13 @@ BEGIN
   IF NOT private.is_admin() THEN
     RAISE EXCEPTION 'Administrator access required.';
   END IF;
-  IF p_service_fee_basis_points IS NULL OR p_service_fee_basis_points NOT BETWEEN 0 AND 10000 THEN
-    RAISE EXCEPTION 'The service fee must be between 0 and 100 percent.';
-  END IF;
+  -- p_service_fee_basis_points is retained for RPC compatibility but is no longer used.
   IF p_driver_earning_cents IS NULL OR p_driver_earning_cents NOT BETWEEN 0 AND 100000 THEN
     RAISE EXCEPTION 'Driver earnings must be between R0.00 and R1,000.00 per delivery.';
   END IF;
 
   UPDATE public.platform_financial_settings
-  SET service_fee_basis_points=p_service_fee_basis_points,
+  SET service_fee_basis_points=0,
       driver_earning_cents=p_driver_earning_cents,
       updated_at=now(),
       updated_by=auth.uid()
@@ -434,7 +425,7 @@ GRANT EXECUTE ON FUNCTION public.admin_mark_driver_earning_paid(uuid,text) TO au
 COMMENT ON TABLE public.order_financial_ledger IS
   'Per-order expected marketplace allocations. This ledger does not move or confirm money.';
 COMMENT ON COLUMN public.orders.service_fee_rate_basis_points IS
-  'Service fee rate snapshotted when the order is created. Default 1000 basis points = 10%.';
+  'Legacy percentage field. New orders use a fixed R10.00 service fee.';
 COMMENT ON COLUMN public.orders.driver_earning_cents_snapshot IS
   'Driver payment tariff snapshotted when the order is created. Default R20.00.';
 
