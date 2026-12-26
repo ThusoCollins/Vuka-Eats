@@ -97,6 +97,10 @@ $('profileForm').addEventListener('submit',async event=>{
    p_longitude:profileLongitude
   });
   if(error)throw error;
+  const savedArea=$('profileArea').value.trim();
+  if(savedArea){
+   try{localStorage.setItem('dashExpressDeliveryAddress',JSON.stringify({area:savedArea,latitude:profileLatitude,longitude:profileLongitude,updatedAt:new Date().toISOString()}));}catch(e){}
+  }
   const newEmail=$('profileEmail').value.trim();
   if(newEmail&&newEmail.toLowerCase()!==(currentUser.email||'').toLowerCase()){
    const {error:emailError}=await db.auth.updateUser({email:newEmail});
