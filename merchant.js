@@ -8,6 +8,13 @@ function showLogin(text='',error=false){$('loginPanel').hidden=false;$('dashboar
 function showDashboard(){$('loginPanel').hidden=true;$('dashboard').hidden=false;}
 async function loadMerchant(currentUser){
  user=currentUser;
+ const {data:account,error:accountError}=await db.from('users').select('role,is_active').eq('id',user.id).single();
+ if(accountError||!account||account.is_active!==true||!['merchant_owner','merchant_staff'].includes(account.role)){
+  await db.auth.signOut();
+  user=null;
+  showLogin('This Dash Express staff account is suspended or is not authorised for merchant access. Contact platform administration if you believe this is an error.',true);
+  return;
+ }
  const {data:accountAvailable,error:eligibilityError}=await db.rpc('account_type_available',{p_requested_type:'merchant'});
  if(eligibilityError){
   await db.auth.signOut();
