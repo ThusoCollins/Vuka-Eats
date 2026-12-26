@@ -91,6 +91,12 @@ BEGIN
   FROM public.order_items oi
   WHERE oi.order_id=v_order.id AND oi.product_id=p.id AND p.stock_quantity IS NOT NULL;
 
+  UPDATE public.payments SET status='failed'
+  WHERE order_id=v_order.id AND provider='manual_eft' AND status='pending';
+
+  UPDATE public.order_financial_ledger SET payment_state='failed',updated_at=now()
+  WHERE order_id=v_order.id AND payment_state='pending';
+
   PERFORM private.create_order_refund_request(v_order.id,'Customer cancellation. Refund full verified EFT payment.');
 
   INSERT INTO public.order_events(order_id,actor_user_id,from_status,to_status,note)
