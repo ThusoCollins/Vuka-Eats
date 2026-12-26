@@ -18,6 +18,34 @@ CREATE TABLE IF NOT EXISTS public.customer_profiles (
   CONSTRAINT customer_profiles_area_length CHECK (delivery_area IS NULL OR length(trim(delivery_area)) BETWEEN 2 AND 120)
 );
 
+-- Preserve the latest known customer address when upgrading existing accounts.
+WITH latest_address AS (
+  SELECT DISTINCT ON (ca.user_id)
+    ca.user_id,ca.recipient_name,ca.phone,ca.address_line,ca.city,
+    ca.latitude,ca.longitude
+  FROM public.customer_addresses ca
+  WHERE ca.user_id IS NOT NULL
+  ORDER BY ca.user_id,ca.created_at DESC
+)
+INSERT INTO public.customer_profiles(
+  user_id,full_name,phone,address_line,delivery_area,latitude,longitude
+)
+SELECT
+  u.id,
+  left(coalesce(nullif(trim(la.recipient_name),''),nullif(trim(u.full_name),'')),120),
+  left(coalesce(nullif(trim(la.phone),''),nullif(trim(u.phone),'')),30),
+  CASE WHEN la.address_line IS NOT NULL AND la.city IS NOT NULL
+    THEN left(la.address_line,300) ELSE NULL END,
+  CASE WHEN la.address_line IS NOT NULL AND la.city IS NOT NULL
+    THEN left(la.city,120) ELSE NULL END,
+  la.latitude,la.longitude
+FROM public.users u
+LEFT JOIN latest_address la ON la.user_id=u.id
+WHERE u.role='customer'
+  AND length(coalesce(nullif(trim(la.recipient_name),''),nullif(trim(u.full_name),''),'')) BETWEEN 2 AND 120
+  AND length(coalesce(nullif(trim(la.phone),''),nullif(trim(u.phone),''),'')) BETWEEN 7 AND 30
+ON CONFLICT (user_id) DO NOTHING;
+
 ALTER TABLE public.customer_profiles ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.customer_profiles FROM anon, authenticated;
 
