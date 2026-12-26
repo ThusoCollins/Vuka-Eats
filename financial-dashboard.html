@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111111">
 <title>Financial management | Dash Express</title>
-<link rel="stylesheet" href="financial-dashboard.css?v=2">
+<link rel="stylesheet" href="financial-dashboard.css?v=3">
 </head>
 <body>
 <header><a href="index.html"><img src="dash-express-logo.svg" alt="Dash Express"></a><nav><a href="delivery-fees.html">Delivery fees</a><a href="merchant-review.html">Merchants</a><a href="store-review.html">Stores</a><a href="driver-review.html">Drivers</a></nav></header>
@@ -44,6 +44,15 @@
 </section>
 <section class="panel"><div class="section-heading"><div><h2>Merchant food allocations</h2><p>Food subtotal value by merchant, excluding cancelled and failed orders. This is an allocation report, not confirmation of merchant payment.</p></div></div><div class="table-wrap"><table><thead><tr><th>Merchant</th><th>Orders</th><th>Food subtotal allocation</th></tr></thead><tbody id="merchantRows"><tr><td colspan="3">Loading merchant allocations...</td></tr></tbody></table></div></section>
 <section class="panel">
+<div class="section-heading"><div><h2>Merchant settlements outstanding</h2><p>Completed orders grouped by merchant. Transfer the full outstanding amount, then enter the bank reference. Each order can only be included in one merchant settlement.</p></div></div>
+<div class="table-wrap"><table><thead><tr><th>Merchant</th><th>Orders owed</th><th>Total to pay</th><th>Outstanding period</th><th>Record bank transfer</th></tr></thead><tbody id="merchantSettlementRows"><tr><td colspan="5">Loading merchant balances...</td></tr></tbody></table></div>
+<p class="form-message">Only record a transfer after you have sent the merchant the full amount shown. This records the transfer; it does not initiate or verify a bank payment.</p>
+</section>
+<section class="panel">
+<div class="section-heading"><div><h2>Merchant settlement history</h2><p>Individual orders included in recorded merchant transfers.</p></div></div>
+<div class="table-wrap"><table><thead><tr><th>Merchant</th><th>Order</th><th>Amount</th><th>Paid at</th><th>Transfer reference</th></tr></thead><tbody id="merchantSettlementHistoryRows"><tr><td colspan="5">Loading settlement history...</td></tr></tbody></table></div>
+</section>
+<section class="panel">
 <div class="section-heading"><div><h2>Driver payout summary</h2><p>Each row combines all outstanding completed deliveries for one driver. Check the delivery count and total before making one bank transfer. The date range shows when those earnings were recorded.</p></div></div>
 <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Deliveries owed</th><th>Total to pay</th><th>Outstanding period</th><th>Record bank transfer</th></tr></thead><tbody id="driverSummaryRows"><tr><td colspan="5">Loading driver balances...</td></tr></tbody></table></div>
 <p class="form-message">Enter the bank transfer reference only after you have transferred the full amount shown for that driver. Recording the payout marks all currently outstanding deliveries for that driver as paid.</p>
@@ -56,6 +65,6 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-client.js"></script>
-<script src="financial-dashboard.js?v=2"></script>
+<script src="financial-dashboard.js?v=3"></script>
 </body>
 </html>
