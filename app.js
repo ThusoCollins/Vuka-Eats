@@ -44,17 +44,18 @@ function addCurrentLocationPin(){
   },{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
 }
 async function saveDeliveryAddress(event){
-  event.preventDefault();
-  const area=$('#deliveryArea').value.trim();
-  if(!area){$('#addressFormError').textContent='Enter your area to continue.';$('#addressFormError').hidden=false;return;}
-  const address={area,latitude:$('#deliveryLatitude').value?Number($('#deliveryLatitude').value):null,longitude:$('#deliveryLongitude').value?Number($('#deliveryLongitude').value):null,updatedAt:new Date().toISOString()};
-  try{localStorage.setItem(DELIVERY_ADDRESS_KEY,JSON.stringify(address));}
-  catch(error){$('#addressFormError').textContent='Could not save your area in this browser. Please try again.';$('#addressFormError').hidden=false;return;}
-  deliveryAddress=address;
-  updateDeliveryLocationLabel();
-  updateCartLocation();
-  $('#deliveryAddressDialog').close();
-  await loadMarketplaceData();
+ event.preventDefault();
+ const area=$('#deliveryArea').value.trim();
+ if(!area){$('#addressFormError').textContent='Enter your area to continue.';$('#addressFormError').hidden=false;return;}
+ const address={area,latitude:$('#deliveryLatitude').value?Number($('#deliveryLatitude').value):null,longitude:$('#deliveryLongitude').value?Number($('#deliveryLongitude').value):null,updatedAt:new Date().toISOString()};
+ try{localStorage.setItem(DELIVERY_ADDRESS_KEY,JSON.stringify(address));}
+ catch(error){$('#addressFormError').textContent='Could not save your area in this browser. Please try again.';$('#addressFormError').hidden=false;return;}
+ deliveryAddress=address;
+ updateDeliveryLocationLabel();
+ updateCartLocation();
+ $('#deliveryAddressDialog').close();
+ await loadMarketplaceData();
+ if(new URLSearchParams(window.location.search).get('checkout')==='account')openCheckout('account');
 }
 function loadCart(){
   try{
@@ -250,25 +251,30 @@ async function loadEftBankDetails(){
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function currentCheckoutMode(){return document.querySelector('input[name="checkoutMode"]:checked')?.value||'guest';}
 function updateCheckoutMode(){
- const account=currentCheckoutMode()==='account';
- $('#accountCheckoutFields').hidden=!account;
- $('#placeOrderButton').textContent=account?'Continue and place order':'Place order';
+ if(currentCheckoutMode()==='account'){
+  window.location.href='customer-account.html?return=checkout';
+ }
+ $('#placeOrderButton').textContent='Place order';
 }
-function openCheckout(){
+async function openCheckout(mode='guest'){
  if(!cart.length){showInfo('Your basket is empty','Add food items before continuing to checkout.');return;}
  if(!deliveryAddress?.area){closeCart();openDeliveryAddressDialog();return;}
+ let accountUser=null;
+ if(mode==='account'){
+  const {data:{session}}=await db.auth.getSession();
+  if(!session?.user){window.location.href='customer-account.html?return=checkout';return;}
+  accountUser=session.user;
+  history.replaceState({},'',window.location.pathname);
+ }
  const f=$('#checkoutForm');
  f.elements.deliveryArea.value=deliveryAddress.area;
- f.elements.customerName.value='';
- f.elements.customerPhone.value='';
- f.elements.customerEmail.value='';
+ f.elements.customerName.value=accountUser?.user_metadata?.full_name||'';
+ f.elements.customerPhone.value=accountUser?.user_metadata?.phone||'';
+ f.elements.customerEmail.value=accountUser?.email||'';
  f.elements.addressLine.value='';
  f.elements.deliveryInstructions.value='';
  f.elements.customerNote.value='';
- f.elements.accountEmail.value='';
- f.elements.accountPassword.value='';
- document.querySelector('input[name="checkoutMode"][value="guest"]').checked=true;
- document.querySelector('input[name="accountAction"][value="signin"]').checked=true;
+ document.querySelector('input[name="checkoutMode"][value="'+(mode==='account'?'account':'guest')+'"]').checked=true;
  const subtotal=cart.reduce((sum,item)=>sum+item.qty*item.price,0);
  $('#checkoutSubtotal').textContent=money(subtotal);
  $('#checkoutServiceFee').textContent='Calculating…';
@@ -293,21 +299,9 @@ async function placeCustomerOrder(event){
  b.disabled=true;b.textContent='Placing order…';checkoutMessage('Submitting your order securely. Please keep this page open.');
  try{
   if(!db)throw new Error('The ordering service is unavailable. Refresh the page and try again.');
-  let session=null;
   if(currentCheckoutMode()==='account'){
-   const email=String(fd.get('accountEmail')||'').trim(),password=String(fd.get('accountPassword')||'');
-   if(!email||!password)throw new Error('Enter your account email and password.');
-   const action=document.querySelector('input[name="accountAction"]:checked')?.value||'signin';
-   if(action==='signup'){
-    const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:String(fd.get('customerName')).trim(),phone:String(fd.get('customerPhone')).trim()}}});
-    if(error)throw error;
-    session=data.session;
-    if(!session)throw new Error('Your account has been created. Confirm your email, then return and sign in to place the order.');
-   }else{
-    const {data,error}=await db.auth.signInWithPassword({email,password});
-    if(error)throw error;
-    session=data.session;
-   }
+   const {data:{session}}=await db.auth.getSession();
+   if(!session?.user){window.location.href='customer-account.html?return=checkout';return;}
   }
   const items=cart.map(item=>({product_id:item.id,quantity:item.qty}));
   const {data,error}=await db.rpc('place_customer_order_eft',{
@@ -362,4 +356,6 @@ renderCategories();
 renderAll();
 renderCart();
 if(!deliveryAddress)openDeliveryAddressDialog();
-else loadMarketplaceData();
+else loadMarketplaceData().then(()=>{
+ if(new URLSearchParams(window.location.search).get('checkout')==='account')openCheckout('account');
+});
