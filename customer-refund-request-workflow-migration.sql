@@ -97,7 +97,7 @@ BEGIN
     v_reason := 'Customer requested cancellation after the merchant acceptance window. Reason: '||trim(p_reason);
     PERFORM private.create_order_refund_request(
       v_order.id,
-      'Customer reason: '||trim(p_reason)||'. Refund includes food subtotal and delivery fee; service fee is non-refundable.'
+      trim(p_reason)
     );
 
     UPDATE public.orders SET status='cancelled',updated_at=now() WHERE id=v_order.id;
