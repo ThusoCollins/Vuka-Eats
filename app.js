@@ -355,7 +355,13 @@ async function placeCustomerOrder(event){
   const trackingLink=$('#trackOrderLink');trackingLink.href='track-order.html?token='+encodeURIComponent(data.tracking_token);trackingLink.hidden=false;
  }catch(err){
   console.error('Dash Express checkout failed:',err);
-  checkoutMessage(err.message||'We could not submit your order. Please try again.',true);
+  if(String(err?.message||'').includes('DASH_ACCOUNT_EMAIL_EXISTS')){
+   const node=$('#checkoutMessage');
+   node.innerHTML='This email already has a Dash Express account. Please <a href="customer-account.html?return=checkout">sign in</a> to continue with your order. Your basket will be kept.';
+   node.hidden=false;node.classList.add('error');node.setAttribute('role','alert');
+  }else{
+   checkoutMessage(err.message||'We could not submit your order. Please try again.',true);
+  }
  }finally{
   b.disabled=false;
   if($('#checkoutDialog').open)b.textContent=originalButtonText;
