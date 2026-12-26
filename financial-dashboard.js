@@ -1,6 +1,6 @@
 (function(){
 const db=window.vukaSupabase,$=s=>document.querySelector(s);
-let ledger=[],earnings=[],merchantSettlements={outstanding:[],history:[]},pendingEft=[],pendingRefunds=[];
+let ledger=[],earnings=[],merchantSettlements={outstanding:[],history:[]},pendingEft=[],pendingRefunds=[],staffAccounts=[];
 const money=c=>'R'+(Number(c||0)/100).toFixed(2);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function note(node,text,error=false){node.textContent=text;node.classList.toggle('error',error);}
@@ -67,23 +67,36 @@ function renderPendingRefunds(){
  const rows=Array.isArray(pendingRefunds)?pendingRefunds:[];
  $('#pendingRefundRows').innerHTML=rows.length?rows.map(x=>'<tr><td>#'+esc(x.order_number)+'<br>'+pill(x.status)+'</td><td>'+esc(x.customer_name||'Customer')+'<br><small>'+esc(x.customer_phone||'')+'</small></td><td>'+esc(x.store_name||'Food business')+'</td><td>'+money(x.amount_cents)+'</td><td>'+esc(x.reason||'')+'</td><td>'+esc(x.payment_reference||'')+'</td><td>'+(x.status==='pending'?'<button type="button" data-refund-approve="'+esc(x.refund_id)+'">Approve refund</button>':'<form class="refund-action" data-refund-id="'+esc(x.refund_id)+'"><input name="bankReference" maxlength="120" placeholder="Refund bank reference" required><button type="submit">Record completed transfer</button></form>')+'</td></tr>').join(''):'<tr><td colspan="7" class="empty">No outstanding refund requests.</td></tr>';
 }
+function renderStaffAccounts(){
+ const query=$('#staffAccountSearch').value.trim().toLowerCase();
+ const filter=$('#staffAccountFilter').value;
+ const rows=staffAccounts.filter(x=>(filter==='all'||(filter==='active'?x.is_active:!x.is_active))&&[x.full_name,x.email,x.business_name,x.store_name,x.role].join(' ').toLowerCase().includes(query));
+ $('#staffAccountRows').innerHTML=rows.length?rows.map(x=>{
+  const status=x.is_active?'Active':'Suspended';
+  const details=x.role==='driver'?'Driver account':(x.business_name||x.store_name||'Merchant account');
+  const reason=x.is_active?'Reason for suspension':'Reason for reactivation';
+  const action=x.is_active?'Suspend account':'Reactivate account';
+  return '<tr><td><strong>'+esc(x.full_name||'Staff member')+'</strong><br><small>Created '+(x.created_at?new Date(x.created_at).toLocaleDateString('en-ZA'):'-')+'</small></td><td>'+esc(x.email||'')+'</td><td>'+esc(x.role.replaceAll('_',' '))+'</td><td>'+esc(details)+'</td><td>'+pill(status.toLowerCase())+(x.suspension_reason?'<br><small>'+esc(x.suspension_reason)+'</small>':'')+'</td><td><form class="staff-status-action" data-staff-user="'+esc(x.user_id)+'" data-next-active="'+String(!x.is_active)+'"><input name="reason" maxlength="500" minlength="3" placeholder="'+reason+'" required><button type="submit" class="'+(x.is_active?'danger-button':'')+'">'+action+'</button></form></td></tr>';
+ }).join(''):'<tr><td colspan="6" class="empty">No staff accounts match this filter.</td></tr>';
+}
 function renderPendingEft(){
  const rows=Array.isArray(pendingEft)?pendingEft:[];
  $('#pendingEftRows').innerHTML=rows.length?rows.map(x=>'<tr><td>#'+esc(x.order_number)+'</td><td>'+esc(x.customer_name||'Customer')+'<br><small>'+esc(x.customer_phone||'')+'</small></td><td>'+esc(x.store_name||'Food business')+'</td><td>'+money(x.amount_cents)+'</td><td><strong>'+esc(x.payment_reference||'')+'</strong></td><td>'+new Date(x.created_at).toLocaleString('en-ZA')+'</td><td><form class="eft-verify-action" data-eft-payment="'+esc(x.payment_id)+'"><input name="bankReference" maxlength="120" placeholder="Bank statement reference" required><button type="submit">Confirm cleared payment</button></form></td></tr>').join(''):'<tr><td colspan="7" class="empty">No pending EFT payments.</td></tr>';
 }
 async function refreshAll(){
  note($('#notice'),'Loading financial records...');
- const [l,e,m,b,p,r]=await Promise.all([
+ const [l,e,m,b,p,r,a]=await Promise.all([
   db.rpc('admin_list_order_financial_ledger',{p_fulfilment_state:'all'}),
   db.rpc('admin_list_driver_earnings',{p_status:'all'}),
   db.rpc('admin_list_merchant_settlements'),
   db.rpc('admin_get_eft_bank_settings'),
   db.rpc('admin_list_pending_eft_payments'),
-  db.rpc('admin_list_pending_order_refunds')
+  db.rpc('admin_list_pending_order_refunds'),
+  db.rpc('admin_list_staff_accounts')
  ]);
- if(l.error)throw l.error;if(e.error)throw e.error;if(m.error)throw m.error;if(b.error)throw b.error;if(p.error)throw p.error;if(r.error)throw r.error;
- ledger=Array.isArray(l.data)?l.data:[];earnings=Array.isArray(e.data)?e.data:[];merchantSettlements=m.data||{outstanding:[],history:[]};pendingEft=Array.isArray(p.data)?p.data:[];pendingRefunds=Array.isArray(r.data)?r.data:[];
- renderLedger();renderMerchantSummary();renderMerchantSettlements();renderEarnings();renderPendingEft();renderPendingRefunds();
+ if(l.error)throw l.error;if(e.error)throw e.error;if(m.error)throw m.error;if(b.error)throw b.error;if(p.error)throw p.error;if(r.error)throw r.error;if(a.error)throw a.error;
+ ledger=Array.isArray(l.data)?l.data:[];earnings=Array.isArray(e.data)?e.data:[];merchantSettlements=m.data||{outstanding:[],history:[]};pendingEft=Array.isArray(p.data)?p.data:[];pendingRefunds=Array.isArray(r.data)?r.data:[];staffAccounts=Array.isArray(a.data)?a.data:[];
+ renderLedger();renderMerchantSummary();renderMerchantSettlements();renderEarnings();renderPendingEft();renderPendingRefunds();renderStaffAccounts();
  const bf=$('#eftBankForm'),v=b.data||{};
  bf.elements.accountHolder.value=v.account_holder||'';
  bf.elements.bankName.value=v.bank_name||'';
@@ -154,6 +167,23 @@ $('#pendingRefundRows').addEventListener('submit',async event=>{
   note($('#notice'),'Refund transfer recorded as completed. The associated EFT payment is now marked refunded.');
  }catch(e){note($('#notice'),e.message,true);button.disabled=false;button.textContent='Record completed refund';}
 });
+$('#staffAccountRows').addEventListener('submit',async event=>{
+ const form=event.target.closest('[data-staff-user]');if(!form)return;event.preventDefault();
+ const nextActive=form.dataset.nextActive==='true';
+ const reason=form.elements.reason.value.trim();
+ const action=nextActive?'reactivate':'suspend';
+ if(!window.confirm('Confirm that you want to '+action+' this staff account? '+(nextActive?'The merchant store will remain unpublished and closed until reviewed.':'Access to Dash Express staff services will be disabled.')))return;
+ const button=form.querySelector('button');button.disabled=true;button.textContent=nextActive?'Reactivating...':'Suspending...';
+ try{
+  const {data,error}=await db.rpc('admin_set_staff_account_status',{p_user_id:form.dataset.staffUser,p_is_active:nextActive,p_reason:reason});
+  if(error)throw error;
+  await refreshAll();
+  note($('#notice'),data?.message||'Staff account status updated.');
+ }catch(e){note($('#notice'),e.message,true);button.disabled=false;button.textContent=nextActive?'Reactivate account':'Suspend account';}
+});
+$('#staffAccountSearch').addEventListener('input',renderStaffAccounts);
+$('#staffAccountFilter').addEventListener('change',renderStaffAccounts);
+$('#refreshStaffAccounts').addEventListener('click',()=>refreshAll().catch(e=>note($('#notice'),e.message,true)));
 $('#refreshRefunds').addEventListener('click',()=>refreshAll().catch(e=>note($('#notice'),e.message,true)));
 $('#refreshEft').addEventListener('click',()=>refreshAll().catch(e=>note($('#notice'),e.message,true)));
 $('#payoutFilter').addEventListener('change',renderEarnings);
