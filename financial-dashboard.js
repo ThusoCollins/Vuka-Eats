@@ -65,7 +65,7 @@ function renderEarnings(){
 }
 function renderPendingRefunds(){
  const rows=Array.isArray(pendingRefunds)?pendingRefunds:[];
- $('#pendingRefundRows').innerHTML=rows.length?rows.map(x=>'<tr><td>#'+esc(x.order_number)+'</td><td>'+esc(x.customer_name||'Customer')+'<br><small>'+esc(x.customer_phone||'')+'</small></td><td>'+esc(x.store_name||'Food business')+'</td><td>'+money(x.amount_cents)+'</td><td>'+esc(x.reason||'')+'</td><td>'+esc(x.payment_reference||'')+'</td><td><form class="refund-action" data-refund-id="'+esc(x.refund_id)+'"><input name="bankReference" maxlength="120" placeholder="Refund bank reference" required><button type="submit">Record completed refund</button></form></td></tr>').join(''):'<tr><td colspan="7" class="empty">No pending refunds.</td></tr>';
+ $('#pendingRefundRows').innerHTML=rows.length?rows.map(x=>'<tr><td>#'+esc(x.order_number)+'<br>'+pill(x.status)+'</td><td>'+esc(x.customer_name||'Customer')+'<br><small>'+esc(x.customer_phone||'')+'</small></td><td>'+esc(x.store_name||'Food business')+'</td><td>'+money(x.amount_cents)+'</td><td>'+esc(x.reason||'')+'</td><td>'+esc(x.payment_reference||'')+'</td><td>'+(x.status==='pending'?'<button type="button" data-refund-approve="'+esc(x.refund_id)+'">Approve refund</button>':'<form class="refund-action" data-refund-id="'+esc(x.refund_id)+'"><input name="bankReference" maxlength="120" placeholder="Refund bank reference" required><button type="submit">Record completed transfer</button></form>')+'</td></tr>').join(''):'<tr><td colspan="7" class="empty">No outstanding refund requests.</td></tr>';
 }
 function renderPendingEft(){
  const rows=Array.isArray(pendingEft)?pendingEft:[];
@@ -132,15 +132,26 @@ $('#pendingEftRows').addEventListener('submit',async event=>{
   note($('#notice'),'EFT payment verified and order released to the food business.');
  }catch(e){note($('#notice'),e.message,true);button.disabled=false;button.textContent='Confirm cleared payment';}
 });
+$('#pendingRefundRows').addEventListener('click',async event=>{
+  const button=event.target.closest('[data-refund-approve]');if(!button)return;
+  if(!window.confirm('Approve this refund request? Approval does not transfer money. The refund will remain approved until the bank transfer is completed and recorded.'))return;
+  button.disabled=true;button.textContent='Approving...';
+  try{
+   const {error}=await db.rpc('admin_approve_order_refund',{p_refund_id:button.dataset.refundApprove});
+   if(error)throw error;
+   await refreshAll();
+   note($('#notice'),'Refund approved. Complete the bank transfer before recording it as refunded.');
+  }catch(e){note($('#notice'),e.message,true);button.disabled=false;button.textContent='Approve refund';}
+ });
 $('#pendingRefundRows').addEventListener('submit',async event=>{
  const form=event.target.closest('[data-refund-id]');if(!form)return;event.preventDefault();
- if(!window.confirm('Confirm only after the displayed refund amount (food subtotal plus delivery fee, excluding the service fee) has been transferred to the customer and is visible in the bank account. Record this refund as completed?'))return;
+ if(!window.confirm('Confirm only after the approved refund amount (food subtotal plus delivery fee, excluding the service fee) has been transferred to the customer and is visible in the bank account. Record this refund as completed?'))return;
  const button=form.querySelector('button');button.disabled=true;button.textContent='Recording...';
  try{
   const {error}=await db.rpc('admin_mark_order_refund_paid',{p_refund_id:form.dataset.refundId,p_bank_transfer_reference:form.elements.bankReference.value.trim()});
   if(error)throw error;
   await refreshAll();
-  note($('#notice'),'Refund recorded as completed. The associated EFT payment is now marked refunded.');
+  note($('#notice'),'Refund transfer recorded as completed. The associated EFT payment is now marked refunded.');
  }catch(e){note($('#notice'),e.message,true);button.disabled=false;button.textContent='Record completed refund';}
 });
 $('#refreshRefunds').addEventListener('click',()=>refreshAll().catch(e=>note($('#notice'),e.message,true)));
