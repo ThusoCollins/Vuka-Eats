@@ -15,6 +15,7 @@ h1{font-size:29px;line-height:1.2;margin:10px 0}
 .primary-button,.secondary-button{min-height:44px;border:0;border-radius:8px;padding:11px 16px;font-size:13px;font-weight:700;cursor:pointer}
 .primary-button{background:#06c167;color:#fff}
 .primary-button:disabled{opacity:.55;cursor:wait}
+.auth-mode-link{display:block;width:100%;border:0;background:transparent;color:#048b4a;font-size:13px;font-weight:700;padding:9px;cursor:pointer}
 .secondary-button{background:#f0f2f0;color:#222}
 .message{font-size:13px;line-height:1.5;color:#a32118}
 .message:empty{display:none}
