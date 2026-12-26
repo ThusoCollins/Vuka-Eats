@@ -172,14 +172,15 @@ $('#staffAccountRows').addEventListener('submit',async event=>{
  const nextActive=form.dataset.nextActive==='true';
  const reason=form.elements.reason.value.trim();
  const action=nextActive?'reactivate':'suspend';
- if(!window.confirm('Confirm that you want to '+action+' this staff account? '+(nextActive?'The merchant store will remain unpublished and closed until reviewed.':'Access to Dash Express staff services will be disabled.')))return;
+ if(!window.confirm('Confirm that you want to '+action+' this staff account? '+(nextActive?'Supabase sign-in will be restored. The merchant store will remain unpublished and closed until reviewed.':'Supabase sign-in and Dash Express staff access will be blocked.')))return;
  const button=form.querySelector('button');button.disabled=true;button.textContent=nextActive?'Reactivating...':'Suspending...';
  try{
-  const {data,error}=await db.rpc('admin_set_staff_account_status',{p_user_id:form.dataset.staffUser,p_is_active:nextActive,p_reason:reason});
+  const {data,error}=await db.functions.invoke('manage-staff-auth',{body:{user_id:form.dataset.staffUser,is_active:nextActive,reason}});
   if(error)throw error;
+  if(data?.error)throw new Error(data.error);
   await refreshAll();
-  note($('#notice'),data?.message||'Staff account status updated.');
- }catch(e){note($('#notice'),e.message,true);button.disabled=false;button.textContent=nextActive?'Reactivate account':'Suspend account';}
+  note($('#notice'),data?.message||'Staff account status updated in Supabase Authentication and Dash Express.');
+ }catch(e){note($('#notice'),e.message||'Staff account status could not be changed. Refresh the list and check the account status before retrying.',true);button.disabled=false;button.textContent=nextActive?'Reactivate account':'Suspend account';}
 });
 $('#staffAccountSearch').addEventListener('input',renderStaffAccounts);
 $('#staffAccountFilter').addEventListener('change',renderStaffAccounts);
