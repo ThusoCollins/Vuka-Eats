@@ -3,6 +3,7 @@ const CATEGORY_LABELS={burgers_fast_food:'Burgers',pizza:'Pizza',chicken:'Chicke
 let stores=[];
 let products=[];
 let activeCategory='All';
+let checkoutFeeReady=false,checkoutBankReady=false;
 let cart=[];
 const $=s=>document.querySelector(s);
 const money=n=>'R'+Number(n||0).toFixed(2);
@@ -214,15 +215,39 @@ async function loadCheckoutDeliveryFee(subtotal=cart.reduce((sum,item)=>sum+item
   $('#checkoutServiceFee').textContent=money(serviceFee);
   $('#checkoutDeliveryFee').textContent=money(deliveryFee);
   $('#checkoutTotal').textContent=money(Number(data.total_cents)/100);
-  button.disabled=false;
+  checkoutFeeReady=true;button.disabled=!(checkoutFeeReady&&checkoutBankReady);
  }catch(error){
   $('#checkoutServiceFee').textContent='Unavailable';
   $('#checkoutDeliveryFee').textContent='Unavailable';
   $('#checkoutTotal').textContent='Unavailable';
-  button.disabled=true;
+  checkoutFeeReady=false;button.disabled=true;
   checkoutMessage(error.message||'Could not calculate the order fees.',true);
  }
 }
+async function loadEftBankDetails(){
+ const panel=$('#eftBankDetails'),button=$('#placeOrderButton');
+ checkoutBankReady=false;button.disabled=true;
+ panel.innerHTML='<p>Loading Dash Express bank details...</p>';
+ try{
+  const {data,error}=await db.rpc('get_public_eft_bank_details');
+  if(error)throw error;
+  if(!data)throw new Error('EFT bank details are not configured yet. Please try again later.');
+  panel.innerHTML='<h3>Payment method: EFT bank transfer</h3>'+
+   '<dl class="eft-checkout-details">'+
+   '<div><dt>Account holder</dt><dd>'+escapeHtml(data.account_holder)+'</dd></div>'+
+   '<div><dt>Bank</dt><dd>'+escapeHtml(data.bank_name)+'</dd></div>'+
+   '<div><dt>Account number</dt><dd>'+escapeHtml(data.account_number)+'</dd></div>'+
+   '<div><dt>Account type</dt><dd>'+escapeHtml(data.account_type)+'</dd></div>'+
+   '<div><dt>Branch code</dt><dd>'+escapeHtml(data.branch_code)+'</dd></div></dl>'+
+   '<p>'+escapeHtml(data.payment_instructions)+'</p>'+
+   '<p class="eft-checkout-warning">Your order will only be sent to the food business after Dash Express verifies that the EFT payment has cleared.</p>';
+  checkoutBankReady=true;button.disabled=!(checkoutFeeReady&&checkoutBankReady);
+ }catch(error){
+  panel.innerHTML='<p class="checkout-message error">'+escapeHtml(error.message||'EFT bank details could not be loaded.')+'</p>';
+  checkoutBankReady=false;button.disabled=true;
+ }
+}
+function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function currentCheckoutMode(){return document.querySelector('input[name="checkoutMode"]:checked')?.value||'guest';}
 function updateCheckoutMode(){
  const account=currentCheckoutMode()==='account';
@@ -282,7 +307,7 @@ async function placeCustomerOrder(event){
    }
   }
   const items=cart.map(item=>({product_id:item.id,quantity:item.qty}));
-  const {data,error}=await db.rpc('place_customer_order',{
+  const {data,error}=await db.rpc('place_customer_order_eft',{
    p_customer_name:String(fd.get('customerName')).trim(),
    p_customer_phone:String(fd.get('customerPhone')).trim(),
    p_customer_email:String(fd.get('customerEmail')||'').trim()||null,
@@ -299,7 +324,7 @@ async function placeCustomerOrder(event){
   try{localStorage.setItem('dashExpressLastOrder',JSON.stringify({token:data.tracking_token,orderNumber:data.order_number}));}catch(e){}
   cart=[];saveCart();renderCart();
   $('#checkoutDialog').close();
-  showInfo('Order #'+data.order_number+' submitted','Your order has been sent to the food business. The delivery PIN will appear on your tracking page after a driver accepts the delivery. Your tracking code is saved in this browser.','ORDER RECEIVED');
+  showInfo('Order #'+data.order_number+' awaiting payment','Transfer '+money(Number(data.total_cents||0)/100)+' to the Dash Express account using reference '+(data.payment_reference||('DASH-'+data.order_number))+'. Your order will only be sent to the food business after the payment has cleared and Dash Express verifies it. Bank details and the payment reference are available on your tracking page.','AWAITING EFT PAYMENT');
   const trackingLink=$('#trackOrderLink');trackingLink.href='track-order.html?token='+encodeURIComponent(data.tracking_token);trackingLink.hidden=false;
  }catch(err){
   console.error('Dash Express checkout failed:',err);
