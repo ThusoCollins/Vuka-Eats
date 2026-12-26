@@ -61,6 +61,12 @@
 <div class="notice warning">Only record a refund after the full amount has been transferred and the transaction is visible in the bank account. This records the refund; it does not initiate a bank transfer.</div>
 <div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Food business</th><th>Refund amount</th><th>Reason</th><th>Original EFT reference</th><th>Administrator action</th></tr></thead><tbody id="pendingRefundRows"><tr><td colspan="7">Loading pending refunds...</td></tr></tbody></table></div>
 </section>
+<section class="panel" id="staffAccountsPanel">
+<div class="section-heading"><div><h2>Staff account management</h2><p>Suspend former merchants or drivers, or reactivate accounts when an agreement is renewed. Historical orders and payout records are retained.</p></div><button id="refreshStaffAccounts" class="secondary" type="button">Refresh accounts</button></div>
+<div class="notice warning">Suspension immediately disables Dash Express staff portal access, takes merchant stores offline, and prevents further staff operations. Accounts with active deliveries or unresolved merchant orders must be resolved first. Reactivated merchant stores remain unpublished and closed until reviewed.</div>
+<div class="toolbar"><input id="staffAccountSearch" type="search" placeholder="Search staff name, email or business"><select id="staffAccountFilter" aria-label="Filter staff accounts"><option value="all">All staff accounts</option><option value="active">Active</option><option value="suspended">Suspended</option></select></div>
+<div class="table-wrap"><table><thead><tr><th>Staff member</th><th>Email</th><th>Account type</th><th>Business / store</th><th>Status</th><th>Account action and reason</th></tr></thead><tbody id="staffAccountRows"><tr><td colspan="6">Loading staff accounts...</td></tr></tbody></table></div>
+</section>
 <section class="panel">
 <div class="section-heading"><div><h2>Order financial allocations</h2><p>Expected allocations recorded when each order was placed. These records do not confirm that money was collected or transferred.</p></div><button id="refresh" class="secondary">Refresh</button></div>
 <div class="table-wrap"><table><thead><tr><th>Order</th><th>Merchant</th><th>Food subtotal</th><th>Service fee</th><th>Delivery fee</th><th>Driver earning</th><th>Delivery margin</th><th>Fulfilment</th><th>Driver payout</th><th>Payment</th></tr></thead><tbody id="ledgerRows"><tr><td colspan="10">Loading records...</td></tr></tbody></table></div>
@@ -88,6 +94,6 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-client.js"></script>
-<script src="financial-dashboard.js?v=8"></script>
+<script src="financial-dashboard.js?v=staff-account-management-20261226"></script>
 </body>
 </html>
