@@ -1,6 +1,6 @@
 (function(){
 const db=window.vukaSupabase,$=s=>document.querySelector(s);
-let ledger=[],earnings=[],merchantSettlements={outstanding:[],history:[]},pendingEft=[];
+let ledger=[],earnings=[],merchantSettlements={outstanding:[],history:[]},pendingEft=[],pendingRefunds=[];
 const money=c=>'R'+(Number(c||0)/100).toFixed(2);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function note(node,text,error=false){node.textContent=text;node.classList.toggle('error',error);}
@@ -69,16 +69,16 @@ function renderPendingEft(){
 }
 async function refreshAll(){
  note($('#notice'),'Loading financial records...');
- const [l,e,m,b,p]=await Promise.all([
+ const [l,e,m,b,p,r]=await Promise.all([
   db.rpc('admin_list_order_financial_ledger',{p_fulfilment_state:'all'}),
   db.rpc('admin_list_driver_earnings',{p_status:'all'}),
   db.rpc('admin_list_merchant_settlements'),
   db.rpc('admin_get_eft_bank_settings'),
   db.rpc('admin_list_pending_eft_payments')
  ]);
- if(l.error)throw l.error;if(e.error)throw e.error;if(m.error)throw m.error;if(b.error)throw b.error;if(p.error)throw p.error;
- ledger=Array.isArray(l.data)?l.data:[];earnings=Array.isArray(e.data)?e.data:[];merchantSettlements=m.data||{outstanding:[],history:[]};pendingEft=Array.isArray(p.data)?p.data:[];
- renderLedger();renderMerchantSummary();renderMerchantSettlements();renderEarnings();renderPendingEft();
+ if(l.error)throw l.error;if(e.error)throw e.error;if(m.error)throw m.error;if(b.error)throw b.error;if(p.error)throw p.error;if(r.error)throw r.error;
+ ledger=Array.isArray(l.data)?l.data:[];earnings=Array.isArray(e.data)?e.data:[];merchantSettlements=m.data||{outstanding:[],history:[]};pendingEft=Array.isArray(p.data)?p.data:[];pendingRefunds=Array.isArray(r.data)?r.data:[];
+ renderLedger();renderMerchantSummary();renderMerchantSettlements();renderEarnings();renderPendingEft();renderPendingRefunds();
  const bf=$('#eftBankForm'),v=b.data||{};
  bf.elements.accountHolder.value=v.account_holder||'';
  bf.elements.bankName.value=v.bank_name||'';
