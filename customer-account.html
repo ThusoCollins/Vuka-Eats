@@ -26,7 +26,7 @@
       <button id="toggleAuthMode" class="auth-mode-link" type="button">Create an account</button>
     </form>
     <p id="loginMessage" class="message" role="status" aria-live="polite"></p>
-    <p class="account-help">Sign in to continue checkout. Your basket will be waiting when you return to the marketplace.</p>
+    <p id="accountHelp" class="account-help" hidden></p>
   </section>
 
   <section id="accountPanel" hidden>
@@ -41,7 +41,7 @@
     </nav>
     <section id="detailsSection" class="customer-section" aria-labelledby="profileHeading">
       <section class="profile-panel">
-        <div class="profile-heading"><div><span class="eyebrow">MY ACCOUNT</span><h2 id="profileHeading">Personal and delivery details</h2><p class="muted">Save your details once. They will be filled in automatically when you check out.</p></div></div>
+        <div class="profile-heading"><div><span class="eyebrow">MY ACCOUNT</span><h2 id="profileHeading">Personal and delivery details</h2><p class="muted">Keep your personal and delivery information up to date.</p></div></div>
         <form id="profileForm" class="profile-form">
           <label>Full name<input id="profileFullName" type="text" autocomplete="name" maxlength="120" required></label>
           <label>Mobile number<input id="profilePhone" type="tel" autocomplete="tel" maxlength="30" required></label>
@@ -71,6 +71,6 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-client.js"></script>
-<script src="customer-account.js?v=customer-role-separation-20261226"></script>
+<script src="customer-account.js?v=account-checkout-context-20261226"></script>
 </body>
 </html>
