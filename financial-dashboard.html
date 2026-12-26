@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111111">
 <title>Financial management | Dash Express</title>
-<link rel="stylesheet" href="financial-dashboard.css?v=staff-account-management-20261226">
+<link rel="stylesheet" href="financial-dashboard.css?v=admin-section-navigation-20261227">
 </head>
 <body>
 <header><a href="index.html"><img src="dash-express-logo.svg" alt="Dash Express"></a><nav><a href="delivery-fees.html">Delivery fees</a><a href="merchant-review.html">Merchants</a><a href="store-review.html">Stores</a><a href="driver-review.html">Drivers</a></nav></header>
@@ -24,20 +24,27 @@
 <section id="dashboard" hidden>
 <div class="page-heading"><div><span class="eyebrow">DASH EXPRESS CONTROL CENTRE</span><h1>Financial management</h1><p>Review order allocations, platform fees and driver payouts.</p><p id="adminIdentity" class="identity"></p></div><button id="signOut" class="secondary">Sign out</button></div>
 <div id="notice" class="notice" role="status"></div>
-<div class="metric-grid">
+<nav class="admin-nav" aria-label="Administrator dashboard">
+<button class="admin-nav-item active" data-admin-section="overview" type="button">Overview</button>
+<button class="admin-nav-item" data-admin-section="payments" type="button">Payments &amp; refunds</button>
+<button class="admin-nav-item" data-admin-section="staff" type="button">Staff accounts</button>
+<button class="admin-nav-item" data-admin-section="records" type="button">Financial records</button>
+<button class="admin-nav-item" data-admin-section="payouts" type="button">Payouts &amp; settlements</button>
+</nav>
+<div id="adminOverviewSection" class="admin-section"><div class="metric-grid">
 <article class="metric"><span>Service fees allocated</span><strong id="serviceFees">R0.00</strong><small>R10 per recorded order. Not a cash-received figure.</small></article>
 <article class="metric"><span>Delivery fees allocated</span><strong id="deliveryFees">R0.00</strong><small>Before driver payouts.</small></article>
 <article class="metric"><span>Driver payouts outstanding</span><strong id="driverOutstanding">R0.00</strong><small>Completed deliveries awaiting payout.</small></article>
 <article class="metric"><span>Merchant food value</span><strong id="merchantFood">R0.00</strong><small>Completed orders. Merchant food subtotal allocation.</small></article>
 </div>
-<section class="panel">
+<div id="adminPaymentsSection" class="admin-section" hidden><section class="panel">
 <div class="section-heading"><div><h2>Financial settings</h2><p>The customer service fee is fixed at R10 per order.</p></div></div>
 <form id="settingsForm" class="settings-form">
 <label>Driver earning per completed delivery (R)<input name="driverEarning" type="number" min="0" max="1000" step="0.50" required></label>
 <button id="saveSettings" type="submit">Save driver earning</button>
 </form>
 <p id="settingsMessage" class="form-message" role="status"></p>
-</section>
+</section></div>
 <section class="panel">
 <div class="section-heading"><div><h2>EFT bank details</h2><p>These details are shown to customers at checkout and on their order tracking page. Use an account that Dash Express is authorised to use for collecting customer payments.</p></div></div>
 <form id="eftBankForm" class="eft-bank-form">
@@ -61,23 +68,23 @@
 <div class="notice warning">Only record a refund after the full amount has been transferred and the transaction is visible in the bank account. This records the refund; it does not initiate a bank transfer.</div>
 <div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Food business</th><th>Refund amount</th><th>Reason</th><th>Original EFT reference</th><th>Administrator action</th></tr></thead><tbody id="pendingRefundRows"><tr><td colspan="7">Loading pending refunds...</td></tr></tbody></table></div>
 </section>
-<section class="panel" id="staffAccountsPanel">
+<div id="adminStaffSection" class="admin-section" hidden><section class="panel" id="staffAccountsPanel">
 <div class="section-heading"><div><h2>Staff account management</h2><p>Suspend former merchants or drivers, or reactivate accounts when an agreement is renewed. Historical orders and payout records are retained.</p></div><button id="refreshStaffAccounts" class="secondary" type="button">Refresh accounts</button></div>
 <div class="notice warning">Suspension blocks Supabase sign-in and Dash Express staff portal access, takes merchant stores offline, and prevents further staff operations. Accounts with active deliveries or unresolved merchant orders must be resolved first. Reactivated merchant stores remain unpublished and closed until reviewed.</div>
 <div class="toolbar"><input id="staffAccountSearch" type="search" placeholder="Search staff name, email or business"><select id="staffAccountFilter" aria-label="Filter staff accounts"><option value="all">All staff accounts</option><option value="active">Active</option><option value="suspended">Suspended</option></select></div>
 <div class="table-wrap"><table><thead><tr><th>Staff member</th><th>Email</th><th>Account type</th><th>Business / store</th><th>Status</th><th>Account action and reason</th></tr></thead><tbody id="staffAccountRows"><tr><td colspan="6">Loading staff accounts...</td></tr></tbody></table></div>
-</section>
-<section class="panel">
+</section></div>
+<div id="adminRecordsSection" class="admin-section" hidden><div id="adminPayoutsSection" class="admin-section" hidden><section class="panel">
 <div class="section-heading"><div><h2>Order financial allocations</h2><p>Expected allocations recorded when each order was placed. These records do not confirm that money was collected or transferred.</p></div><button id="refresh" class="secondary">Refresh</button></div>
 <div class="table-wrap"><table><thead><tr><th>Order</th><th>Merchant</th><th>Food subtotal</th><th>Service fee</th><th>Delivery fee</th><th>Driver earning</th><th>Delivery margin</th><th>Fulfilment</th><th>Driver payout</th><th>Payment</th></tr></thead><tbody id="ledgerRows"><tr><td colspan="10">Loading records...</td></tr></tbody></table></div>
-</section>
+</section></div>
 <section class="panel"><div class="section-heading"><div><h2>Merchant food allocations</h2><p>Food subtotal value by merchant, excluding cancelled and failed orders. This is an allocation report, not confirmation of merchant payment.</p></div></div><div class="table-wrap"><table><thead><tr><th>Merchant</th><th>Orders</th><th>Food subtotal allocation</th></tr></thead><tbody id="merchantRows"><tr><td colspan="3">Loading merchant allocations...</td></tr></tbody></table></div></section>
 <section class="panel">
 <div class="section-heading"><div><h2>Merchant settlements outstanding</h2><p>Completed orders grouped by merchant. Transfer the full outstanding amount, then enter the bank reference. Each order can only be included in one merchant settlement.</p></div></div>
 <div class="table-wrap"><table><thead><tr><th>Merchant</th><th>Orders owed</th><th>Total to pay</th><th>Outstanding period</th><th>Record bank transfer</th></tr></thead><tbody id="merchantSettlementRows"><tr><td colspan="5">Loading merchant balances...</td></tr></tbody></table></div>
 <p class="form-message">Only record a transfer after you have sent the merchant the full amount shown. This records the transfer; it does not initiate or verify a bank payment.</p>
 </section>
-<section class="panel">
+</div><section class="panel">
 <div class="section-heading"><div><h2>Merchant settlement history</h2><p>Individual orders included in recorded merchant transfers.</p></div></div>
 <div class="table-wrap"><table><thead><tr><th>Merchant</th><th>Order</th><th>Amount</th><th>Paid at</th><th>Transfer reference</th></tr></thead><tbody id="merchantSettlementHistoryRows"><tr><td colspan="5">Loading settlement history...</td></tr></tbody></table></div>
 </section>
@@ -90,10 +97,10 @@
 <div class="section-heading"><div><h2>Driver payout history</h2><p>Individual completed deliveries and their payout records.</p></div><select id="payoutFilter" aria-label="Filter driver payouts"><option value="outstanding">Outstanding</option><option value="paid">Paid</option><option value="all">All payouts</option></select></div>
 <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Order</th><th>Amount</th><th>Status</th><th>Completed</th><th>Paid at</th><th>Payout reference</th></tr></thead><tbody id="payoutRows"><tr><td colspan="7">Loading payouts...</td></tr></tbody></table></div>
 </section>
-</section>
+</div></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-client.js"></script>
-<script src="financial-dashboard.js?v=staff-auth-ban-20261227"></script>
+<script src="financial-dashboard.js?v=admin-section-navigation-20261227"></script>
 </body>
 </html>
