@@ -1,6 +1,6 @@
 (function(){
 const db=window.vukaSupabase,$=s=>document.querySelector(s);
-let ledger=[],earnings=[];
+let ledger=[],earnings=[],merchantSettlements={outstanding:[],history:[]};
 const money=c=>'R'+(Number(c||0)/100).toFixed(2);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function note(node,text,error=false){node.textContent=text;node.classList.toggle('error',error);}
@@ -35,6 +35,12 @@ function renderMerchantSummary(){
  const rows=Array.from(totals.entries()).sort((a,b)=>b[1].cents-a[1].cents);
  $('#merchantRows').innerHTML=rows.length?rows.map(([name,v])=>'<tr><td>'+esc(name)+'</td><td>'+v.count+'</td><td>'+money(v.cents)+'</td></tr>').join(''):'<tr><td colspan="3" class="empty">No merchant allocations recorded yet.</td></tr>';
 }
+function renderMerchantSettlements(){
+ const outstanding=Array.isArray(merchantSettlements.outstanding)?merchantSettlements.outstanding:[];
+ $('#merchantSettlementRows').innerHTML=outstanding.length?outstanding.map(x=>'<tr><td>'+esc(x.merchant_name||'Merchant')+'</td><td>'+Number(x.orders_count||0)+'</td><td>'+money(x.total_cents)+'</td><td>'+(x.first_order_at?new Date(x.first_order_at).toLocaleDateString('en-ZA'):'-')+' to '+(x.last_order_at?new Date(x.last_order_at).toLocaleDateString('en-ZA'):'-')+'</td><td><form class="payout-action" data-merchant-payout="'+esc(x.merchant_id)+'"><input name="reference" maxlength="120" placeholder="Bank transfer reference" required><button type="submit">Record transfer</button></form></td></tr>').join(''):'<tr><td colspan="5" class="empty">No outstanding completed orders to settle.</td></tr>';
+ const history=Array.isArray(merchantSettlements.history)?merchantSettlements.history:[];
+ $('#merchantSettlementHistoryRows').innerHTML=history.length?history.map(x=>'<tr><td>'+esc(x.merchant_name||'Merchant')+'</td><td>#'+esc(x.order_number||'')+'</td><td>'+money(x.amount_cents)+'</td><td>'+new Date(x.paid_at).toLocaleString('en-ZA')+'</td><td>'+esc(x.payout_reference||'-')+'</td></tr>').join(''):'<tr><td colspan="5" class="empty">No merchant transfers have been recorded.</td></tr>';
+}
 function renderEarnings(){
  const filter=$('#payoutFilter').value;
  const outstanding=earnings.filter(x=>x.status==='outstanding');
@@ -59,13 +65,14 @@ function renderEarnings(){
 }
 async function refreshAll(){
  note($('#notice'),'Loading financial records...');
- const [l,e]=await Promise.all([
+ const [l,e,m]=await Promise.all([
   db.rpc('admin_list_order_financial_ledger',{p_fulfilment_state:'all'}),
-  db.rpc('admin_list_driver_earnings',{p_status:'all'})
+  db.rpc('admin_list_driver_earnings',{p_status:'all'}),
+  db.rpc('admin_list_merchant_settlements')
  ]);
- if(l.error)throw l.error;if(e.error)throw e.error;
- ledger=Array.isArray(l.data)?l.data:[];earnings=Array.isArray(e.data)?e.data:[];
- renderLedger();renderMerchantSummary();renderEarnings();await loadSettings();
+ if(l.error)throw l.error;if(e.error)throw e.error;if(m.error)throw m.error;
+ ledger=Array.isArray(l.data)?l.data:[];earnings=Array.isArray(e.data)?e.data:[];merchantSettlements=m.data||{outstanding:[],history:[]};
+ renderLedger();renderMerchantSummary();renderMerchantSettlements();renderEarnings();await loadSettings();
  note($('#notice'),'Financial records loaded. Allocations are not proof of customer payment or merchant settlement.');
 }
 $('#loginForm').addEventListener('submit',async event=>{
@@ -81,6 +88,16 @@ $('#settingsForm').addEventListener('submit',async event=>{
 });
 $('#payoutFilter').addEventListener('change',renderEarnings);
 $('#refresh').addEventListener('click',()=>refreshAll().catch(e=>note($('#notice'),e.message,true)));
+$('#merchantSettlementRows').addEventListener('submit',async event=>{
+ const form=event.target.closest('[data-merchant-payout]');if(!form)return;event.preventDefault();
+ const button=form.querySelector('button');button.disabled=true;
+ try{
+  const {data,error}=await db.rpc('admin_mark_merchant_payout_paid',{p_merchant_id:form.dataset.merchantPayout,p_payout_reference:form.elements.reference.value.trim()});
+  if(error)throw error;
+  await refreshAll();
+  note($('#notice'),'Merchant transfer recorded: '+data.orders_paid+' orders, '+money(data.total_paid_cents)+'. Reference: '+data.payout_reference+'.');
+ }catch(e){note($('#notice'),e.message,true);button.disabled=false;}
+});
 $('#driverSummaryRows').addEventListener('submit',async event=>{
  const form=event.target.closest('[data-driver-payout]');if(!form)return;event.preventDefault();
  const button=form.querySelector('button');button.disabled=true;
