@@ -1,6 +1,6 @@
 (function(){
 const db=window.vukaSupabase,$=s=>document.querySelector(s);
-let ledger=[],earnings=[],merchantSettlements={outstanding:[],history:[]};
+let ledger=[],earnings=[],merchantSettlements={outstanding:[],history:[]},pendingEft=[];
 const money=c=>'R'+(Number(c||0)/100).toFixed(2);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function note(node,text,error=false){node.textContent=text;node.classList.toggle('error',error);}
@@ -63,16 +63,31 @@ function renderEarnings(){
  $('#payoutRows').innerHTML=rows.length?rows.map(x=>'<tr><td>'+esc(x.driver_name||'Driver')+'</td><td>#'+esc(x.order_number||'')+'</td><td>'+money(x.amount_cents)+'</td><td>'+pill(x.status)+'</td><td>'+new Date(x.created_at).toLocaleString('en-ZA')+'</td><td>'+(x.paid_at?new Date(x.paid_at).toLocaleString('en-ZA'):'-')+'</td><td>'+esc(x.payout_reference||'-')+'</td></tr>').join(''):'<tr><td colspan="7" class="empty">No driver payouts in this filter.</td></tr>';
  $('#driverOutstanding').textContent=money(outstanding.reduce((s,x)=>s+Number(x.amount_cents||0),0));
 }
+function renderPendingEft(){
+ const rows=Array.isArray(pendingEft)?pendingEft:[];
+ $('#pendingEftRows').innerHTML=rows.length?rows.map(x=>'<tr><td>#'+esc(x.order_number)+'</td><td>'+esc(x.customer_name||'Customer')+'<br><small>'+esc(x.customer_phone||'')+'</small></td><td>'+esc(x.store_name||'Food business')+'</td><td>'+money(x.amount_cents)+'</td><td><strong>'+esc(x.payment_reference||'')+'</strong></td><td>'+new Date(x.created_at).toLocaleString('en-ZA')+'</td><td><form class="eft-verify-action" data-eft-payment="'+esc(x.payment_id)+'"><input name="bankReference" maxlength="120" placeholder="Bank statement reference" required><button type="submit">Confirm cleared payment</button></form></td></tr>').join(''):'<tr><td colspan="7" class="empty">No pending EFT payments.</td></tr>';
+}
 async function refreshAll(){
  note($('#notice'),'Loading financial records...');
- const [l,e,m]=await Promise.all([
+ const [l,e,m,b,p]=await Promise.all([
   db.rpc('admin_list_order_financial_ledger',{p_fulfilment_state:'all'}),
   db.rpc('admin_list_driver_earnings',{p_status:'all'}),
-  db.rpc('admin_list_merchant_settlements')
+  db.rpc('admin_list_merchant_settlements'),
+  db.rpc('admin_get_eft_bank_settings'),
+  db.rpc('admin_list_pending_eft_payments')
  ]);
- if(l.error)throw l.error;if(e.error)throw e.error;if(m.error)throw m.error;
- ledger=Array.isArray(l.data)?l.data:[];earnings=Array.isArray(e.data)?e.data:[];merchantSettlements=m.data||{outstanding:[],history:[]};
- renderLedger();renderMerchantSummary();renderMerchantSettlements();renderEarnings();await loadSettings();
+ if(l.error)throw l.error;if(e.error)throw e.error;if(m.error)throw m.error;if(b.error)throw b.error;if(p.error)throw p.error;
+ ledger=Array.isArray(l.data)?l.data:[];earnings=Array.isArray(e.data)?e.data:[];merchantSettlements=m.data||{outstanding:[],history:[]};pendingEft=Array.isArray(p.data)?p.data:[];
+ renderLedger();renderMerchantSummary();renderMerchantSettlements();renderEarnings();renderPendingEft();
+ const bf=$('#eftBankForm'),v=b.data||{};
+ bf.elements.accountHolder.value=v.account_holder||'';
+ bf.elements.bankName.value=v.bank_name||'';
+ bf.elements.accountNumber.value=v.account_number||'';
+ bf.elements.accountType.value=v.account_type||'';
+ bf.elements.branchCode.value=v.branch_code||'';
+ bf.elements.paymentInstructions.value=v.payment_instructions||'Use your Dash Express order number as the EFT payment reference. Pay the exact order total.';
+ note($('#eftBankMessage'),v.is_configured?'EFT bank details are configured. Last updated: '+(v.updated_at?new Date(v.updated_at).toLocaleString('en-ZA'):'date unavailable')+'.':'EFT bank details have not been configured. Customers cannot place EFT orders until these details are saved.');
+ await loadSettings();
  note($('#notice'),'Financial records loaded. Allocations are not proof of customer payment or merchant settlement.');
 }
 $('#loginForm').addEventListener('submit',async event=>{
@@ -86,6 +101,33 @@ $('#settingsForm').addEventListener('submit',async event=>{
  try{const cents=Math.round(Number(form.elements.driverEarning.value)*100);const {error}=await db.rpc('admin_update_financial_settings',{p_service_fee_basis_points:0,p_driver_earning_cents:cents});if(error)throw error;note($('#settingsMessage'),'Driver earning updated. This applies to new orders only.');}
  catch(e){note($('#settingsMessage'),e.message,true);}finally{button.disabled=false;}
 });
+$('#eftBankForm').addEventListener('submit',async event=>{
+ event.preventDefault();const form=event.currentTarget,button=$('#saveEftBank');button.disabled=true;
+ try{
+  const {error}=await db.rpc('admin_update_eft_bank_settings',{
+   p_account_holder:form.elements.accountHolder.value.trim(),
+   p_bank_name:form.elements.bankName.value.trim(),
+   p_account_number:form.elements.accountNumber.value.trim(),
+   p_account_type:form.elements.accountType.value.trim(),
+   p_branch_code:form.elements.branchCode.value.trim(),
+   p_payment_instructions:form.elements.paymentInstructions.value.trim()
+  });
+  if(error)throw error;
+  note($('#eftBankMessage'),'EFT bank details saved. Customers can now use EFT at checkout.');
+ }catch(e){note($('#eftBankMessage'),e.message,true);}finally{button.disabled=false;}
+});
+$('#pendingEftRows').addEventListener('submit',async event=>{
+ const form=event.target.closest('[data-eft-payment]');if(!form)return;event.preventDefault();
+ if(!window.confirm('Confirm only if the full payment has cleared and is visible in the Dash Express bank account. Release this order to the food business?'))return;
+ const button=form.querySelector('button');button.disabled=true;button.textContent='Verifying...';
+ try{
+  const {error}=await db.rpc('admin_mark_eft_payment_received',{p_payment_id:form.dataset.eftPayment,p_bank_statement_reference:form.elements.bankReference.value.trim()});
+  if(error)throw error;
+  await refreshAll();
+  note($('#notice'),'EFT payment verified and order released to the food business.');
+ }catch(e){note($('#notice'),e.message,true);button.disabled=false;button.textContent='Confirm cleared payment';}
+});
+$('#refreshEft').addEventListener('click',()=>refreshAll().catch(e=>note($('#notice'),e.message,true)));
 $('#payoutFilter').addEventListener('change',renderEarnings);
 $('#refresh').addEventListener('click',()=>refreshAll().catch(e=>note($('#notice'),e.message,true)));
 $('#merchantSettlementRows').addEventListener('submit',async event=>{
