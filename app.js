@@ -359,6 +359,9 @@ async function placeCustomerOrder(event){
    const node=$('#checkoutMessage');
    node.innerHTML='This email already has a Dash Express account. Please <a href="customer-account.html?return=checkout">sign in</a> to continue with your order. Your basket will be kept.';
    node.hidden=false;node.classList.add('error');node.setAttribute('role','alert');
+  }else if(String(err?.message||'').includes('DASH_CUSTOMER_ACCOUNT_REQUIRED')){
+   await db.auth.signOut();
+   checkoutMessage('This account is registered for a Dash Express staff portal and cannot be used as a customer account. Your basket has been kept. Refresh the marketplace to continue as a guest, or sign in with a separate customer account.',true);
   }else{
    checkoutMessage(err.message||'We could not submit your order. Please try again.',true);
   }
@@ -391,7 +394,18 @@ document.querySelectorAll('input[name="checkoutMode"]').forEach(input=>input.add
 renderCategories();
 renderAll();
 renderCart();
-if(!deliveryAddress)openDeliveryAddressDialog();
-else loadMarketplaceData().then(()=>{
+async function initialiseMarketplace(){
+ if(db){
+  const {data:{session}}=await db.auth.getSession();
+  if(session?.user){
+   const {data:isCustomer,error:roleError}=await db.rpc('is_customer_account');
+   if(!roleError&&isCustomer!==true){
+    await db.auth.signOut();
+   }
+  }
+ }
+ if(!deliveryAddress)openDeliveryAddressDialog();
+ else await loadMarketplaceData();
  if(new URLSearchParams(window.location.search).get('checkout')==='account')openCheckout('account');
-});
+}
+initialiseMarketplace();
