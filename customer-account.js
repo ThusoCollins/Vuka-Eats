@@ -9,6 +9,8 @@ function money(cents){return 'R'+(Number(cents||0)/100).toFixed(2);}
 function date(value){const d=new Date(value);return Number.isNaN(d.getTime())?'Date unavailable':d.toLocaleString();}
 function setMessage(id,message,isError=false){const el=$(id);el.textContent=message||'';el.classList.toggle('error',isError);}
 function showAccount(user){currentUser=user;$('loginPanel').hidden=true;$('accountPanel').hidden=false;$('accountEmail').textContent=user.email||'Signed-in customer';startAutoRefresh();}
+function returnToCheckout(){return new URLSearchParams(window.location.search).get('return')==='checkout';}
+function continueCheckout(){window.location.replace('index.html?checkout=account');}
 function showLogin(){currentUser=null;stopAutoRefresh();$('accountPanel').hidden=true;$('loginPanel').hidden=false;}
 function renderNotifications(notifications){
  const list=$('notificationList');
@@ -76,6 +78,7 @@ $('loginForm').addEventListener('submit',async event=>{
   if(!db)throw new Error('The account service is unavailable. Refresh and try again.');
   const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
   if(error)throw error;
+  if(returnToCheckout()){continueCheckout();return;}
   showAccount(data.user);await loadOrders();
  }catch(error){setMessage('loginMessage',error.message||'Sign in failed.',true);}
  finally{button.disabled=false;button.textContent='Sign in';}
@@ -89,6 +92,9 @@ $('signOut').addEventListener('click',async()=>{
 (async()=>{
  if(!db){setMessage('loginMessage','The account service is unavailable. Refresh and try again.',true);return;}
  const {data:{session}}=await db.auth.getSession();
- if(session?.user){showAccount(session.user);await loadOrders();}
+ if(session?.user){
+  if(returnToCheckout()){continueCheckout();return;}
+  showAccount(session.user);await loadOrders();
+ }
 })();
 })();
