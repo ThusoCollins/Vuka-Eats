@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 const labels={placed:'Order placed',accepted:'Accepted by food business',preparing:'Being prepared',ready_for_pickup:'Ready for pickup',assigned:'Driver assigned',picked_up:'Picked up by driver',in_transit:'On the way',delivered:'Delivered',cancelled:'Cancelled',failed:'Unable to complete'};
 let currentUser=null;
 let refreshTimer=null;
-let profileLatitude=null,profileLongitude=null;
+let profileLatitude=null,profileLongitude=null,profileAddressOriginal='',profileAreaOriginal='';
 let authMode='signin';
 function setAuthMode(mode){
  authMode=mode;
@@ -74,6 +74,8 @@ async function loadProfile(){
   $('profileGate').value=profile.gate_number||'';
   profileLatitude=profile.latitude??null;
   profileLongitude=profile.longitude??null;
+  profileAddressOriginal=profile.address_line||'';
+  profileAreaOriginal=profile.delivery_area||'';
   setMessage('profileMessage','');
  }catch(error){
   console.error('Customer profile load failed:',error);
@@ -93,10 +95,14 @@ $('profileForm').addEventListener('submit',async event=>{
    p_address_line:$('profileAddress').value.trim()||null,
    p_gate_number:$('profileGate').value.trim()||null,
    p_delivery_area:$('profileArea').value.trim()||null,
-   p_latitude:profileLatitude,
-   p_longitude:profileLongitude
+   p_latitude:($('profileAddress').value.trim()!==profileAddressOriginal||$('profileArea').value.trim()!==profileAreaOriginal)?null:profileLatitude,
+   p_longitude:($('profileAddress').value.trim()!==profileAddressOriginal||$('profileArea').value.trim()!==profileAreaOriginal)?null:profileLongitude
   });
   if(error)throw error;
+  const locationChanged=$('profileAddress').value.trim()!==profileAddressOriginal||$('profileArea').value.trim()!==profileAreaOriginal;
+  if(locationChanged){profileLatitude=null;profileLongitude=null;}
+  profileAddressOriginal=$('profileAddress').value.trim();
+  profileAreaOriginal=$('profileArea').value.trim();
   const savedArea=$('profileArea').value.trim();
   if(savedArea){
    try{localStorage.setItem('dashExpressDeliveryAddress',JSON.stringify({area:savedArea,latitude:profileLatitude,longitude:profileLongitude,updatedAt:new Date().toISOString()}));}catch(e){}
