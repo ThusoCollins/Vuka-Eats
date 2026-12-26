@@ -23,17 +23,30 @@ Deno.serve(async (req: Request) => {
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+  const readDefaultKey = (variable: string, legacyVariable: string) => {
+    const namedKeys = Deno.env.get(variable);
+    if (namedKeys) {
+      try {
+        const parsed = JSON.parse(namedKeys);
+        if (typeof parsed.default === "string") return parsed.default;
+      } catch {
+        // Fall back to the legacy environment variable when available.
+      }
+    }
+    return Deno.env.get(legacyVariable);
+  };
+
+  const publishableKey = readDefaultKey("SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_ANON_KEY");
+  const secretKey = readDefaultKey("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !publishableKey || !secretKey) {
     return jsonResponse({ error: "The staff authentication function is missing its server configuration." }, 500);
   }
 
-  const caller = createClient(supabaseUrl, anonKey, {
+  const caller = createClient(supabaseUrl, publishableKey, {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const admin = createClient(supabaseUrl, serviceRoleKey, {
+  const admin = createClient(supabaseUrl, secretKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
@@ -53,16 +66,19 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: "Active administrator access is required." }, 403);
     }
 
-    let input: { user_id?: string; is_active?: boolean; reason?: string };
+    let input: unknown;
     try {
       input = await req.json();
     } catch {
       return jsonResponse({ error: "The request body is invalid." }, 400);
     }
-
-    const userId = typeof input.user_id === "string" ? input.user_id : "";
-    const isActive = input.is_active;
-    const reason = typeof input.reason === "string" ? input.reason.trim() : "";
+    if (!input || typeof input !== "object") {
+      return jsonResponse({ error: "The request body is invalid." }, 400);
+    }
+    const payload = input as { user_id?: string; is_active?: boolean; reason?: string };
+    const userId = typeof payload.user_id === "string" ? payload.user_id : "";
+    const isActive = payload.is_active;
+    const reason = typeof payload.reason === "string" ? payload.reason.trim() : "";
 
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
       return jsonResponse({ error: "Select a valid staff account." }, 400);
