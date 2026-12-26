@@ -195,6 +195,13 @@ $('loginForm').addEventListener('submit',async event=>{
    setMessage('loginMessage','Your account has been created. Check your email to confirm it, then return here to sign in.');
    return;
   }
+  const {data:isCustomer, error:roleError}=await db.rpc('is_customer_account');
+  if(roleError)throw roleError;
+  if(isCustomer!==true){
+   showLogin();
+   setMessage('loginMessage','This account is registered for a Dash Express staff portal and cannot be used as a customer account. Use a separate customer account to access My Account or customer checkout.',true);
+   return;
+  }
   if(returnToCheckout()){continueCheckout();return;}
   showAccount(data.user);
  }catch(error){setMessage('loginMessage',error.message||'Account access failed.',true);}
@@ -217,8 +224,18 @@ $('signOut').addEventListener('click',async()=>{
  if(!db){setMessage('loginMessage','The account service is unavailable. Refresh and try again.',true);return;}
  const {data:{session}}=await db.auth.getSession();
  if(session?.user){
-  if(returnToCheckout()){continueCheckout();return;}
-  showAccount(session.user);
+  try{
+   const {data:isCustomer,error}=await db.rpc('is_customer_account');
+   if(error)throw error;
+   if(isCustomer!==true){
+    setMessage('loginMessage','This account is registered for a Dash Express staff portal and cannot be used as a customer account. Use a separate customer account to access My Account or customer checkout.',true);
+    return;
+   }
+   if(returnToCheckout()){continueCheckout();return;}
+   showAccount(session.user);
+  }catch(error){
+   setMessage('loginMessage',error.message||'Customer account access could not be verified.',true);
+  }
  }
 })();
 })();
