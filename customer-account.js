@@ -24,7 +24,7 @@ function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;'
 function money(cents){return 'R'+(Number(cents||0)/100).toFixed(2);}
 function date(value){const d=new Date(value);return Number.isNaN(d.getTime())?'Date unavailable':d.toLocaleString();}
 function setMessage(id,message,isError=false){const el=$(id);el.textContent=message||'';el.classList.toggle('error',isError);}
-function showAccount(user){currentUser=user;$('loginPanel').hidden=true;$('accountPanel').hidden=false;$('accountEmail').textContent=user.email||'Signed-in customer';startAutoRefresh();}
+function showAccount(user){currentUser=user;$('loginPanel').hidden=true;$('accountPanel').hidden=false;$('accountEmail').textContent=user.email||'Signed-in customer';startAutoRefresh();loadProfile();}
 function returnToCheckout(){return new URLSearchParams(window.location.search).get('return')==='checkout';}
 function continueCheckout(){window.location.replace('index.html?checkout=account');}
 function showLogin(){currentUser=null;stopAutoRefresh();$('accountPanel').hidden=true;$('loginPanel').hidden=false;}
@@ -57,6 +57,49 @@ function renderOrders(orders){
   '</article>';
  }).join('');
 }
+async function loadProfile(){
+ if(!db||!currentUser)return;
+ const button=$('saveProfile');
+ button.disabled=true;
+ try{
+  const {data,error}=await db.rpc('get_my_customer_profile');
+  if(error)throw error;
+  const profile=data||{};
+  $('profileFullName').value=profile.full_name||currentUser.user_metadata?.full_name||'';
+  $('profilePhone').value=profile.phone||currentUser.user_metadata?.phone||'';
+  $('profileEmail').value=profile.email||currentUser.email||'';
+  $('profileArea').value=profile.delivery_area||'';
+  $('profileAddress').value=profile.address_line||'';
+  $('profileGate').value=profile.gate_number||'';
+  setMessage('profileMessage','');
+ }catch(error){
+  console.error('Customer profile load failed:',error);
+  setMessage('profileMessage',error.message||'Your saved details could not be loaded.',true);
+ }finally{button.disabled=false;}
+}
+$('profileForm').addEventListener('submit',async event=>{
+ event.preventDefault();
+ if(!currentUser)return;
+ const button=$('saveProfile');
+ button.disabled=true;button.textContent='Saving details…';
+ setMessage('profileMessage','');
+ try{
+  const {data,error}=await db.rpc('save_my_customer_profile',{
+   p_full_name:$('profileFullName').value.trim(),
+   p_phone:$('profilePhone').value.trim(),
+   p_address_line:$('profileAddress').value.trim()||null,
+   p_gate_number:$('profileGate').value.trim()||null,
+   p_delivery_area:$('profileArea').value.trim()||null,
+   p_latitude:null,
+   p_longitude:null
+  });
+  if(error)throw error;
+  setMessage('profileMessage','Your details have been saved. They will be used automatically at your next checkout.');
+ }catch(error){
+  console.error('Customer profile save failed:',error);
+  setMessage('profileMessage',error.message||'Your details could not be saved.',true);
+ }finally{button.disabled=false;button.textContent='Save my details';}
+});
 async function loadNotifications(){
  if(!db||!currentUser)return;
  try{
