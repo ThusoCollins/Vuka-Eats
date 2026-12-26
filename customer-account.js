@@ -25,9 +25,17 @@ function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;'
 function money(cents){return 'R'+(Number(cents||0)/100).toFixed(2);}
 function date(value){const d=new Date(value);return Number.isNaN(d.getTime())?'Date unavailable':d.toLocaleString();}
 function setMessage(id,message,isError=false){const el=$(id);el.textContent=message||'';el.classList.toggle('error',isError);}
-function showAccount(user){currentUser=user;$('loginPanel').hidden=true;$('accountPanel').hidden=false;$('accountEmail').textContent=user.email||'Signed-in customer';startAutoRefresh();loadProfile();}
+function showAccount(user){currentUser=user;$('loginPanel').hidden=true;$('accountPanel').hidden=false;$('accountEmail').textContent=user.email||'Signed-in customer';showSection('details');startAutoRefresh();loadProfile();}
 function returnToCheckout(){return new URLSearchParams(window.location.search).get('return')==='checkout';}
 function continueCheckout(){window.location.replace('index.html?checkout=account');}
+function showSection(name){
+ document.querySelectorAll('.customer-nav-item').forEach(button=>button.classList.toggle('active',button.dataset.section===name));
+ $('detailsSection').hidden=name!=='details';
+ $('ordersSection').hidden=name!=='orders';
+ $('updatesSection').hidden=name!=='updates';
+ if(name==='orders')loadOrders();
+ if(name==='updates')loadNotifications();
+}
 function showLogin(){currentUser=null;stopAutoRefresh();$('accountPanel').hidden=true;$('loginPanel').hidden=false;}
 function renderNotifications(notifications){
  const list=$('notificationList');
@@ -140,7 +148,6 @@ async function loadOrders(){
   const {data,error}=await db.rpc('get_my_customer_orders');
   if(error)throw error;
   renderOrders(data||[]);
-  await loadNotifications();
  }catch(error){
   console.error('Customer order history failed:',error);
   $('orderList').innerHTML='<p class="empty-state">Your order history could not be loaded. Please refresh and try again.</p>';
@@ -168,11 +175,17 @@ $('loginForm').addEventListener('submit',async event=>{
    return;
   }
   if(returnToCheckout()){continueCheckout();return;}
-  showAccount(data.user);await loadOrders();
+  showAccount(data.user);
  }catch(error){setMessage('loginMessage',error.message||'Account access failed.',true);}
  finally{button.disabled=false;button.textContent=authMode==='signup'?'Create account':'Sign in';}
 });
-$('refreshOrders').addEventListener('click',loadOrders);
+document.querySelectorAll('.customer-nav-item').forEach(button=>button.addEventListener('click',()=>showSection(button.dataset.section)));
+$('refreshOrders').addEventListener('click',()=>{
+ const active=document.querySelector('.customer-nav-item.active')?.dataset.section||'details';
+ if(active==='orders')loadOrders();
+ else if(active==='updates')loadNotifications();
+ else loadProfile();
+});
 $('signOut').addEventListener('click',async()=>{
  const {error}=await db.auth.signOut();
  if(error){setMessage('accountMessage',error.message,true);return;}
@@ -184,7 +197,7 @@ $('signOut').addEventListener('click',async()=>{
  const {data:{session}}=await db.auth.getSession();
  if(session?.user){
   if(returnToCheckout()){continueCheckout();return;}
-  showAccount(session.user);await loadOrders();
+  showAccount(session.user);
  }
 })();
 })();
