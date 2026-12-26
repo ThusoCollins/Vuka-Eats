@@ -63,3 +63,18 @@ h1{font-size:29px;line-height:1.2;margin:10px 0}
 .empty-state{padding:35px 20px;background:#fff;border:1px solid #e8e8e8;border-radius:12px;text-align:center;color:#666;font-size:13px;line-height:1.6}
 .empty-state.compact{padding:16px 12px;border:0;background:#f7f8f7}
 @media(max-width:600px){.topbar{height:64px;padding:0 16px}.brand img{width:125px}.account-page{margin:25px auto 45px}.account-panel{padding:23px 19px}.account-heading{align-items:flex-start;flex-direction:column}.heading-actions{width:100%}.heading-actions button{flex:1}.updates-panel{padding:15px}.notification-top{flex-direction:column;gap:3px}.notification-top time{text-align:left}.orders-heading{align-items:flex-start;flex-direction:column;gap:2px}.order-card{padding:15px}.order-card-head{flex-direction:column}.order-meta{gap:10px}.order-bottom{align-items:flex-start;flex-direction:column}.order-actions{width:100%}.track-link{flex:1}}
+
+.profile-panel{background:#fff;border:1px solid #e5e8e5;border-radius:12px;padding:21px;margin:0 0 24px}
+.profile-heading{margin-bottom:16px}
+.profile-heading h2{font-size:19px;margin:5px 0}
+.profile-heading .muted{margin:0}
+.profile-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.profile-form label{display:grid;gap:7px;font-size:12px;font-weight:700}
+.profile-form label span{font-weight:400;color:#777}
+.profile-form input{width:100%;min-width:0;min-height:44px;border:1px solid #d8d8d8;border-radius:8px;padding:11px 12px;font:inherit;font-size:16px;background:#fff;color:#222}
+.profile-form input[readonly]{background:#f4f5f4;color:#666}
+.profile-section-label{grid-column:1/-1;padding-top:12px;border-top:1px solid #eee;font-size:13px;font-weight:800}
+.profile-hint{grid-column:1/-1;margin:0;color:#666;font-size:12px;line-height:1.5}
+.profile-form .message,.profile-form button{grid-column:1/-1}
+.profile-form button{justify-self:start;min-width:180px}
+@media(max-width:600px){.profile-panel{padding:17px}.profile-form{grid-template-columns:1fr}.profile-section-label,.profile-hint,.profile-form .message,.profile-form button{grid-column:1}}
