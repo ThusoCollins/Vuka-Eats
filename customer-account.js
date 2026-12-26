@@ -19,6 +19,11 @@ function setAuthMode(mode){
  $('toggleAuthMode').textContent=creating?'I already have an account':'Create an account';
  $('loginPanel').querySelector('h1').textContent=returnToCheckout()?(creating?'Create an account to continue':'Sign in to continue checkout'):(creating?'Create your customer account':'Sign in to your account');
  $('loginPanel').querySelector('.muted').textContent=creating?'Create an account to keep track of your orders and delivery updates.':'View your orders, delivery progress and order updates in one place.';
+ const checkoutHelp=$('accountHelp');
+ if(checkoutHelp){
+  checkoutHelp.hidden=!returnToCheckout();
+  checkoutHelp.textContent='After signing in, you will return to checkout. Your basket will be kept.';
+ }
  setMessage('loginMessage','');
 }
 function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -142,7 +147,7 @@ $('profileForm').addEventListener('submit',async event=>{
    if(emailError)throw emailError;
    setMessage('profileMessage','Your details have been saved. A confirmation link has been sent to the new email address. Your sign-in email will change after you confirm it.');
   }else{
-   setMessage('profileMessage','Your details have been saved. They will be used automatically at your next checkout.');
+   setMessage('profileMessage','Your details have been saved.');
   }
  }catch(error){
   console.error('Customer profile save failed:',error);
