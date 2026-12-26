@@ -37,7 +37,7 @@ function renderTimeline(data){
  const events=Array.isArray(data.events)?data.events:[];
  const terminal=['cancelled','failed'].includes(data.status);
  const currentIndex=stages.indexOf(data.status);
- const history=events.length?events:[{to_status:'placed',created_at:data.created_at}];
+ const history=events.length?events:[{to_status:data.status||'placed',created_at:data.created_at}];
  const timeline=history.map((event,index)=>{
   const status=event.to_status||'placed';
   const isCurrent=index===history.length-1;
@@ -59,7 +59,7 @@ async function check(token){
    ?'<section class="delivery-pin-panel"><span class="pin-eyebrow">DELIVERY CONFIRMATION PIN</span><strong class="delivery-pin-value">'+esc(data.delivery_pin)+'</strong><p>Show this PIN to your driver when they hand over your order. You can return to this tracking page if you need to check it again.</p></section>'
    :(['placed','accepted','preparing','ready_for_pickup'].includes(data.status)
     ?'<section class="delivery-pin-pending"><strong>Delivery PIN not available yet</strong><p>Your PIN will appear here once a driver accepts your delivery. You do not need to memorise or save it.</p></section>'
-    :'');
+    :''));
   $('trackResult').innerHTML=
    '<h2>Order #'+esc(data.order_number)+'</h2>'+
    renderPaymentPanel(data)+
