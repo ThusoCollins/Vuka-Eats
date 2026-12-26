@@ -37,9 +37,25 @@ function renderMerchantSummary(){
 }
 function renderEarnings(){
  const filter=$('#payoutFilter').value;
+ const outstanding=earnings.filter(x=>x.status==='outstanding');
+ const grouped=new Map();
+ outstanding.forEach(x=>{
+  const id=x.driver_id||'unknown';
+  const current=grouped.get(id)||{id,name:x.driver_name||'Driver name unavailable',count:0,cents:0,first:null,last:null};
+  const date=x.created_at?new Date(x.created_at):null;
+  current.count+=1;current.cents+=Number(x.amount_cents||0);
+  if(date&&!Number.isNaN(date.getTime())){
+   if(!current.first||date<current.first)current.first=date;
+   if(!current.last||date>current.last)current.last=date;
+  }
+  grouped.set(id,current);
+ });
+ const summaries=Array.from(grouped.values()).sort((a,b)=>b.cents-a.cents);
+ const dateLabel=d=>d?d.toLocaleDateString('en-ZA'):'-';
+ $('#driverSummaryRows').innerHTML=summaries.length?summaries.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+x.count+'</td><td>'+money(x.cents)+'</td><td>'+dateLabel(x.first)+' to '+dateLabel(x.last)+'</td><td><form class="payout-action" data-driver-payout="'+esc(x.id)+'"><input name="reference" maxlength="120" placeholder="Bank transfer reference" required><button type="submit">Record payout</button></form></td></tr>').join(''):'<tr><td colspan="5" class="empty">No outstanding driver payouts. Completed deliveries will appear here when a driver is assigned.</td></tr>';
  const rows=earnings.filter(x=>filter==='all'||x.status===filter);
- $('#payoutRows').innerHTML=rows.length?rows.map(x=>'<tr><td>'+esc(x.driver_name||'Driver')+'</td><td>#'+esc(x.order_number||'')+'</td><td>'+money(x.amount_cents)+'</td><td>'+pill(x.status)+'</td><td>'+new Date(x.created_at).toLocaleString('en-ZA')+'</td><td>'+(x.paid_at?new Date(x.paid_at).toLocaleString('en-ZA'):'-')+'</td><td>'+(x.status==='outstanding'?'<form class="payout-action" data-payout-form="'+esc(x.id)+'"><input name="reference" maxlength="120" placeholder="Bank reference" required><button type="submit">Mark paid</button></form>':esc(x.payout_reference||'-'))+'</td></tr>').join(''):'<tr><td colspan="7" class="empty">No driver payouts in this filter.</td></tr>';
- $('#driverOutstanding').textContent=money(earnings.filter(x=>x.status==='outstanding').reduce((s,x)=>s+Number(x.amount_cents||0),0));
+ $('#payoutRows').innerHTML=rows.length?rows.map(x=>'<tr><td>'+esc(x.driver_name||'Driver')+'</td><td>#'+esc(x.order_number||'')+'</td><td>'+money(x.amount_cents)+'</td><td>'+pill(x.status)+'</td><td>'+new Date(x.created_at).toLocaleString('en-ZA')+'</td><td>'+(x.paid_at?new Date(x.paid_at).toLocaleString('en-ZA'):'-')+'</td><td>'+esc(x.payout_reference||'-')+'</td></tr>').join(''):'<tr><td colspan="7" class="empty">No driver payouts in this filter.</td></tr>';
+ $('#driverOutstanding').textContent=money(outstanding.reduce((s,x)=>s+Number(x.amount_cents||0),0));
 }
 async function refreshAll(){
  note($('#notice'),'Loading financial records...');
@@ -65,11 +81,15 @@ $('#settingsForm').addEventListener('submit',async event=>{
 });
 $('#payoutFilter').addEventListener('change',renderEarnings);
 $('#refresh').addEventListener('click',()=>refreshAll().catch(e=>note($('#notice'),e.message,true)));
-$('#payoutRows').addEventListener('submit',async event=>{
- const form=event.target.closest('[data-payout-form]');if(!form)return;event.preventDefault();
+$('#driverSummaryRows').addEventListener('submit',async event=>{
+ const form=event.target.closest('[data-driver-payout]');if(!form)return;event.preventDefault();
  const button=form.querySelector('button');button.disabled=true;
- try{const {error}=await db.rpc('admin_mark_driver_earning_paid',{p_earning_id:form.dataset.payoutForm,p_payout_reference:form.elements.reference.value.trim()});if(error)throw error;await refreshAll();}
- catch(e){note($('#notice'),e.message,true);button.disabled=false;}
+ try{
+  const {data,error}=await db.rpc('admin_mark_driver_payout_paid',{p_driver_id:form.dataset.driverPayout,p_payout_reference:form.elements.reference.value.trim()});
+  if(error)throw error;
+  await refreshAll();
+  note($('#notice'),'Payout recorded: '+data.deliveries_paid+' deliveries, '+money(data.total_paid_cents)+'. Reference: '+data.payout_reference+'.');
+ }catch(e){note($('#notice'),e.message,true);button.disabled=false;}
 });
 $('#signOut').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
 if(!db){note($('#loginMessage'),'Supabase did not initialise. Check the client configuration.',true);return;}
