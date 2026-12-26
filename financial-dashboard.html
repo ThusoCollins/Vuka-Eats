@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111111">
 <title>Financial management | Dash Express</title>
-<link rel="stylesheet" href="financial-dashboard.css?v=3">
+<link rel="stylesheet" href="financial-dashboard.css?v=4">
 </head>
 <body>
 <header><a href="index.html"><img src="dash-express-logo.svg" alt="Dash Express"></a><nav><a href="delivery-fees.html">Delivery fees</a><a href="merchant-review.html">Merchants</a><a href="store-review.html">Stores</a><a href="driver-review.html">Drivers</a></nav></header>
@@ -39,6 +39,24 @@
 <p id="settingsMessage" class="form-message" role="status"></p>
 </section>
 <section class="panel">
+<div class="section-heading"><div><h2>EFT bank details</h2><p>These details are shown to customers at checkout and on their order tracking page. Use an account that Dash Express is authorised to use for collecting customer payments.</p></div></div>
+<form id="eftBankForm" class="eft-bank-form">
+<label>Account holder<input name="accountHolder" maxlength="120" required autocomplete="off"></label>
+<label>Bank name<input name="bankName" maxlength="100" required autocomplete="off"></label>
+<label>Account number<input name="accountNumber" maxlength="40" required inputmode="numeric" autocomplete="off"></label>
+<label>Account type<input name="accountType" maxlength="60" placeholder="Cheque, current or savings" required></label>
+<label>Branch code<input name="branchCode" maxlength="20" required inputmode="numeric"></label>
+<label class="full-field">Payment instructions<textarea name="paymentInstructions" maxlength="500" rows="3" required>Use your Dash Express order number as the EFT payment reference. Pay the exact order total.</textarea></label>
+<button id="saveEftBank" type="submit">Save EFT bank details</button>
+</form>
+<p id="eftBankMessage" class="form-message" role="status"></p>
+</section>
+<section class="panel">
+<div class="section-heading"><div><h2>Pending EFT payments</h2><p>Orders in this list are not visible to merchants until payment is verified and released.</p></div><button id="refreshEft" class="secondary" type="button">Refresh payments</button></div>
+<div class="notice warning">Only confirm a payment after the funds have cleared and are visible in the Dash Express bank account. A proof-of-payment screenshot or customer confirmation is not sufficient.</div>
+<div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Food business</th><th>Amount</th><th>Customer reference</th><th>Submitted</th><th>Bank statement reference and confirmation</th></tr></thead><tbody id="pendingEftRows"><tr><td colspan="7">Loading pending EFT payments...</td></tr></tbody></table></div>
+</section>
+<section class="panel">
 <div class="section-heading"><div><h2>Order financial allocations</h2><p>Expected allocations recorded when each order was placed. These records do not confirm that money was collected or transferred.</p></div><button id="refresh" class="secondary">Refresh</button></div>
 <div class="table-wrap"><table><thead><tr><th>Order</th><th>Merchant</th><th>Food subtotal</th><th>Service fee</th><th>Delivery fee</th><th>Driver earning</th><th>Delivery margin</th><th>Fulfilment</th><th>Driver payout</th><th>Payment</th></tr></thead><tbody id="ledgerRows"><tr><td colspan="10">Loading records...</td></tr></tbody></table></div>
 </section>
@@ -65,6 +83,6 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-client.js"></script>
-<script src="financial-dashboard.js?v=3"></script>
+<script src="financial-dashboard.js?v=4"></script>
 </body>
 </html>
