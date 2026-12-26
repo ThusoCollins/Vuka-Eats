@@ -34,6 +34,21 @@
       <div><span class="eyebrow">CUSTOMER ACCOUNT</span><h1>Your orders</h1><p id="accountEmail" class="muted"></p></div>
       <div class="heading-actions"><button id="refreshOrders" class="secondary-button" type="button">Refresh</button><button id="signOut" class="secondary-button" type="button">Sign out</button></div>
     </div>
+    <section class="profile-panel" aria-labelledby="profileHeading">
+      <div class="profile-heading"><div><span class="eyebrow">MY ACCOUNT</span><h2 id="profileHeading">Personal and delivery details</h2><p class="muted">Save your details once. They will be filled in automatically when you check out.</p></div></div>
+      <form id="profileForm" class="profile-form">
+        <label>Full name<input id="profileFullName" type="text" autocomplete="name" maxlength="120" required></label>
+        <label>Mobile number<input id="profilePhone" type="tel" autocomplete="tel" maxlength="30" required></label>
+        <label>Email address<input id="profileEmail" type="email" readonly aria-readonly="true"></label>
+        <div class="profile-section-label">Default delivery address</div>
+        <label>Delivery area<input id="profileArea" type="text" maxlength="120" placeholder="Your town or area"></label>
+        <label>Street address / delivery location<input id="profileAddress" type="text" maxlength="300" autocomplete="street-address" placeholder="House number, street or clear landmark"></label>
+        <label>Gate number, unit or access code <span>(optional)</span><input id="profileGate" type="text" maxlength="80" placeholder="Gate or unit number"></label>
+        <p class="profile-hint">Delivery instructions such as directions or special handover requests can be entered separately each time you order.</p>
+        <p id="profileMessage" class="message" role="status" aria-live="polite"></p>
+        <button id="saveProfile" class="primary-button" type="submit">Save my details</button>
+      </form>
+    </section>
     <section class="updates-panel" aria-labelledby="updatesHeading">
       <div class="updates-heading"><div><span class="eyebrow">ORDER ACTIVITY</span><h2 id="updatesHeading">Recent updates</h2></div><span id="updatesCount" class="updates-count">0 updates</span></div>
       <div id="notificationList" class="notification-list"><p class="empty-state compact">Loading order updates…</p></div>
