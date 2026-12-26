@@ -78,3 +78,14 @@ h1{font-size:29px;line-height:1.2;margin:10px 0}
 .profile-form .message,.profile-form button{grid-column:1/-1}
 .profile-form button{justify-self:start;min-width:180px}
 @media(max-width:600px){.profile-panel{padding:17px}.profile-form{grid-template-columns:1fr}.profile-section-label,.profile-hint,.profile-form .message,.profile-form button{grid-column:1}}
+
+
+.customer-nav{display:flex;gap:7px;overflow-x:auto;border-bottom:1px solid #e1e5e2;margin:0 0 24px;padding-bottom:0}
+.customer-nav-item{flex:0 0 auto;border:0;border-bottom:3px solid transparent;background:transparent;color:#555;padding:14px 17px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.customer-nav-item.active{color:#048b4a;border-color:#06c167;font-weight:700}
+.customer-section{min-width:0}
+.customer-section[hidden]{display:none!important}
+#ordersSection .orders-heading{margin-bottom:16px}
+#ordersSection .orders-heading .muted{display:block;margin-top:4px}
+#ordersSection #accountMessage{margin:0 0 12px}
+@media(max-width:600px){.customer-nav{gap:2px;margin-bottom:18px}.customer-nav-item{padding:13px 12px;font-size:13px}}
