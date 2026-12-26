@@ -105,6 +105,7 @@ async function check(token){
     try{
      const {error}=await db.rpc('cancel_customer_order',{p_tracking_token:currentToken,p_reason:reason||null});
      if(error)throw error;
+     requestInProgress=false;
      await check(currentToken);
     }catch(error){
      showError(error);
