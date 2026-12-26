@@ -81,8 +81,8 @@ async function refreshAll(){
   db.rpc('admin_list_pending_eft_payments'),
   db.rpc('admin_list_pending_order_refunds')
  ]);
- if(l.error)throw l.error;if(e.error)throw e.error;if(m.error)throw m.error;if(b.error)throw b.error;if(p.error)throw p.error;if(r.error)throw r.error;if(r.error)throw r.error;
- ledger=Array.isArray(l.data)?l.data:[];earnings=Array.isArray(e.data)?e.data:[];merchantSettlements=m.data||{outstanding:[],history:[]};pendingEft=Array.isArray(p.data)?p.data:[];pendingRefunds=Array.isArray(r.data)?r.data:[];pendingRefunds=Array.isArray(r.data)?r.data:[];
+ if(l.error)throw l.error;if(e.error)throw e.error;if(m.error)throw m.error;if(b.error)throw b.error;if(p.error)throw p.error;if(r.error)throw r.error;
+ ledger=Array.isArray(l.data)?l.data:[];earnings=Array.isArray(e.data)?e.data:[];merchantSettlements=m.data||{outstanding:[],history:[]};pendingEft=Array.isArray(p.data)?p.data:[];pendingRefunds=Array.isArray(r.data)?r.data:[];
  renderLedger();renderMerchantSummary();renderMerchantSettlements();renderEarnings();renderPendingEft();renderPendingRefunds();
  const bf=$('#eftBankForm'),v=b.data||{};
  bf.elements.accountHolder.value=v.account_holder||'';
