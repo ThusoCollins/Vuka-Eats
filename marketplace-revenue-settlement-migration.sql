@@ -437,3 +437,112 @@ COMMENT ON COLUMN public.orders.service_fee_rate_basis_points IS
   'Service fee rate snapshotted when the order is created. Default 1000 basis points = 10%.';
 COMMENT ON COLUMN public.orders.driver_earning_cents_snapshot IS
   'Driver payment tariff snapshotted when the order is created. Default R20.00.';
+
+
+-- Drivers see their agreed per-delivery earnings, not the full customer delivery fee.
+CREATE OR REPLACE FUNCTION public.driver_get_workspace()
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_driver public.drivers%ROWTYPE;
+  v_queue jsonb;
+  v_active jsonb;
+  v_history jsonb;
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Sign in required.'; END IF;
+
+  SELECT d.* INTO v_driver
+  FROM public.drivers d
+  JOIN public.users u ON u.id = d.user_id
+  WHERE d.user_id = auth.uid()
+    AND d.verification_status = 'approved'
+    AND u.role = 'driver'
+    AND u.is_active = true
+  LIMIT 1;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'This account is not an approved driver.';
+  END IF;
+
+  SELECT coalesce(jsonb_agg(row_data ORDER BY created_at ASC),'[]'::jsonb)
+  INTO v_queue
+  FROM (
+    SELECT
+      o.created_at,
+      jsonb_build_object(
+        'id',o.id,'order_number',o.order_number,'status',o.status,
+        'created_at',o.created_at,'delivery_fee_cents',o.delivery_fee_cents,'driver_earning_cents',coalesce(o.driver_earning_cents_snapshot,2000),
+        'store_name',s.name,'store_address',s.address,
+        'customer_name',coalesce(o.guest_name,a.recipient_name,'Customer'),
+        'customer_phone',coalesce(o.guest_phone,a.phone),
+        'delivery_address',a.address_line,'delivery_area',coalesce(o.delivery_area,a.city),
+        'delivery_instructions',coalesce(o.delivery_instructions,a.delivery_instructions),
+        'items',coalesce((SELECT jsonb_agg(jsonb_build_object('name',oi.product_name_snapshot,'quantity',oi.quantity) ORDER BY oi.id)
+          FROM public.order_items oi WHERE oi.order_id=o.id),'[]'::jsonb)
+      ) AS row_data
+    FROM public.orders o
+    JOIN public.stores s ON s.id=o.store_id
+    LEFT JOIN public.customer_addresses a ON a.id=o.address_id
+    WHERE o.status='ready_for_pickup'
+      AND s.is_published=true
+      AND EXISTS (
+        SELECT 1 FROM public.driver_applications da
+        WHERE da.user_id=v_driver.user_id
+          AND da.application_status='approved'
+          AND lower(regexp_replace(trim(da.residential_area), '[[:space:]]+', ' ', 'g')) =
+              lower(regexp_replace(trim(coalesce(o.delivery_area,a.city,'')), '[[:space:]]+', ' ', 'g'))
+      )
+  ) q;
+
+  SELECT coalesce(jsonb_agg(row_data ORDER BY created_at DESC),'[]'::jsonb)
+  INTO v_active
+  FROM (
+    SELECT o.created_at,
+      jsonb_build_object(
+        'id',o.id,'order_number',o.order_number,'status',o.status,
+        'created_at',o.created_at,'delivery_fee_cents',o.delivery_fee_cents,'driver_earning_cents',coalesce(o.driver_earning_cents_snapshot,2000),
+        'store_name',s.name,'store_address',s.address,
+        'customer_name',coalesce(o.guest_name,a.recipient_name,'Customer'),
+        'customer_phone',coalesce(o.guest_phone,a.phone),
+        'delivery_address',a.address_line,'delivery_area',coalesce(o.delivery_area,a.city),
+        'delivery_instructions',coalesce(o.delivery_instructions,a.delivery_instructions),
+        'items',coalesce((SELECT jsonb_agg(jsonb_build_object('name',oi.product_name_snapshot,'quantity',oi.quantity) ORDER BY oi.id)
+          FROM public.order_items oi WHERE oi.order_id=o.id),'[]'::jsonb)
+      ) AS row_data
+    FROM public.deliveries d
+    JOIN public.orders o ON o.id=d.order_id
+    JOIN public.stores s ON s.id=o.store_id
+    LEFT JOIN public.customer_addresses a ON a.id=o.address_id
+    WHERE d.driver_id=v_driver.id AND o.status IN ('assigned','picked_up','in_transit')
+  ) q;
+
+  SELECT coalesce(jsonb_agg(row_data ORDER BY created_at DESC),'[]'::jsonb)
+  INTO v_history
+  FROM (
+    SELECT o.created_at,
+      jsonb_build_object(
+        'id',o.id,'order_number',o.order_number,'status',o.status,
+        'created_at',o.created_at,'delivered_at',d.delivered_at,
+        'delivery_fee_cents',o.delivery_fee_cents,'driver_earning_cents',coalesce(o.driver_earning_cents_snapshot,2000),'store_name',s.name,
+        'delivery_address',a.address_line,'delivery_area',coalesce(o.delivery_area,a.city)
+      ) AS row_data
+    FROM public.deliveries d
+    JOIN public.orders o ON o.id=d.order_id
+    JOIN public.stores s ON s.id=o.store_id
+    LEFT JOIN public.customer_addresses a ON a.id=o.address_id
+    WHERE d.driver_id=v_driver.id AND o.status='delivered'
+    ORDER BY d.delivered_at DESC NULLS LAST
+    LIMIT 30
+  ) q;
+
+  RETURN jsonb_build_object(
+    'driver',jsonb_build_object('id',v_driver.id,'vehicle_type',v_driver.vehicle_type,
+      'registration_plate',v_driver.registration_plate,'is_available',v_driver.is_available),
+    'queue',v_queue,'active',v_active,'history',v_history
+  );
+END;
+$$;
