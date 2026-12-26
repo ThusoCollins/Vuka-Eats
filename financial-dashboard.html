@@ -44,8 +44,13 @@
 </section>
 <section class="panel"><div class="section-heading"><div><h2>Merchant food allocations</h2><p>Food subtotal value by merchant, excluding cancelled and failed orders. This is an allocation report, not confirmation of merchant payment.</p></div></div><div class="table-wrap"><table><thead><tr><th>Merchant</th><th>Orders</th><th>Food subtotal allocation</th></tr></thead><tbody id="merchantRows"><tr><td colspan="3">Loading merchant allocations...</td></tr></tbody></table></div></section>
 <section class="panel">
-<div class="section-heading"><div><h2>Driver payouts</h2><p>Record each manual bank transfer after it has actually been made. Payout reference is required.</p></div><select id="payoutFilter" aria-label="Filter driver payouts"><option value="outstanding">Outstanding</option><option value="paid">Paid</option><option value="all">All payouts</option></select></div>
-<div class="table-wrap"><table><thead><tr><th>Driver</th><th>Order</th><th>Amount</th><th>Status</th><th>Completed</th><th>Paid at</th><th>Reference / action</th></tr></thead><tbody id="payoutRows"><tr><td colspan="7">Loading payouts...</td></tr></tbody></table></div>
+<div class="section-heading"><div><h2>Driver payout summary</h2><p>Each row combines all outstanding completed deliveries for one driver. Check the delivery count and total before making one bank transfer. The date range shows when those earnings were recorded.</p></div></div>
+<div class="table-wrap"><table><thead><tr><th>Driver</th><th>Deliveries owed</th><th>Total to pay</th><th>Outstanding period</th><th>Record bank transfer</th></tr></thead><tbody id="driverSummaryRows"><tr><td colspan="5">Loading driver balances...</td></tr></tbody></table></div>
+<p class="form-message">Enter the bank transfer reference only after you have transferred the full amount shown for that driver. Recording the payout marks all currently outstanding deliveries for that driver as paid.</p>
+</section>
+<section class="panel">
+<div class="section-heading"><div><h2>Driver payout history</h2><p>Individual completed deliveries and their payout records.</p></div><select id="payoutFilter" aria-label="Filter driver payouts"><option value="outstanding">Outstanding</option><option value="paid">Paid</option><option value="all">All payouts</option></select></div>
+<div class="table-wrap"><table><thead><tr><th>Driver</th><th>Order</th><th>Amount</th><th>Status</th><th>Completed</th><th>Paid at</th><th>Payout reference</th></tr></thead><tbody id="payoutRows"><tr><td colspan="7">Loading payouts...</td></tr></tbody></table></div>
 </section>
 </section>
 </main>
