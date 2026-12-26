@@ -18,11 +18,11 @@ async function loadSettings(){
  $('#settingsForm').elements.driverEarning.value=(Number(data.driver_earning_cents||0)/100).toFixed(2);
 }
 function renderLedger(){
- const rows=ledger;
+ const rows=ledger;const activeRows=rows.filter(x=>!['cancelled','failed'].includes(x.fulfilment_state));
  $('#ledgerRows').innerHTML=rows.length?rows.map(x=>'<tr><td>#'+esc(x.order_number||'')+'</td><td>'+esc(x.merchant_name||'Merchant')+'</td><td>'+money(x.food_subtotal_cents)+'</td><td>'+money(x.service_fee_cents)+'</td><td>'+money(x.delivery_fee_cents)+'</td><td>'+money(x.driver_earning_cents)+'</td><td>'+money(x.delivery_margin_cents)+'</td><td>'+pill(x.fulfilment_state)+'</td><td>'+pill(x.driver_payout_state)+'</td><td>'+pill(x.payment_state)+'</td></tr>').join(''):'<tr><td colspan="10" class="empty">No financial ledger records yet.</td></tr>';
  const completed=rows.filter(x=>x.fulfilment_state==='completed');
- $('#serviceFees').textContent=money(rows.reduce((s,x)=>s+Number(x.service_fee_cents||0),0));
- $('#deliveryFees').textContent=money(rows.reduce((s,x)=>s+Number(x.delivery_fee_cents||0),0));
+ $('#serviceFees').textContent=money(activeRows.reduce((s,x)=>s+Number(x.service_fee_cents||0),0));
+ $('#deliveryFees').textContent=money(activeRows.reduce((s,x)=>s+Number(x.delivery_fee_cents||0),0));
  $('#merchantFood').textContent=money(completed.reduce((s,x)=>s+Number(x.food_subtotal_cents||0),0));
 }
 function renderEarnings(){
