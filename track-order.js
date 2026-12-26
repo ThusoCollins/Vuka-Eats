@@ -37,6 +37,7 @@ function renderCancellationAction(data){
  return '<div class="track-cancel-wrap"><strong>Food business has not accepted your order</strong><p>More than 15 minutes have passed since your payment was verified. You can now request cancellation and a refund. The R10 service fee is non-refundable.</p><label for="cancelReason">Reason for cancellation</label><select id="cancelReason" required><option value="">Choose a reason</option><option value="The food business is taking too long to accept my order">The food business is taking too long to accept my order</option><option value="I no longer want this order">I no longer want this order</option><option value="I placed the order by mistake">I placed the order by mistake</option><option value="I cannot receive the order">I cannot receive the order</option><option value="Other">Other</option></select><input id="cancelOtherReason" type="text" maxlength="300" placeholder="Please explain" hidden><button id="cancelOrderButton" class="secondary-button" type="button">Request cancellation and refund</button></div>';
 }
 function renderPaymentPanel(data){
+ if(data.status==='cancelled'||data.status==='failed'||data.refund)return '';
  if(data.payment_method!=='eft_manual')return '';
  if(data.payment_status==='paid'){
   return '<section class="eft-payment-panel paid"><strong>Payment verified</strong><p>Dash Express has verified your EFT payment. Your order has been released to the food business.</p>'+(data.bank_statement_reference?'<p>Bank reference: '+esc(data.bank_statement_reference)+'</p>':'')+'</section>';
