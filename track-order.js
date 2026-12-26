@@ -18,6 +18,24 @@ function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function date(v){const d=new Date(v);return Number.isNaN(d.getTime())?'Time unavailable':d.toLocaleString();}
 function money(cents){return 'R'+(Number(cents||0)/100).toFixed(2);}
 let trackingTimer=null,currentToken=null,requestInProgress=false;
+function renderRefundPanel(data){
+ const refund=data.refund;
+ if(!refund)return '';
+ const status=refund.status==='pending'?'Refund requested':refund.status==='approved'?'Refund approved':'Refund completed';
+ const detail=refund.status==='pending'?'Your request is awaiting administrator review.':refund.status==='approved'?'Your refund has been approved. The bank transfer is still being processed.':'Your refund has been transferred. Check your bank account for the funds.';
+ return '<section class="refund-status-panel"><strong>'+esc(status)+'</strong><p>'+esc(detail)+'</p><dl><div><dt>Refund amount</dt><dd>'+money(refund.amount_cents)+'</dd></div><div><dt>Reason</dt><dd>'+esc(refund.reason||'')+'</dd></div><div><dt>Requested</dt><dd>'+esc(date(refund.requested_at))+'</dd></div>'+(refund.approved_at?'<div><dt>Approved</dt><dd>'+esc(date(refund.approved_at))+'</dd></div>':'')+(refund.refunded_at?'<div><dt>Refunded</dt><dd>'+esc(date(refund.refunded_at))+'</dd></div>':'')+(refund.bank_transfer_reference?'<div><dt>Bank reference</dt><dd>'+esc(refund.bank_transfer_reference)+'</dd></div>':'')+'</dl></section>';
+}
+function renderCancellationAction(data){
+ if(data.status==='pending_payment')return '<div class="track-cancel-wrap"><p>Your EFT payment has not yet been verified. You can cancel this unpaid order immediately.</p><button id="cancelOrderButton" class="secondary-button" type="button">Cancel order</button></div>';
+ if(data.status!=='placed'||data.payment_status!=='paid'||!data.payment_verified_at||data.refund)return '';
+ const eligibleAt=new Date(data.payment_verified_at).getTime()+15*60*1000;
+ const remaining=eligibleAt-Date.now();
+ if(remaining>0){
+  const minutes=Math.floor(remaining/60000),seconds=Math.floor((remaining%60000)/1000);
+  return '<div class="track-cancel-wrap"><strong>Waiting for food business acceptance</strong><p>You can request cancellation if the food business has not accepted your order after 15 minutes from payment verification. Time remaining: <strong>'+String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0')+'</strong>.</p></div>';
+ }
+ return '<div class="track-cancel-wrap"><strong>Food business has not accepted your order</strong><p>More than 15 minutes have passed since your payment was verified. You can now request cancellation and a refund. The R10 service fee is non-refundable.</p><label for="cancelReason">Reason for cancellation</label><select id="cancelReason" required><option value="">Choose a reason</option><option value="The food business is taking too long to accept my order">The food business is taking too long to accept my order</option><option value="I no longer want this order">I no longer want this order</option><option value="I placed the order by mistake">I placed the order by mistake</option><option value="I cannot receive the order">I cannot receive the order</option><option value="Other">Other</option></select><input id="cancelOtherReason" type="text" maxlength="300" placeholder="Please explain" hidden><button id="cancelOrderButton" class="secondary-button" type="button">Request cancellation and refund</button></div>';
+}
 function renderPaymentPanel(data){
  if(data.payment_method!=='eft_manual')return '';
  if(data.payment_status==='paid'){
@@ -63,21 +81,29 @@ async function check(token){
   $('trackResult').innerHTML=
    '<h2>Order #'+esc(data.order_number)+'</h2>'+
    renderPaymentPanel(data)+
+   renderRefundPanel(data)+
    pinPanel+
    renderTimeline(data)+
    '<dl><div><dt>Food business</dt><dd>'+esc(data.store_name)+'</dd></div><div><dt>Current status</dt><dd>'+esc(labels[data.status]||data.status)+'</dd></div><div><dt>Order total</dt><dd>'+money(data.total_cents)+'</dd></div><div><dt>Last updated</dt><dd>'+esc(date(data.updated_at))+'</dd></div></dl>'+
    '<h3>Items</h3><ul class="track-items">'+(data.items||[]).map(i=>'<li>'+esc(i.quantity)+' × '+esc(i.name)+'</li>').join('')+'</ul>'+
-   (['pending_payment','placed'].includes(data.status)?'<div class="track-cancel-wrap"><p>'+(data.status==='pending_payment'?'Your EFT payment has not yet been verified. You can cancel this order here.':'Your order has not yet been accepted by the food business. You can cancel it here.')+'</p><button id="cancelOrderButton" class="secondary-button" type="button">Cancel order</button></div>':'');
+   renderCancellationAction(data);
   $('trackResult').hidden=false;
   $('trackMessage').hidden=true;
+  const reasonSelect=$('cancelReason'),otherReason=$('cancelOtherReason');
+  if(reasonSelect&&otherReason)reasonSelect.addEventListener('change',()=>{otherReason.hidden=reasonSelect.value!=='Other';});
   const cancelButton=$('cancelOrderButton');
   if(cancelButton){
    cancelButton.addEventListener('click',async()=>{
-    if(!currentToken||!window.confirm('Cancel this order? This action cannot be undone.'))return;
+    const selected=reasonSelect?reasonSelect.value:'';
+    const reason=selected==='Other'?(otherReason?otherReason.value.trim():''):selected;
+    if(data.status==='placed'&&!reason){showError(new Error('Choose a reason for requesting cancellation.'));return;}
+    if(selected==='Other'&&reason.length<3){showError(new Error('Please explain your reason for cancellation.'));return;}
+    const confirmText=data.status==='placed'?'Submit a cancellation and refund request? The order will be cancelled and the administrator will review the refund.':'Cancel this unpaid order? This action cannot be undone.';
+    if(!currentToken||!window.confirm(confirmText))return;
     cancelButton.disabled=true;
     cancelButton.textContent='Cancelling...';
     try{
-     const {error}=await db.rpc('cancel_customer_order',{p_tracking_token:currentToken});
+     const {error}=await db.rpc('cancel_customer_order',{p_tracking_token:currentToken,p_reason:reason||null});
      if(error)throw error;
      await check(currentToken);
     }catch(error){
