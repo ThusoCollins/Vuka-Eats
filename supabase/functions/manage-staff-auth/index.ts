@@ -14,7 +14,9 @@ function jsonResponse(body, status = 200) {
 }
 
 Deno.serve(async (req) => {
+  console.info("manage_staff_auth: request_received", { method: req.method });
   if (req.method === "OPTIONS") {
+    console.info("manage_staff_auth: cors_preflight");
     return new Response("ok", { headers: corsHeaders });
   }
 
@@ -23,6 +25,7 @@ Deno.serve(async (req) => {
   }
 
   const authorization = req.headers.get("Authorization");
+  console.info("manage_staff_auth: authorization_header", { present: Boolean(authorization), bearer: Boolean(authorization?.startsWith("Bearer ")) });
   if (!authorization || !authorization.startsWith("Bearer ")) {
     return jsonResponse({ error: "Administrator sign-in is required." }, 401);
   }
@@ -46,6 +49,7 @@ Deno.serve(async (req) => {
   const secretKey = readDefaultKey("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
 
   if (!supabaseUrl || !publishableKey || !secretKey) {
+    console.error("manage_staff_auth: configuration_missing", { url: Boolean(supabaseUrl), publishable_key: Boolean(publishableKey), secret_key: Boolean(secretKey) });
     return jsonResponse({
       error: "The staff authentication function is missing its server configuration.",
     }, 500);
@@ -61,7 +65,9 @@ Deno.serve(async (req) => {
   });
 
   try {
+    console.info("manage_staff_auth: verifying_caller");
     const { data: authData, error: authError } = await caller.auth.getUser();
+    console.info("manage_staff_auth: caller_verification_result", { authenticated: Boolean(authData.user), error: authError?.message || null });
 
     if (authError || !authData.user) {
       return jsonResponse({
@@ -75,7 +81,9 @@ Deno.serve(async (req) => {
       .eq("id", authData.user.id)
       .maybeSingle();
 
+    console.info("manage_staff_auth: administrator_check_result", { user_record_found: Boolean(actor), role: actor?.role || null, active: actor?.is_active ?? null, query_error: actorError?.message || null });
     if (actorError || actor?.role !== "admin" || actor?.is_active !== true) {
+      console.error("manage_staff_auth: administrator_check_failed");
       return jsonResponse({ error: "Active administrator access is required." }, 403);
     }
 
@@ -108,6 +116,7 @@ Deno.serve(async (req) => {
       }, 400);
     }
 
+    console.info("manage_staff_auth: checking_target_account");
     const { data: target, error: targetError } = await admin
       .from("users")
       .select("role,is_active")
@@ -130,16 +139,19 @@ Deno.serve(async (req) => {
 
     // Update Supabase Auth first. If the application database update fails,
     // reverse the Auth change so the two account states remain aligned.
+    console.info("manage_staff_auth: updating_supabase_auth_ban", { action: isActive ? "unban" : "ban" });
     const { error: authUpdateError } = await admin.auth.admin.updateUserById(userId, {
       ban_duration: isActive ? "none" : "876000h",
     });
 
     if (authUpdateError) {
+      console.error("manage_staff_auth: auth_ban_update_failed", { message: authUpdateError.message });
       return jsonResponse({
         error: "Supabase Authentication could not update this account: " + authUpdateError.message,
       }, 502);
     }
 
+    console.info("manage_staff_auth: updating_application_account_status");
     const { data: statusData, error: statusError } = await caller.rpc(
       "admin_set_staff_account_status",
       {
@@ -150,6 +162,7 @@ Deno.serve(async (req) => {
     );
 
     if (statusError) {
+      console.error("manage_staff_auth: application_status_update_failed", { message: statusError.message });
       const { error: rollbackError } = await admin.auth.admin.updateUserById(userId, {
         ban_duration: isActive ? "876000h" : "none",
       });
@@ -164,6 +177,7 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: statusError.message }, 400);
     }
 
+    console.info("manage_staff_auth: completed_successfully");
     return jsonResponse({
       success: true,
       user_id: userId,
@@ -174,6 +188,7 @@ Deno.serve(async (req) => {
       application_status: statusData,
     });
   } catch (error) {
+    console.error("manage_staff_auth: unexpected_exception", { message: error instanceof Error ? error.message : "Unknown error" });
     return jsonResponse({
       error: error instanceof Error ? error.message : "Unexpected server error.",
     }, 500);
