@@ -80,8 +80,8 @@ function renderStores(){
   if(!grid)return;
   const filtered=stores.filter(s=>activeCategory==='All'||s.categoryLabel===activeCategory);
   grid.innerHTML=filtered.length?filtered.map(s=>`<article class="store-card">
-    <div class="store-visual" style="background:#F5F5F5">
-      <span class="store-badge">${s.is_open?'OPEN':'CLOSED'}</span>
+    <div class="store-visual">
+      <span class="store-badge ${s.is_open?'is-open':'is-closed'}">${s.is_open?'OPEN':'CLOSED'}</span>
       <span class="store-kind">${escapeHTML(s.categoryLabel)}</span>
       <strong>${escapeHTML(s.initials)}</strong>
     </div>
@@ -97,7 +97,7 @@ function renderProducts(){
   if(!grid)return;
   const filtered=products.filter(p=>activeCategory==='All'||p.categoryLabel===activeCategory);
   grid.innerHTML=filtered.length?filtered.map(p=>`<article class="product-card">
-    <div class="product-visual">${p.image_url?`<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy">`:escapeHTML(p.categoryLabel)}</div>
+    <div class="product-visual"><span class="product-fallback" aria-hidden="true">${escapeHTML(p.categoryLabel)}</span>${p.image_url?`<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy">`:''}</div>
     <div class="product-info">
       <small>${escapeHTML(p.store)}</small>
       <h3>${escapeHTML(p.name)}</h3>
