@@ -23,7 +23,9 @@ ALTER TABLE public.delivery_area_fees
   CHECK (
     (centre_latitude IS NULL AND centre_longitude IS NULL)
     OR (
-      centre_latitude BETWEEN -90 AND 90
+      centre_latitude IS NOT NULL
+      AND centre_longitude IS NOT NULL
+      AND centre_latitude BETWEEN -90 AND 90
       AND centre_longitude BETWEEN -180 AND 180
     )
   );
@@ -173,7 +175,7 @@ RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public,private,pg_temp
-AS $
+AS $$
 BEGIN
   IF NOT private.is_admin() THEN RAISE EXCEPTION 'Administrator access required.'; END IF;
   IF p_latitude IS NULL OR p_longitude IS NULL
@@ -190,7 +192,7 @@ BEGIN
     jsonb_build_object('latitude',p_latitude,'longitude',p_longitude));
   RETURN true;
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.admin_update_store_delivery_radius(
   p_store_id uuid,p_radius_km integer
