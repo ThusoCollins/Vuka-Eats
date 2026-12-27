@@ -426,6 +426,10 @@ function initCheckoutMap(){
  else if(checkoutMarker){checkoutMap.removeLayer(checkoutMarker);checkoutMarker=null;}
  setTimeout(()=>checkoutMap.invalidateSize(),120);
 }
+function clearCheckoutMapPin(){
+ checkoutCoordinates={latitude:null,longitude:null};
+ if(checkoutMap&&checkoutMarker){checkoutMap.removeLayer(checkoutMarker);checkoutMarker=null;}
+}
 function useCheckoutGps(){
  const status=$('#checkoutMapStatus');
  if(!navigator.geolocation){status.textContent='GPS is not available in this browser.';return;}
@@ -571,8 +575,8 @@ function updateCartLocation(){const label=$('#cartLocation');if(label)label.text
 function openCart(){$('#overlay').hidden=false;$('#cartDrawer').classList.add('open');$('#cartDrawer').setAttribute('aria-hidden','false');document.body.classList.add('cart-open');updateCartLocation();$('#closeCart').focus();}
 function closeCart(){$('#overlay').hidden=true;$('#cartDrawer').classList.remove('open');$('#cartDrawer').setAttribute('aria-hidden','true');document.body.classList.remove('cart-open');$('#openCart').focus();}
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('#cartDrawer').classList.contains('open'))closeCart();});
-$('#checkoutAddressLine').addEventListener('input',()=>{checkoutCoordinates={latitude:null,longitude:null};$('#checkoutMapStatus').textContent='Address changed. Find it on the map or add a new GPS pin.';});
-$('#checkoutArea').addEventListener('input',()=>{checkoutCoordinates={latitude:null,longitude:null};$('#checkoutMapStatus').textContent='Delivery area changed. Recheck the delivery pin.';});
+$('#checkoutAddressLine').addEventListener('input',()=>{clearCheckoutMapPin();$('#checkoutMapStatus').textContent='Address changed. Find it on the map or add a new GPS pin.';});
+$('#checkoutArea').addEventListener('input',()=>{clearCheckoutMapPin();$('#checkoutMapStatus').textContent='Delivery area changed. Recheck the delivery pin.';});
 $('#checkoutUseGps').addEventListener('click',useCheckoutGps);
 $('#checkoutFindAddress').addEventListener('click',geocodeCheckoutAddress);
 $('#deliveryArea').addEventListener('input',()=>{if($('#deliveryLatitude').value||$('#deliveryLongitude').value){$('#deliveryLatitude').value='';$('#deliveryLongitude').value='';$('#gpsPinStatus').textContent='Area changed. Add a new GPS pin if you want to update the location too.';}});
