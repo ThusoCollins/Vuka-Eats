@@ -144,8 +144,9 @@ function renderStores(){
         '<div class="store-art" aria-hidden="true">'+discoveryIllustration(cakes?'Bakery':s.categoryLabel)+'<span>'+escapeHTML(s.initials)+'</span></div>'+
         '<img class="discovery-photo" src="'+escapeHTML(source)+'" data-fallback="'+escapeHTML(fallback)+'" alt="'+escapeHTML(photo?.name||('Food from '+s.name))+'" loading="lazy" decoding="async">'+
         '<span class="store-badge '+(s.is_open?'is-open':'is-closed')+'">'+(s.is_open?'Taking orders':'Closed')+'</span>'+
+        '<div class="store-photo-caption"><span class="store-photo-name">'+escapeHTML(s.name)+'</span><span class="store-photo-tagline">Local food. Delivered fast.</span></div>'+
       '</div>'+
-      '<div class="store-info"><h3>'+escapeHTML(s.name)+'</h3><span class="store-kind">'+escapeHTML(category)+'</span>'+
+      '<div class="store-info"><span class="store-kind">'+escapeHTML(category)+'</span>'+
       '<p>'+escapeHTML(s.description||s.address||'Food available for delivery in '+(deliveryAddress?.area||'your area'))+'</p></div>'+
     '</article>';
   }).join(''):emptyStateMarkup('No kitchens in this area yet','Try another delivery area to see which food businesses are available.','','Choose another area','button');
