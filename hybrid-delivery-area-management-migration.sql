@@ -220,7 +220,7 @@ RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, private, pg_temp
-AS $
+AS $$
 DECLARE v_id uuid; v_key text;
 BEGIN
   IF NOT private.is_admin() THEN RAISE EXCEPTION 'Administrator access required.'; END IF;
@@ -242,7 +242,7 @@ BEGIN
   RETURNING id INTO v_id;
   RETURN v_id;
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.admin_list_store_service_area_requests()
 RETURNS jsonb
@@ -250,7 +250,7 @@ LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
 SET search_path = public, private, pg_temp
-AS $
+AS $$
 DECLARE v_result jsonb;
 BEGIN
   IF NOT private.is_admin() THEN RAISE EXCEPTION 'Administrator access required.'; END IF;
@@ -273,7 +273,7 @@ BEGIN
   ) requests;
   RETURN v_result;
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.admin_list_store_service_area_events(p_store_id uuid)
 RETURNS jsonb
@@ -281,7 +281,7 @@ LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
 SET search_path = public, private, pg_temp
-AS $
+AS $$
 DECLARE v_result jsonb;
 BEGIN
   IF NOT private.is_admin() THEN RAISE EXCEPTION 'Administrator access required.'; END IF;
@@ -297,7 +297,7 @@ BEGIN
   WHERE e.store_id=p_store_id;
   RETURN v_result;
 END;
-$;
+$$;
 
 -- Merchant dashboard data endpoint. It returns the configured area catalogue
 -- together with this store's relationship and review status.
