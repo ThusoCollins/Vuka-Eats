@@ -9,5 +9,15 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="
 </head><body><header><a href="index.html"><img src="dash-express-logo.svg" alt="Dash Express"></a><nav style="display:flex;gap:16px;flex-wrap:wrap"><a href="financial-dashboard.html">Financial management</a><a href="driver-review.html">Driver applications</a><a href="store-review.html">Store verification</a></nav></header><main>
 <h1>Merchant applications</h1><p class="muted">Administrator review workspace. Only authenticated administrator accounts can view or decide applications.</p>
 <section id="authPanel" class="panel"><h2>Administrator sign in</h2><form id="loginForm"><label class="field">Email address<input id="email" type="email" required autocomplete="username"></label><label class="field">Password<input id="password" type="password" required autocomplete="current-password"></label><button class="primary" type="submit">Sign in</button></form><div id="authMessage" class="notice" role="status">Sign in with your administrator account.</div></section>
-<section id="workspace" hidden><div class="panel"><strong id="adminIdentity"></strong><div class="actions"><button class="secondary" id="refresh">Refresh applications</button><button class="secondary" id="logout">Sign out</button></div><div id="workspaceMessage" class="notice" role="status"></div></div><div id="applications"></div></section>
+<section id="workspace" hidden><div class="panel"><strong id="adminIdentity"></strong><div class="actions"><button class="secondary" id="refresh">Refresh applications</button><button class="secondary" id="logout">Sign out</button></div><div id="workspaceMessage" class="notice" role="status"></div></div><div id="applications"></div>
+<section class="panel" style="margin-top:22px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2 style="margin:0 0 6px">Restaurant delivery-area review</h2><p class="muted">Approve new coverage, review owner suspensions, restore areas or apply restrictions.</p></div><button class="secondary" id="refreshDeliveryAreas" type="button">Refresh delivery areas</button></div>
+  <div id="deliveryAreaReviewMessage" class="notice" role="status">Loading delivery-area requests…</div>
+  <div id="deliveryAreaRequests"></div>
+</section>
+<section class="panel" style="margin-top:18px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2 style="margin:0 0 6px">Delivery-area notifications</h2><p class="muted">Owner suspensions and other delivery-area events requiring administrator attention.</p></div><button class="secondary" id="refreshDeliveryAreaNotifications" type="button">Refresh notifications</button></div>
+  <div id="deliveryAreaNotifications"></div>
+</section>
+</section>
 </main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-client.js"></script><script src="merchant-review.js"></script></body></html>
