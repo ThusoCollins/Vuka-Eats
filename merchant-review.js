@@ -75,7 +75,8 @@ function renderRadiusSettings(){
 }
 function updateRadiusStoreFields(){
  const store=selectedRadiusStore(),areas=$('radiusAreaChoice');
- if(!store){areas.innerHTML='<option value="">Choose a delivery area</option>';return;}
+ if(!store){areas.innerHTML='<option value="">Choose a delivery area</option>';$('radiusConfigurationAudit').innerHTML='<p class="muted">Select a restaurant to view recorded changes.</p>';return;}
+ loadRadiusConfigurationAudit();
  $('adminStoreLatitude').value=store.latitude??'';
  $('adminStoreLongitude').value=store.longitude??'';
  $('adminStoreRadius').value=store.radius_km??10;
@@ -90,6 +91,14 @@ function updateRadiusAreaFields(){
  $('excludeRadiusArea').checked=!!area?.excluded;
  $('radiusExclusionReason').value=area?.exclusion_reason||'';
  if(area?.latitude!=null&&area?.longitude!=null)setRadiusMapPin(area.latitude,area.longitude);
+}
+async function loadRadiusConfigurationAudit(){
+ const store=selectedRadiusStore(),box=$('radiusConfigurationAudit');
+ if(!store){box.innerHTML='<p class="muted">Select a restaurant to view recorded changes.</p>';return;}
+ const {data,error}=await db.rpc('admin_list_store_delivery_area_configuration_events',{p_store_id:store.store_id});
+ if(error){box.innerHTML='<p class="notice error">Could not load configuration history: '+esc(error.message)+'</p>';return;}
+ const rows=Array.isArray(data)?data:[];
+ box.innerHTML=rows.length?rows.map(e=>'<div class="detail" style="margin-top:8px"><strong>'+esc(nice(e.event_type))+' · '+esc(e.store_name||'Delivery-area catalogue')+'</strong>'+esc(e.area_name||'')+(e.reason?'<br>Reason: '+esc(e.reason):'')+'<br>'+esc(e.actor_role)+' · '+esc(new Date(e.created_at).toLocaleString('en-ZA'))+'</div>').join(''):'<p class="muted">No configuration changes have been recorded for this restaurant yet.</p>';
 }
 async function loadRadiusSettings(){
  note($('radiusSettingsMessage'),'Loading restaurant radius settings…');
