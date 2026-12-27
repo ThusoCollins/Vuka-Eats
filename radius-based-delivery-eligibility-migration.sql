@@ -471,9 +471,10 @@ AS $$
     WHERE ssa.store_id=p_store_id
       AND daf.id=public.resolve_delivery_area_fee_id(p_area)
       AND daf.is_active=true AND ssa.status='active' AND s.is_published=true
+      AND NOT elig.is_excluded
       AND (
         NOT elig.coordinates_configured
-        OR (elig.is_eligible AND NOT elig.is_excluded)
+        OR elig.is_eligible
       )
   );
 $$;
@@ -493,9 +494,10 @@ AS $$
       CROSS JOIN LATERAL public.store_delivery_area_eligibility(s.id,daf.id) elig
       WHERE ssa.store_id=s.id AND ssa.delivery_area_fee_id=daf.id
         AND ssa.status='active'
+        AND NOT elig.is_excluded
         AND (
           NOT elig.coordinates_configured
-          OR (elig.is_eligible AND NOT elig.is_excluded)
+          OR elig.is_eligible
         )
     )
   ) AS is_available
