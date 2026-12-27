@@ -48,7 +48,7 @@ function renderPaymentPanel(data){
  if(data.status==='cancelled'||data.status==='failed'||data.refund)return '';
  if(data.payment_method!=='eft_manual')return '';
  if(data.payment_status==='paid'){
-  return '<section class="eft-payment-panel paid"><strong>Payment verified</strong><p>Dash Express has verified your EFT payment. Your order has been released to the food business.</p>'+(data.bank_statement_reference?'<p>Bank reference: '+esc(data.bank_statement_reference)+'</p>':'')+'</section>';
+  return '<section class="eft-payment-panel paid"><strong>Payment verified</strong><p>Dash Express has verified your EFT payment. Your order has been released to the food business.</p>'+'</section>';
  }
  const b=data.eft_bank_details||{};
  return '<section class="eft-payment-panel"><span class="pin-eyebrow">AWAITING EFT PAYMENT</span><h3>Transfer '+money(data.total_cents)+'</h3><p>Use this exact reference when making your transfer:</p><strong class="eft-reference">'+esc(data.payment_reference||'')+'</strong><dl>'+
