@@ -445,8 +445,8 @@ BEGIN
       v_store.latitude,v_store.longitude,v_address.latitude,v_address.longitude
     );
     IF v_customer_distance>v_store.delivery_radius_km THEN
-      RAISE EXCEPTION 'The delivery address is %.1f km away, outside this restaurant''s % km delivery radius.',
-        v_customer_distance,v_store.delivery_radius_km;
+      RAISE EXCEPTION 'The delivery address is % km away, outside this restaurant''s % km delivery radius.',
+        round(v_customer_distance,1),v_store.delivery_radius_km;
     END IF;
   END IF;
   RETURN NEW;
