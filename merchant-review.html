@@ -55,8 +55,8 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="
   <p class="muted">New restaurants start with a 10 km radius. Set the restaurant location and radius here. Delivery-area centres are managed once in the central <a href="delivery-fees.html">Delivery-area management</a> catalogue. Exclude areas here only where road access or operating conditions make delivery impractical.</p>
   <label class="field">Restaurant<select id="radiusStoreChoice"><option value="">Choose a restaurant</option></select></label>
   <div class="grid">
-    <label class="field">Restaurant latitude<input id="adminStoreLatitude" type="number" min="-90" max="90" step="0.0000001"></label>
-    <label class="field">Restaurant longitude<input id="adminStoreLongitude" type="number" min="-180" max="180" step="0.0000001"></label>
+    <label class="field">Restaurant latitude<input id="adminStoreLatitude" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="-26.0000000"></label>
+    <label class="field">Restaurant longitude<input id="adminStoreLongitude" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="28.0000000"></label>
     <label class="field">Delivery radius (km)<input id="adminStoreRadius" type="number" min="1" max="100" step="1" value="10"></label>
   </div>
   <button class="primary" id="saveStoreRadiusSettings" type="button">Save restaurant location and radius</button>
@@ -78,4 +78,4 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="
   <div id="deliveryAreaNotifications"></div>
 </section>
 </section>
-</main><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-client.js"></script><script src="merchant-review.js?v=delivery-area-centre-workflow-20261227"></script></body></html>
+</main><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-client.js"></script><script src="merchant-review.js?v=coordinate-full-keyboard-20261227"></script></body></html>
