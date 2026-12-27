@@ -180,7 +180,7 @@ $('#staffAccountRows').addEventListener('submit',async event=>{
   if(data?.error)throw new Error(data.error);
   await refreshAll();
   note($('#notice'),data?.message||'Staff account status updated in Supabase Authentication and Dash Express.');
- }catch(e){let serverMessage='';try{const response=e?.context;if(response&&typeof response.clone==='function'){const body=await response.clone().text();if(body){try{const parsed=JSON.parse(body);serverMessage=parsed.error||parsed.message||body;}catch(_parseError){serverMessage=body;}}}}catch(_readError){}const detail=[e?.name,e?.message,serverMessage,e?.cause?.message].filter(Boolean).join(' | ');note($('#notice'),'Staff authentication request failed: '+(detail||'No additional error details were returned.'),true);button.disabled=false;button.textContent=nextActive?'Reactivate account':'Suspend account';}
+ }catch(e){let serverMessage='';try{const response=e?.context;if(response&&typeof response.clone==='function'){const body=await response.clone().text();if(body){try{const parsed=JSON.parse(body);serverMessage=[parsed.error||parsed.message,parsed.diagnostic?'Diagnostic: '+JSON.stringify(parsed.diagnostic):''].filter(Boolean).join(' | ')||body;}catch(_parseError){serverMessage=body;}}}}catch(_readError){}const detail=[e?.name,e?.message,serverMessage,e?.cause?.message].filter(Boolean).join(' | ');note($('#notice'),'Staff authentication request failed: '+(detail||'No additional error details were returned.'),true);button.disabled=false;button.textContent=nextActive?'Reactivate account':'Suspend account';}
 });
 $('#staffAccountSearch').addEventListener('input',renderStaffAccounts);
 $('#staffAccountFilter').addEventListener('change',renderStaffAccounts);
