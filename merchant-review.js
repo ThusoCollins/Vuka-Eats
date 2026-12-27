@@ -8,8 +8,42 @@ async function checkAdmin(session){
 if(!session){authPanel.hidden=false;workspace.hidden=true;return;}
 const {data,error}=await db.from('users').select('role,full_name').eq('id',session.user.id).single();
 if(error||data?.role!=='admin'){authPanel.hidden=false;workspace.hidden=true;note(authMessage,'This account does not have administrator access.',true);await db.auth.signOut();return;}
-authPanel.hidden=true;workspace.hidden=false;$('adminIdentity').textContent='Signed in as '+(data.full_name||session.user.email)+' (administrator)';await loadApplications();
+authPanel.hidden=true;workspace.hidden=false;$('adminIdentity').textContent='Signed in as '+(data.full_name||session.user.email)+' (administrator)';await loadApplications();await Promise.all([loadDeliveryAreaRequests(),loadDeliveryAreaNotifications()]);
 }
+
+async function loadDeliveryAreaRequests(){
+ note($('deliveryAreaReviewMessage'),'Loading delivery-area requests…');
+ const {data,error}=await db.rpc('admin_list_store_service_area_requests');
+ if(error){note($('deliveryAreaReviewMessage'),'Could not load delivery-area requests: '+error.message,true);return;}
+ const rows=Array.isArray(data)?data:[];
+ note($('deliveryAreaReviewMessage'),rows.length+' delivery-area request(s) require review.');
+ $('deliveryAreaRequests').innerHTML=rows.length?rows.map(r=>{
+  let actions='';
+  if(r.status==='pending_approval')actions='<button class="primary" data-area-decision="approve" data-store="'+esc(r.store_id)+'" data-area="'+esc(r.area_id)+'">Approve area</button><button class="secondary danger" data-area-decision="reject" data-store="'+esc(r.store_id)+'" data-area="'+esc(r.area_id)+'">Reject request</button>';
+  else actions='<button class="primary" data-area-decision="restore" data-store="'+esc(r.store_id)+'" data-area="'+esc(r.area_id)+'">Restore area</button><button class="secondary" data-area-decision="restrict" data-store="'+esc(r.store_id)+'" data-area="'+esc(r.area_id)+'">Keep restricted</button><button class="secondary danger" data-area-decision="confirm_removal" data-store="'+esc(r.store_id)+'" data-area="'+esc(r.area_id)+'">Confirm removal</button>';
+  return '<article class="application"><div style="display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap"><div><h2 style="margin:0 0 6px">'+esc(r.store_name)+'</h2><span class="status">'+esc(nice(r.status))+'</span></div><span class="muted">'+esc(new Date(r.requested_at||r.updated_at).toLocaleString('en-ZA'))+'</span></div><div class="grid"><div class="detail"><strong>Restaurant owner</strong>'+esc(r.merchant_name)+'</div><div class="detail"><strong>Delivery area</strong>'+esc(r.area_name)+(r.is_primary?' · Primary area':'')+'</div><div class="detail"><strong>Request status</strong>'+esc(nice(r.status))+'</div><div class="detail"><strong>Owner action time</strong>'+esc(r.suspended_at?new Date(r.suspended_at).toLocaleString('en-ZA'):'Not supplied')+'</div>'+(r.review_note?'<div class="detail" style="grid-column:1/-1"><strong>Previous review note</strong>'+esc(r.review_note)+'</div>':'')+'</div><div class="actions">'+actions+'</div></article>';
+ }).join(''):'<p class="muted">No delivery-area requests are awaiting review.</p>';
+}
+async function loadDeliveryAreaNotifications(){
+ const box=$('deliveryAreaNotifications');
+ const {data,error}=await db.rpc('admin_get_delivery_area_notifications');
+ if(error){box.innerHTML='<p class="notice error">Could not load notifications: '+esc(error.message)+'</p>';return;}
+ const rows=Array.isArray(data)?data:[];
+ box.innerHTML=rows.length?rows.map(n=>'<article class="application"><div style="display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap"><strong>'+esc(n.title)+'</strong><span class="muted">'+esc(new Date(n.created_at).toLocaleString('en-ZA'))+'</span></div><p class="muted">'+esc(n.message)+'</p>'+(n.read_at?'<span class="status">Read</span>':'<button class="secondary" data-read-area-notification="'+esc(n.id)+'">Mark as read</button>')+'</article>').join(''):'<p class="muted">No delivery-area notifications.</p>';
+}
+async function reviewDeliveryArea(button){
+ const decision=button.dataset.areaDecision;
+ const reason=(decision==='reject'||decision==='restrict'||decision==='confirm_removal')?prompt('Enter a reason for this decision (optional):'):null;
+ if(reason===null&&['reject','restrict','confirm_removal'].includes(decision))return;
+ const prompts={approve:'Approve this restaurant delivery area?',restore:'Restore this delivery area now? The restaurant owner will be notified.'};
+ if(prompts[decision]&&!confirm(prompts[decision]))return;
+ button.disabled=true;
+ const {error}=await db.rpc('admin_review_store_service_area',{p_store_id:button.dataset.store,p_delivery_area_fee_id:button.dataset.area,p_decision:decision,p_reason:reason?.trim()||null});
+ if(error){note($('deliveryAreaReviewMessage'),'Decision failed: '+error.message,true);button.disabled=false;return;}
+ note($('deliveryAreaReviewMessage'),'Delivery-area decision saved: '+nice(decision)+'.');
+ await Promise.all([loadDeliveryAreaRequests(),loadDeliveryAreaNotifications()]);
+}
+
 async function loadApplications(){
 note($('workspaceMessage'),'Loading applications...');
 const {data,error}=await db.from('merchant_applications').select('*').order('submitted_at',{ascending:false});
@@ -34,7 +68,10 @@ note($('workspaceMessage'),'Application updated: '+nice(decision)+'.');
 await loadApplications();
 }
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button');b.disabled=true;const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)note(authMessage,error.message,true);else await checkAdmin(data.session);b.disabled=false;});
-$('refresh').addEventListener('click',loadApplications);
+$('refresh').addEventListener('click',async()=>{await loadApplications();await Promise.all([loadDeliveryAreaRequests(),loadDeliveryAreaNotifications()]);});
+$('refreshDeliveryAreas').addEventListener('click',loadDeliveryAreaRequests);$('refreshDeliveryAreaNotifications').addEventListener('click',loadDeliveryAreaNotifications);
+$('deliveryAreaRequests').addEventListener('click',e=>{const b=e.target.closest('[data-area-decision]');if(b)reviewDeliveryArea(b);});
+$('deliveryAreaNotifications').addEventListener('click',async e=>{const b=e.target.closest('[data-read-area-notification]');if(!b)return;b.disabled=true;const {error}=await db.rpc('admin_mark_delivery_area_notification_read',{p_notification_id:b.dataset.readAreaNotification});if(error){note($('deliveryAreaReviewMessage'),'Could not mark notification as read: '+error.message,true);b.disabled=false;return;}await loadDeliveryAreaNotifications();});
 $('logout').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
 $('applications').addEventListener('click',e=>{const b=e.target.closest('[data-review]');if(b)review(b.dataset.id,b.dataset.review);});
 if(!db){note(authMessage,'Supabase did not initialise. Check the client configuration.',true);return;}
