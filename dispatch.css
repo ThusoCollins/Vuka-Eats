@@ -162,7 +162,12 @@ button svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentC
 
 dialog { width: min(100% - 28px, 440px); max-height: calc(100dvh - 28px); overflow: auto; overscroll-behavior: contain; padding: clamp(18px, 4vw, 30px); color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 22px 72px #19171345; }
 dialog::backdrop { background: #19171365; }
-.address-dialog { border-top: 5px solid var(--orange); }
+.address-dialog { width: min(100% - 32px, 354px); max-height: 78vh; max-height: 78dvh; padding: 16px; border-top: 4px solid var(--orange); scroll-padding-block: 16px; }
+.address-dialog::backdrop { background: #19171356; }
+.address-dialog form { gap: 10px; }
+.address-dialog .address-heading h2 { font-size: clamp(27px, 7vw, 33px); line-height: 1; padding-bottom: 4px; }
+.address-heading p, .gps-pin-status { line-height: 1.4; }
+.address-field, .address-gps { display: grid; gap: 4px; }
 dialog form, .checkout-fields, .account-checkout-fields { display: grid; gap: 12px; min-width: 0; }
 dialog p, .field-hint, .checkout-disclaimer, .gps-pin-status { color: var(--quiet); font-size: 14px; }
 dialog label { font-size: 14px; font-weight: 800; }
@@ -170,10 +175,11 @@ dialog input:not([type="radio"]):not([type="hidden"]), dialog textarea { width: 
 dialog input[readonly] { background: var(--soft); }
 dialog textarea { resize: vertical; }
 .primary-button, .gps-pin-button { width: 100%; min-height: 46px; }
-.gps-pin-button { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--field-line); border-radius: 8px; background: white; color: var(--ink); font-size: 14px; font-weight: 800; }
-.gps-pin-button span { font-size: 20px; color: var(--ember); }
-.gps-pin-button small { color: var(--quiet); font-size: 14px; }
-.gps-pin-button:hover { background: var(--soft); }
+.gps-pin-button { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 5px 8px; border: 1px solid var(--field-line); border-radius: 8px; background: var(--soft); color: var(--ink); font-size: 14px; font-weight: 800; text-align: left; }
+.gps-pin-icon { display: grid; place-items: center; flex: 0 0 28px; height: 28px; border-radius: 50%; background: #ffdfc5; color: var(--ember); }
+.gps-pin-icon svg { width: 18px; height: 18px; }
+.gps-pin-button small { margin-inline-start: auto; color: var(--quiet); font-size: 14px; font-weight: 600; }
+.gps-pin-button:hover { background: #fff3e7; border-color: var(--ember); }
 .address-error, .checkout-message.error { color: #8f2618; }
 .checkout-dialog { width: min(100% - 24px, 540px); }
 .checkout-head { align-items: flex-start; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
