@@ -61,9 +61,7 @@ function setRadiusMapPin(lat,lng){
  setTimeout(()=>radiusMap.invalidateSize(),100);
 }
 function applyRadiusMapPoint(lat,lng,pan=true){
- const target=$('radiusMapTarget')?.value||'store';
- if(target==='area'){$('adminAreaLatitude').value=Number(lat).toFixed(7);$('adminAreaLongitude').value=Number(lng).toFixed(7);}
- else{$('adminStoreLatitude').value=Number(lat).toFixed(7);$('adminStoreLongitude').value=Number(lng).toFixed(7);}
+ $('adminStoreLatitude').value=Number(lat).toFixed(7);$('adminStoreLongitude').value=Number(lng).toFixed(7);
  if(pan&&radiusMap)setRadiusMapPin(lat,lng);
 }
 function selectedRadiusStore(){return radiusStores.find(s=>s.store_id===$('radiusStoreChoice').value)||null;}
@@ -86,11 +84,8 @@ function updateRadiusStoreFields(){
 }
 function updateRadiusAreaFields(){
  const store=selectedRadiusStore(),area=store?.areas?.find(a=>a.area_id===$('radiusAreaChoice').value);
- $('adminAreaLatitude').value=area?.latitude??'';
- $('adminAreaLongitude').value=area?.longitude??'';
  $('excludeRadiusArea').checked=!!area?.excluded;
  $('radiusExclusionReason').value=area?.exclusion_reason||'';
- if(area?.latitude!=null&&area?.longitude!=null)setRadiusMapPin(area.latitude,area.longitude);
 }
 async function loadRadiusConfigurationAudit(){
  const store=selectedRadiusStore(),box=$('radiusConfigurationAudit');
@@ -125,15 +120,6 @@ async function saveStoreRadiusSettings(){
  if(rad.error){note($('radiusSettingsMessage'),rad.error.message,true);return;}
  note($('radiusSettingsMessage'),'Restaurant coordinates and delivery radius saved.');
  await loadRadiusSettings();
-}
-async function saveRadiusAreaCentre(){
- const store=selectedRadiusStore(),areaId=$('radiusAreaChoice').value;
- if(!store||!areaId){note($('radiusSettingsMessage'),'Choose a restaurant and delivery area.',true);return;}
- const lat=Number($('adminAreaLatitude').value),lng=Number($('adminAreaLongitude').value);
- if(!Number.isFinite(lat)||!Number.isFinite(lng)){note($('radiusSettingsMessage'),'Enter both delivery-area centre coordinates.',true);return;}
- const {error}=await db.rpc('admin_update_delivery_area_centre',{p_delivery_area_fee_id:areaId,p_latitude:lat,p_longitude:lng});
- if(error){note($('radiusSettingsMessage'),error.message,true);return;}
- note($('radiusSettingsMessage'),'Delivery-area centre saved.');await loadRadiusSettings();$('radiusAreaChoice').value=areaId;updateRadiusAreaFields();
 }
 async function saveRadiusAreaExclusion(){
  const store=selectedRadiusStore(),areaId=$('radiusAreaChoice').value,excluded=$('excludeRadiusArea').checked,reason=$('radiusExclusionReason').value.trim();
@@ -187,7 +173,7 @@ $('refreshDeliveryAreas').addEventListener('click',loadDeliveryAreaRequests);
 $('radiusStoreChoice').addEventListener('change',updateRadiusStoreFields);
 $('radiusAreaChoice').addEventListener('change',updateRadiusAreaFields);
 $('saveStoreRadiusSettings').addEventListener('click',saveStoreRadiusSettings);
-$('saveAreaCentre').addEventListener('click',saveRadiusAreaCentre);
+
 $('saveAreaExclusion').addEventListener('click',saveRadiusAreaExclusion);$('refreshDeliveryAreaNotifications').addEventListener('click',loadDeliveryAreaNotifications);
 $('deliveryAreaRequests').addEventListener('click',e=>{const b=e.target.closest('[data-area-decision]');if(b)reviewDeliveryArea(b);});
 $('deliveryAreaNotifications').addEventListener('click',async e=>{const b=e.target.closest('[data-read-area-notification]');if(!b)return;b.disabled=true;const {error}=await db.rpc('admin_mark_delivery_area_notification_read',{p_notification_id:b.dataset.readAreaNotification});if(error){note($('deliveryAreaReviewMessage'),'Could not mark notification as read: '+error.message,true);b.disabled=false;return;}await loadDeliveryAreaNotifications();});
