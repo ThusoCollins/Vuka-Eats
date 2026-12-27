@@ -423,6 +423,7 @@ function initCheckoutMap(){
   checkoutMap.on('click',e=>setCheckoutMapCoordinates(e.latlng.lat,e.latlng.lng));
  }
  if(has)setCheckoutMapCoordinates(checkoutCoordinates.latitude,checkoutCoordinates.longitude,false);
+ else if(checkoutMarker){checkoutMap.removeLayer(checkoutMarker);checkoutMarker=null;}
  setTimeout(()=>checkoutMap.invalidateSize(),120);
 }
 function useCheckoutGps(){
