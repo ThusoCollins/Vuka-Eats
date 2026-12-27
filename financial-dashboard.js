@@ -175,7 +175,7 @@ $('#staffAccountRows').addEventListener('submit',async event=>{
  if(!window.confirm('Confirm that you want to '+action+' this staff account? '+(nextActive?'Supabase sign-in will be restored. The merchant store will remain unpublished and closed until reviewed.':'Supabase sign-in and Dash Express staff access will be blocked.')))return;
  const button=form.querySelector('button');button.disabled=true;button.textContent=nextActive?'Reactivating...':'Suspending...';
  try{
-  const {data,error}=await db.functions.invoke('manage-staff-auth',{body:{user_id:form.dataset.staffUser,is_active:nextActive,reason}});
+  const {data,error}=await db.functions.invoke('quick-function',{body:{user_id:form.dataset.staffUser,is_active:nextActive,reason}});
   if(error)throw error;
   if(data?.error)throw new Error(data.error);
   await refreshAll();
