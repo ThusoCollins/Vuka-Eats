@@ -132,7 +132,7 @@ INSERT INTO public.store_service_areas(
 SELECT s.id,daf.id,'active',true,NULL,now(),'Existing primary delivery area migrated as active.'
 FROM public.stores s
 JOIN public.delivery_area_fees daf
-  ON daf.area_key=lower(regexp_replace(trim(coalesce(s.delivery_area,'')), '[[:space:]]+', ' ', 'g'))
+  ON lower(regexp_replace(trim(daf.area_name), '[[:space:]]+', ' ', 'g'))=lower(regexp_replace(trim(coalesce(s.delivery_area,'')), '[[:space:]]+', ' ', 'g'))
 WHERE nullif(trim(coalesce(s.delivery_area,'')),'') IS NOT NULL
 ON CONFLICT (store_id,delivery_area_fee_id) DO NOTHING;
 
@@ -148,7 +148,7 @@ AS $$
     (
       SELECT daf.id
       FROM public.delivery_area_fees daf
-      WHERE daf.area_key=lower(regexp_replace(trim(coalesce(p_area,'')), '[[:space:]]+', ' ', 'g'))
+      WHERE lower(regexp_replace(trim(daf.area_name), '[[:space:]]+', ' ', 'g'))=lower(regexp_replace(trim(coalesce(p_area,'')), '[[:space:]]+', ' ', 'g'))
       LIMIT 1
     ),
     (
@@ -233,7 +233,7 @@ BEGIN
     RAISE EXCEPTION 'Canonical delivery area not found.';
   END IF;
   v_key:=lower(regexp_replace(trim(p_alias_name),'[[:space:]]+',' ','g'));
-  IF EXISTS (SELECT 1 FROM public.delivery_area_fees WHERE area_key=v_key AND id<>p_delivery_area_fee_id) THEN
+  IF EXISTS (SELECT 1 FROM public.delivery_area_fees WHERE lower(regexp_replace(trim(area_name), '[[:space:]]+', ' ', 'g'))=v_key AND id<>p_delivery_area_fee_id) THEN
     RAISE EXCEPTION 'This name is already the canonical name of another delivery area.';
   END IF;
   INSERT INTO public.delivery_area_aliases(delivery_area_fee_id,alias_name,created_by)
