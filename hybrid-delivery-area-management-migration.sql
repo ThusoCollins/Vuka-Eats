@@ -144,14 +144,20 @@ STABLE
 SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
-  SELECT daf.id
-  FROM public.delivery_area_fees daf
-  WHERE daf.area_key=lower(regexp_replace(trim(coalesce(p_area,'')), '[[:space:]]+', ' ', 'g'))
-  UNION ALL
-  SELECT a.delivery_area_fee_id
-  FROM public.delivery_area_aliases a
-  WHERE a.alias_key=lower(regexp_replace(trim(coalesce(p_area,'')), '[[:space:]]+', ' ', 'g'))
-  LIMIT 1;
+  SELECT coalesce(
+    (
+      SELECT daf.id
+      FROM public.delivery_area_fees daf
+      WHERE daf.area_key=lower(regexp_replace(trim(coalesce(p_area,'')), '[[:space:]]+', ' ', 'g'))
+      LIMIT 1
+    ),
+    (
+      SELECT a.delivery_area_fee_id
+      FROM public.delivery_area_aliases a
+      WHERE a.alias_key=lower(regexp_replace(trim(coalesce(p_area,'')), '[[:space:]]+', ' ', 'g'))
+      LIMIT 1
+    )
+  );
 $$;
 
 REVOKE ALL ON FUNCTION public.resolve_delivery_area_fee_id(text) FROM PUBLIC;
@@ -167,7 +173,7 @@ SET search_path = public, pg_temp
 AS $$
   SELECT s.id,
     (
-      daf.is_active=true
+      coalesce(daf.is_active,false)=true
       AND EXISTS (
         SELECT 1 FROM public.store_service_areas ssa
         WHERE ssa.store_id=s.id
@@ -176,11 +182,8 @@ AS $$
       )
     ) AS is_available
   FROM public.stores s
-  CROSS JOIN LATERAL (
-    SELECT d.* FROM public.delivery_area_fees d
-    WHERE d.id=public.resolve_delivery_area_fee_id(p_area)
-    LIMIT 1
-  ) daf
+  LEFT JOIN public.delivery_area_fees daf
+    ON daf.id=public.resolve_delivery_area_fee_id(p_area)
   WHERE s.is_published=true;
 $$;
 
@@ -208,6 +211,93 @@ REVOKE ALL ON FUNCTION public.get_store_service_area_availability(text) FROM PUB
 REVOKE ALL ON FUNCTION public.store_can_deliver_to_area(uuid,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_store_service_area_availability(text) TO anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.store_can_deliver_to_area(uuid,text) TO anon,authenticated;
+
+-- Administrators maintain aliases so customer spelling variants resolve to one area.
+CREATE OR REPLACE FUNCTION public.admin_save_delivery_area_alias(
+  p_delivery_area_fee_id uuid,p_alias_name text
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, private, pg_temp
+AS $
+DECLARE v_id uuid; v_key text;
+BEGIN
+  IF NOT private.is_admin() THEN RAISE EXCEPTION 'Administrator access required.'; END IF;
+  IF length(trim(coalesce(p_alias_name,''))) NOT BETWEEN 2 AND 120 THEN
+    RAISE EXCEPTION 'Enter a valid delivery-area alias.';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.delivery_area_fees WHERE id=p_delivery_area_fee_id) THEN
+    RAISE EXCEPTION 'Canonical delivery area not found.';
+  END IF;
+  v_key:=lower(regexp_replace(trim(p_alias_name),'[[:space:]]+',' ','g'));
+  IF EXISTS (SELECT 1 FROM public.delivery_area_fees WHERE area_key=v_key AND id<>p_delivery_area_fee_id) THEN
+    RAISE EXCEPTION 'This name is already the canonical name of another delivery area.';
+  END IF;
+  INSERT INTO public.delivery_area_aliases(delivery_area_fee_id,alias_name,created_by)
+  VALUES(p_delivery_area_fee_id,trim(p_alias_name),auth.uid())
+  ON CONFLICT(alias_key) DO UPDATE
+    SET delivery_area_fee_id=EXCLUDED.delivery_area_fee_id,
+        alias_name=EXCLUDED.alias_name
+  RETURNING id INTO v_id;
+  RETURN v_id;
+END;
+$;
+
+CREATE OR REPLACE FUNCTION public.admin_list_store_service_area_requests()
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, private, pg_temp
+AS $
+DECLARE v_result jsonb;
+BEGIN
+  IF NOT private.is_admin() THEN RAISE EXCEPTION 'Administrator access required.'; END IF;
+  SELECT coalesce(jsonb_agg(row_data ORDER BY requested_at DESC),'[]'::jsonb)
+  INTO v_result
+  FROM (
+    SELECT jsonb_build_object(
+      'relationship_id',ssa.id,'store_id',s.id,'store_name',s.name,
+      'merchant_id',m.id,'merchant_name',m.trading_name,
+      'owner_user_id',m.owner_user_id,'area_id',daf.id,'area_name',daf.area_name,
+      'status',ssa.status,'is_primary',ssa.is_primary,
+      'requested_at',ssa.requested_at,'suspended_at',ssa.suspended_at,
+      'review_note',ssa.review_note,'updated_at',ssa.updated_at
+    ) AS row_data,ssa.requested_at
+    FROM public.store_service_areas ssa
+    JOIN public.stores s ON s.id=ssa.store_id
+    JOIN public.merchants m ON m.id=s.merchant_id
+    JOIN public.delivery_area_fees daf ON daf.id=ssa.delivery_area_fee_id
+    WHERE ssa.status IN ('pending_approval','suspended_pending_review','restricted_by_admin')
+  ) requests;
+  RETURN v_result;
+END;
+$;
+
+CREATE OR REPLACE FUNCTION public.admin_list_store_service_area_events(p_store_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, private, pg_temp
+AS $
+DECLARE v_result jsonb;
+BEGIN
+  IF NOT private.is_admin() THEN RAISE EXCEPTION 'Administrator access required.'; END IF;
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'id',e.id,'area_name',daf.area_name,'event_type',e.event_type,
+    'previous_status',e.previous_status,'new_status',e.new_status,
+    'actor_user_id',e.actor_user_id,'actor_role',e.actor_role,
+    'reason',e.reason,'created_at',e.created_at
+  ) ORDER BY e.created_at DESC),'[]'::jsonb)
+  INTO v_result
+  FROM public.store_service_area_events e
+  JOIN public.delivery_area_fees daf ON daf.id=e.delivery_area_fee_id
+  WHERE e.store_id=p_store_id;
+  RETURN v_result;
+END;
+$;
 
 -- Merchant dashboard data endpoint. It returns the configured area catalogue
 -- together with this store's relationship and review status.
@@ -751,6 +841,9 @@ REVOKE ALL ON FUNCTION public.merchant_get_store_service_areas(uuid) FROM PUBLIC
 REVOKE ALL ON FUNCTION public.merchant_request_service_area(uuid,uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.merchant_suspend_service_area(uuid,uuid,text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.admin_review_store_service_area(uuid,uuid,text,text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.admin_save_delivery_area_alias(uuid,text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.admin_list_store_service_area_requests() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.admin_list_store_service_area_events(uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.merchant_get_notifications() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.merchant_mark_notification_read(uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.admin_get_delivery_area_notifications() FROM PUBLIC;
@@ -760,6 +853,9 @@ GRANT EXECUTE ON FUNCTION public.merchant_get_store_service_areas(uuid) TO authe
 GRANT EXECUTE ON FUNCTION public.merchant_request_service_area(uuid,uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.merchant_suspend_service_area(uuid,uuid,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_review_store_service_area(uuid,uuid,text,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_save_delivery_area_alias(uuid,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_list_store_service_area_requests() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_list_store_service_area_events(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.merchant_get_notifications() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.merchant_mark_notification_read(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_get_delivery_area_notifications() TO authenticated;
