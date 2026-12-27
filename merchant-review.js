@@ -145,19 +145,32 @@ async function saveRadiusAreaExclusion(){
  await loadRadiusSettings();$('radiusAreaChoice').value=areaId;updateRadiusAreaFields();
 }
 
+let merchantApplications=[],applicationFilter='all',applicationQuery='';
+function applicationStatusLabel(status){return status==='submitted'?'New':nice(status);}
+function renderApplicationStats(){
+ const counts={all:merchantApplications.length,submitted:0,under_review:0,approved:0,rejected:0};
+ merchantApplications.forEach(a=>{if(Object.prototype.hasOwnProperty.call(counts,a.application_status))counts[a.application_status]++;});
+ $('applicationStats').innerHTML='<div class="review-stat"><span>Total applications</span><strong>'+counts.all+'</strong></div><div class="review-stat"><span>New applications</span><strong>'+counts.submitted+'</strong></div><div class="review-stat"><span>Under review</span><strong>'+counts.under_review+'</strong></div><div class="review-stat"><span>Approved</span><strong>'+counts.approved+'</strong></div>';
+ $('applicationFilters').querySelectorAll('[data-application-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.applicationFilter===applicationFilter)));
+}
+function renderApplications(){
+ renderApplicationStats();
+ const q=applicationQuery.trim().toLowerCase();
+ const rows=merchantApplications.filter(a=>(applicationFilter==='all'||a.application_status===applicationFilter)&&(!q||[a.business_name,a.contact_person,a.contact_phone,a.contact_email,a.street_address,a.area,a.city,a.food_category,a.merchant_type].some(v=>String(v||'').toLowerCase().includes(q))));
+ $('applicationResultCount').textContent='Showing '+rows.length+' of '+merchantApplications.length+' applications';
+ $('applications').innerHTML=rows.length?rows.map(a=>{
+  const submitted=a.submitted_at?new Date(a.submitted_at).toLocaleString('en-ZA'):'Date not supplied';
+  const actions=a.application_status==='approved'?'<p class="muted">Store record created. It remains unpublished until its menu and store details are checked.</p>':a.application_status==='rejected'?'<p class="muted">This application has been rejected. Review its recorded notes below.</p>':'<div class="application-actions"><button class="primary" data-review="approved" data-id="'+esc(a.id)+'">Approve and create store</button><button class="secondary" data-review="under_review" data-id="'+esc(a.id)+'">Mark under review</button><button class="secondary danger" data-review="rejected" data-id="'+esc(a.id)+'">Reject application</button></div>';
+  return '<article class="application"><div class="application-top"><div class="application-heading"><h3>'+esc(a.business_name||'Unnamed business')+'</h3><div class="application-subline"><span class="status application-status">'+esc(applicationStatusLabel(a.application_status))+'</span><span>Submitted '+esc(submitted)+'</span></div></div></div><div class="application-summary"><div class="detail"><strong>Contact person</strong>'+esc(a.contact_person||'Not supplied')+'</div><div class="detail"><strong>Phone</strong>'+esc(a.contact_phone||'Not supplied')+'</div><div class="detail"><strong>Business location</strong>'+esc([a.area,a.city].filter(Boolean).join(', ')||'Not supplied')+'</div></div>'+actions+'<details class="application-details"><summary>View full application details</summary><div class="grid"><div class="detail"><strong>Business type</strong>'+esc(nice(a.merchant_type))+'</div><div class="detail"><strong>Food category</strong>'+esc(nice(a.food_category))+'</div><div class="detail"><strong>Contact person</strong>'+esc(a.contact_person||'Not supplied')+'</div><div class="detail"><strong>Contact details</strong>'+esc(a.contact_phone||'Not supplied')+'<br>'+esc(a.contact_email||'Not supplied')+'</div><div class="detail"><strong>Full address</strong>'+esc([a.street_address,a.area,a.city].filter(Boolean).join(', ')||'Not supplied')+'</div><div class="detail"><strong>Registration</strong>'+esc(nice(a.registration_status))+(a.registration_number?': '+esc(a.registration_number):'')+'</div><div class="detail"><strong>Operating days</strong>'+esc((a.operating_days||[]).join(', ')||'Not supplied')+'</div><div class="detail"><strong>Operating hours</strong>'+esc(a.opening_time||'Not supplied')+' to '+esc(a.closing_time||'Not supplied')+'</div><div class="detail" style="grid-column:1/-1"><strong>Business description</strong>'+esc(a.business_description||'Not supplied')+'</div>'+(a.review_notes?'<div class="detail" style="grid-column:1/-1"><strong>Review notes</strong>'+esc(a.review_notes)+'</div>':'')+'</div></details></article>';
+ }).join(''):'<div class="review-empty">'+(merchantApplications.length?'No applications match the selected filter or search.':'No merchant applications have been submitted yet.')+'</div>';
+}
 async function loadApplications(){
-note($('workspaceMessage'),'Loading applications...');
-const {data,error}=await db.from('merchant_applications').select('*').order('submitted_at',{ascending:false});
-if(error){note($('workspaceMessage'),'Could not load applications: '+error.message,true);return;}
-note($('workspaceMessage'),data.length+' application(s) found.');
-$('applications').innerHTML=data.length?data.map(a=>`<article class="application"><div style="display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap"><div><h2 style="margin:0 0 6px">${esc(a.business_name)}</h2><span class="status">${esc(nice(a.application_status))}</span></div><span class="muted">Submitted: ${new Date(a.submitted_at).toLocaleString('en-ZA')}</span></div><div class="grid">
-<div class="detail"><strong>Business type</strong>${esc(nice(a.merchant_type))}</div><div class="detail"><strong>Food category</strong>${esc(nice(a.food_category))}</div>
-<div class="detail"><strong>Contact person</strong>${esc(a.contact_person)}</div><div class="detail"><strong>Contact details</strong>${esc(a.contact_phone)}<br>${esc(a.contact_email)}</div>
-<div class="detail"><strong>Location</strong>${esc(a.street_address)}, ${esc(a.area)}, ${esc(a.city)}</div><div class="detail"><strong>Registration</strong>${esc(nice(a.registration_status))}${a.registration_number?': '+esc(a.registration_number):''}</div>
-<div class="detail"><strong>Operating days</strong>${esc((a.operating_days||[]).join(', ')||'Not supplied')}</div><div class="detail"><strong>Hours</strong>${esc(a.opening_time||'Not supplied')} to ${esc(a.closing_time||'Not supplied')}</div>
-<div class="detail" style="grid-column:1/-1"><strong>Business description</strong>${esc(a.business_description||'Not supplied')}</div>
-${a.review_notes?`<div class="detail" style="grid-column:1/-1"><strong>Previous review notes</strong>${esc(a.review_notes)}</div>`:''}
-</div>${a.application_status==='approved'?'<p class="muted">Store record created. It remains unpublished until its menu and store details are checked.</p>':`<div class="actions"><button class="primary" data-review="approved" data-id="${a.id}">Approve and create store</button><button class="secondary" data-review="under_review" data-id="${a.id}">Mark under review</button><button class="secondary danger" data-review="rejected" data-id="${a.id}">Reject application</button></div>`}</article>`).join(''):'<div class="panel">No merchant applications have been submitted yet.</div>';
+ note($('workspaceMessage'),'Loading applications…');
+ const {data,error}=await db.from('merchant_applications').select('*').order('submitted_at',{ascending:false});
+ if(error){note($('workspaceMessage'),'Could not load applications: '+error.message,true);return;}
+ merchantApplications=Array.isArray(data)?data:[];
+ note($('workspaceMessage'),merchantApplications.length+' application(s) loaded.');
+ renderApplications();
 }
 async function review(id,decision){
 let reviewNotes='';
@@ -180,6 +193,9 @@ $('deliveryAreaRequests').addEventListener('click',e=>{const b=e.target.closest(
 $('deliveryAreaNotifications').addEventListener('click',async e=>{const b=e.target.closest('[data-read-area-notification]');if(!b)return;b.disabled=true;const {error}=await db.rpc('admin_mark_delivery_area_notification_read',{p_notification_id:b.dataset.readAreaNotification});if(error){note($('deliveryAreaReviewMessage'),'Could not mark notification as read: '+error.message,true);b.disabled=false;return;}await loadDeliveryAreaNotifications();});
 $('logout').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
 $('applications').addEventListener('click',e=>{const b=e.target.closest('[data-review]');if(b)review(b.dataset.id,b.dataset.review);});
+$('applicationSearch').addEventListener('input',e=>{applicationQuery=e.target.value;renderApplications();});
+$('applicationFilters').addEventListener('click',e=>{const b=e.target.closest('[data-application-filter]');if(!b)return;applicationFilter=b.dataset.applicationFilter;renderApplications();});
+
 if(!db){note(authMessage,'Supabase did not initialise. Check the client configuration.',true);return;}
 db.auth.getSession().then(({data,error})=>{if(error)note(authMessage,error.message,true);else checkAdmin(data.session);});
 db.auth.onAuthStateChange((_event,session)=>setTimeout(()=>checkAdmin(session),0));
