@@ -38,7 +38,7 @@ async function loadMerchant(currentUser){
  if(!store){showLogin('Your merchant account is approved, but no store record was found. Contact Dash Express support.',true);return;}
  showDashboard();$('storeHeading').textContent=store.name;$('storeSubheading').textContent=merchant.trading_name+' · Manage your store and menu';$('publishStatus').textContent=store.is_published?'Published':'Not published yet';$('openStatus').textContent=store.is_open?'Open':'Closed';$('storeOpen').checked=!!store.is_open;const reviewBox=$('publicationReviewMessage');reviewBox.hidden=false;if(store.publication_review_status==='changes_requested'){message(reviewBox,'Changes requested by Dash Express: '+(store.publication_review_notes||'Please review your store details and menu.'));}else if(store.is_published){message(reviewBox,'Your store has passed review and is published on the marketplace.');}else{message(reviewBox,'Your store is not yet visible to customers. Complete your store details and menu, then Dash Express will review it before publication.');}
  const f=$('storeForm');['name','category','description','address','phone'].forEach(k=>{f.elements[k].value=store[k]||'';});
- await Promise.all([loadCategories(),loadProducts(),loadOrders()]);
+ await Promise.all([loadCategories(),loadProducts(),loadOrders(),loadServiceAreas(),loadMerchantNotifications()]);
 }
 async function loadCategories(){const {data,error}=await db.from('product_categories').select('id,name').order('name');if(error)throw error;categories=data||[];$('productCategory').innerHTML='<option value="">Choose a category</option>'+categories.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');}
 async function loadProducts(){const {data,error}=await db.from('products').select('id,name,description,category_id,price_cents,image_url,is_available,stock_quantity').eq('store_id',store.id).order('created_at',{ascending:false});if(error)throw error;products=data||[];renderProducts();renderOverview();}
@@ -55,10 +55,73 @@ function openProduct(p=null){const f=$('productForm');f.reset();f.elements.id.va
 async function saveProduct(e){e.preventDefault();const f=e.currentTarget,b=$('saveProduct');b.disabled=true;try{const fd=new FormData(f),id=fd.get('id'),price=Number(fd.get('price'));if(!Number.isFinite(price)||price<=0)throw new Error('Enter a valid price greater than zero.');let imageUrl=products.find(p=>p.id===id)?.image_url||null;const file=f.elements.image.files[0];if(file){if(file.size>5*1024*1024)throw new Error('The image must be 5 MB or smaller.');if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Use a JPG, PNG or WebP image.');const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg',path=user.id+'/'+store.id+'/'+crypto.randomUUID()+'.'+ext;const {error:uploadError}=await db.storage.from('merchant-product-images').upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;imageUrl=db.storage.from('merchant-product-images').getPublicUrl(path).data.publicUrl;}const payload={store_id:store.id,name:String(fd.get('name')).trim(),description:String(fd.get('description')||'').trim()||null,category_id:fd.get('category_id')||null,price_cents:Math.round(price*100),image_url:imageUrl,is_available:f.elements.available.checked,stock_quantity:f.elements.stock.value===''?null:Number(f.elements.stock.value)};const result=id?await db.from('products').update(payload).eq('id',id).eq('store_id',store.id):await db.from('products').insert(payload);if(result.error)throw result.error;$('productDialog').close();await loadProducts();message($('globalMessage'),id?'Menu item updated.':'Menu item added.');}catch(err){message($('productMessage'),err.message,true);}finally{b.disabled=false;}}
 async function toggleProduct(id){const p=products.find(x=>x.id===id);if(!p)return;const {error}=await db.from('products').update({is_available:!p.is_available}).eq('id',id).eq('store_id',store.id);if(error){message($('globalMessage'),error.message,true);return;}await loadProducts();}
 async function deleteProduct(id){const p=products.find(x=>x.id===id);if(!p||!confirm('Delete '+p.name+' from your menu?'))return;const {error}=await db.from('products').delete().eq('id',id).eq('store_id',store.id);if(error){message($('globalMessage'),error.message,true);return;}await loadProducts();message($('globalMessage'),'Menu item deleted.');}
+
+let serviceAreas=[];
+let merchantNotifications=[];
+function areaStatusLabel(status){return ({active:'Active',pending_approval:'Awaiting approval',suspended_pending_review:'Suspended · awaiting review',restricted_by_admin:'Restricted by administrator',rejected:'Not approved',removed:'Removed'})[status]||status;}
+function renderServiceAreas(){
+ const choice=$('serviceAreaChoice');
+ const unavailable=new Set(['active','pending_approval','suspended_pending_review','restricted_by_admin']);
+ const options=serviceAreas.filter(a=>a.area_enabled&&!unavailable.has(a.status));
+ choice.innerHTML='<option value="">Choose an available area</option>'+options.map(a=>'<option value="'+esc(a.area_id)+'">'+esc(a.area_name)+' · '+money(a.delivery_fee_cents)+'</option>').join('');
+ const list=$('serviceAreaList');
+ if(!serviceAreas.length){list.innerHTML='<div class="empty">No delivery areas are configured yet. Contact platform administration.</div>';return;}
+ list.innerHTML=serviceAreas.map(a=>{
+  const status=a.status||'Not requested';
+  const canSuspend=status==='active';
+  const detail=a.review_note?'<p class="muted">Review note: '+esc(a.review_note)+'</p>':'';
+  return '<article class="product-card" style="grid-template-columns:minmax(0,1fr) auto"><div class="product-info"><strong>'+esc(a.area_name)+'</strong><p>'+money(a.delivery_fee_cents)+' delivery fee · '+(a.is_primary?'Primary area · ':'')+(a.area_enabled?'Area enabled':'Area currently unavailable')+'</p><span class="product-meta">'+esc(areaStatusLabel(status))+'</span>'+detail+'</div><div class="product-actions">'+(canSuspend?'<button class="action danger" data-suspend-area="'+esc(a.area_id)+'">Suspend area</button>':'')+'</div></article>';
+ }).join('');
+ list.querySelectorAll('[data-suspend-area]').forEach(button=>button.addEventListener('click',()=>suspendServiceArea(button.dataset.suspendArea,button)));
+}
+async function loadServiceAreas(){
+ const {data,error}=await db.rpc('merchant_get_store_service_areas',{p_store_id:store.id});
+ if(error){message($('serviceAreaMessage'),'Could not load delivery areas: '+error.message,true);return;}
+ serviceAreas=Array.isArray(data)?data:[];
+ renderServiceAreas();
+}
+async function requestServiceArea(event){
+ event.preventDefault();
+ const areaId=$('serviceAreaChoice').value;
+ if(!areaId)return;
+ const button=event.currentTarget.querySelector('button[type=submit]');
+ button.disabled=true;
+ try{
+  const {error}=await db.rpc('merchant_request_service_area',{p_store_id:store.id,p_delivery_area_fee_id:areaId});
+  if(error)throw error;
+  message($('serviceAreaMessage'),'Delivery-area request submitted. The area will become available only after administrator approval.');
+  await loadServiceAreas();
+ }catch(err){message($('serviceAreaMessage'),err.message,true);}
+ finally{button.disabled=false;}
+}
+async function suspendServiceArea(areaId,button){
+ const area=serviceAreas.find(a=>a.area_id===areaId);
+ if(!area)return;
+ const reason=prompt('Optional reason for suspending '+area.area_name+':');
+ if(reason===null)return;
+ if(!confirm('Suspend '+area.area_name+' immediately? New orders from this area will be blocked. Existing accepted or in-progress orders will not be cancelled. Dash Express administrators will be notified.'))return;
+ button.disabled=true;
+ try{
+  const {error}=await db.rpc('merchant_suspend_service_area',{p_store_id:store.id,p_delivery_area_fee_id:areaId,p_reason:reason.trim()||null});
+  if(error)throw error;
+  message($('serviceAreaMessage'),area.area_name+' is suspended. New orders from this area are blocked and administrators have been notified.');
+  await Promise.all([loadServiceAreas(),loadMerchantNotifications()]);
+ }catch(err){message($('serviceAreaMessage'),err.message,true);button.disabled=false;}
+}
+async function loadMerchantNotifications(){
+ const list=$('merchantNotificationList');
+ const {data,error}=await db.rpc('merchant_get_notifications');
+ if(error){list.innerHTML='<div class="empty">Could not load notifications: '+esc(error.message)+'</div>';return;}
+ merchantNotifications=Array.isArray(data)?data:[];
+ list.innerHTML=merchantNotifications.length?merchantNotifications.map(n=>'<article class="product-card" style="grid-template-columns:minmax(0,1fr) auto"><div class="product-info"><strong>'+esc(n.title)+'</strong><p>'+esc(n.message)+'</p><span class="product-meta">'+esc(new Date(n.created_at).toLocaleString())+(n.read_at?' · Read':' · Unread')+'</span></div><div class="product-actions">'+(!n.read_at?'<button class="action" data-read-merchant-notification="'+esc(n.id)+'">Mark as read</button>':'')+'</div></article>').join(''):'<div class="empty">No notifications yet.</div>';
+ list.querySelectorAll('[data-read-merchant-notification]').forEach(button=>button.addEventListener('click',async()=>{button.disabled=true;const {error}=await db.rpc('merchant_mark_notification_read',{p_notification_id:button.dataset.readMerchantNotification});if(error){button.disabled=false;message($('globalMessage'),error.message,true);return;}await loadMerchantNotifications();}));
+}
+
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button');b.disabled=true;try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await loadMerchant(data.user);}catch(err){showLogin(err.message,true);}finally{b.disabled=false;}});
 $('signOut').onclick=async()=>{await db.auth.signOut();user=null;store=null;showLogin('You have signed out.');};
 $('storeOpen').onchange=async e=>{const {error}=await db.from('stores').update({is_open:e.target.checked}).eq('id',store.id);if(error){e.target.checked=!e.target.checked;message($('globalMessage'),error.message,true);return;}store.is_open=e.target.checked;$('openStatus').textContent=store.is_open?'Open':'Closed';renderOverview();message($('globalMessage'),store.is_open?'Your store is marked open.':'Your store is marked closed.');};
 $('storeForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button[type=submit]');b.disabled=true;try{const payload={name:f.elements.name.value.trim(),category:f.elements.category.value,description:f.elements.description.value.trim()||null,address:f.elements.address.value.trim(),phone:f.elements.phone.value.trim()||null};const {error}=await db.from('stores').update(payload).eq('id',store.id);if(error)throw error;Object.assign(store,payload);$('storeHeading').textContent=store.name;message($('globalMessage'),'Store details saved.');}catch(err){message($('globalMessage'),err.message,true);}finally{b.disabled=false;}};
+$('serviceAreaRequestForm').addEventListener('submit',requestServiceArea);$('refreshServiceAreas').onclick=loadServiceAreas;$('refreshMerchantNotifications').onclick=loadMerchantNotifications;
 $('productForm').onsubmit=saveProduct;$('addProduct').onclick=()=>openProduct();$('closeDialog').onclick=()=>$('productDialog').close();$('cancelDialog').onclick=()=>$('productDialog').close();$('productSearch').oninput=renderProducts;
 
 async function loadOrders(silent=false){
