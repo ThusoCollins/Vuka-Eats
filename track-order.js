@@ -97,6 +97,7 @@ async function check(token){
    '<h3>Items</h3><ul class="track-items">'+(data.items||[]).map(i=>'<li>'+esc(i.quantity)+' × '+esc(i.name)+'</li>').join('')+'</ul>'+
    renderCancellationAction(data);
   $('trackResult').hidden=false;
+  $('trackEmptyState').hidden=true;
   $('trackMessage').hidden=true;
   const reasonSelect=$('cancelReason'),otherReason=$('cancelOtherReason');
   if(reasonSelect&&otherReason)reasonSelect.addEventListener('change',()=>{otherReason.hidden=reasonSelect.value!=='Other';});
@@ -126,6 +127,7 @@ async function check(token){
   if(terminal&&trackingTimer){clearInterval(trackingTimer);trackingTimer=null;}
  }finally{requestInProgress=false;}
 }
+$('trackingEmptyAction').addEventListener('click',()=>{$('trackingToken').focus();});
 $('trackForm').addEventListener('submit',async e=>{
  e.preventDefault();currentToken=$('trackingToken').value.trim();
  try{

@@ -232,3 +232,26 @@ dialog textarea { resize: vertical; }
   .product-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .drawer { transition: none; } }
+
+
+/* Figma review: consistent photography, scannable cards and concise empty states. */
+.store-info{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.store-info h3{order:0;margin:0 0 2px}
+.store-info .store-kind{order:1}
+.store-info p{order:2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:2px}
+.product-bottom{flex-wrap:nowrap;align-items:center}
+.product-bottom>strong{font-size:18px;white-space:nowrap}
+.product-bottom .add-button{flex:0 0 auto;min-width:82px}
+.add-button.is-added{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.empty-state-card{grid-column:1/-1;display:grid;justify-items:center;gap:9px;padding:30px 20px;border:1px solid var(--line);border-radius:var(--radius);background:var(--soft);color:var(--ink);text-align:center}
+.empty-state-card>svg{width:58px;height:48px;color:var(--ember)}
+.empty-state-card h3{font:800 27px/1.05 var(--display)}
+.empty-state-card p{max-width:42ch;color:var(--quiet);font-size:14px}
+.empty-state-action{display:inline-flex;align-items:center;justify-content:center;min-height:42px;margin-top:4px;padding:9px 15px;border:1px solid var(--ink);border-radius:7px;background:var(--ink);color:var(--paper);font-size:13px;font-weight:800;text-decoration:none;cursor:pointer}
+.empty-state-action:hover{background:#403831}
+.empty-cart{display:grid;justify-items:start;align-content:center;gap:10px;min-height:220px;border:0}
+.empty-cart>svg{width:56px;height:48px;color:var(--ember)}
+.empty-cart>strong{font:800 28px/1 var(--display)}
+.empty-cart>span{max-width:28ch}
+.empty-cart .empty-state-action{margin-top:5px}
+@media(max-width:400px){.product-bottom{flex-wrap:nowrap}.product-bottom .add-button{width:auto}}

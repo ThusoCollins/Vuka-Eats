@@ -89,12 +89,38 @@ function discoveryIllustration(category){
   const path=Object.hasOwn(discoveryArt,category)?discoveryArt[category]:'M4 23h32M8 20a12 12 0 0 1 24 0ZM20 8V5m-2 0h4';
   return `<svg viewBox="0 0 40 30" aria-hidden="true"><path d="${path}"/></svg>`;
 }
+function discoveryPhoto(category){
+  const key=String(category||'').toLowerCase();
+  if(key.includes('bakery')||key.includes('cake')||key.includes('dessert'))return './dispatch-cake.webp';
+  if(key.includes('chicken'))return 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=1000&q=85';
+  if(key.includes('burger'))return 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1000&q=85';
+  if(key.includes('pizza'))return 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1000&q=85';
+  if(key.includes('traditional')||key.includes('meal'))return 'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1000&q=85';
+  if(key.includes('kota')||key.includes('local'))return 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=1000&q=85';
+  return 'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1000&q=85';
+}
 function revealDiscoveryPhotos(grid){
   grid.querySelectorAll('.discovery-photo').forEach(photo=>{
     const reveal=()=>{if(photo.naturalWidth)photo.classList.add('is-ready');};
-    photo.addEventListener('load',reveal,{once:true});
-    if(photo.complete)reveal();
+    photo.addEventListener('load',reveal);
+    photo.addEventListener('error',()=>{
+      const fallback=photo.dataset.fallback;
+      if(fallback&&photo.getAttribute('src')!==fallback){photo.setAttribute('src',fallback);return;}
+      photo.classList.remove('is-ready');
+    });
+    if(photo.complete){
+      if(photo.naturalWidth)reveal();
+      else photo.dispatchEvent(new Event('error'));
+    }
   });
+}
+function emptyStateMarkup(title,message,action,label,kind='link'){
+  const control=kind==='button'
+    ?'<button class="empty-state-action" type="button" data-empty-location>'+escapeHTML(label)+'</button>'
+    :'<a class="empty-state-action" href="'+escapeHTML(action)+'">'+escapeHTML(label)+'</a>';
+  return '<div class="empty-state-card">'+
+    '<svg viewBox="0 0 64 52" aria-hidden="true"><path d="M8 18 32 5l24 13v27H8zM8 18h48M20 18v27m24-27v27M25 30h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 38h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'+
+    '<h3>'+escapeHTML(title)+'</h3><p>'+escapeHTML(message)+'</p>'+control+'</div>';
 }
 function renderStores(){
   const grid=$('#storeGrid');
@@ -111,51 +137,60 @@ function renderStores(){
     const photo=photos.get(String(s.id));
     const cakes=/^ae cakes$/i.test(s.name.trim().replace(/\s+/g,' '));
     const category=cakes?'Cakes & baking':(s.categoryLabel==='Other'?'Local kitchen':s.categoryLabel);
-    const tone=Array.from(s.name).reduce((value,char)=>(value*31+char.codePointAt(0))%4,0);
-    return `<article class="store-card" data-tone="${tone}">
-    <div class="store-visual">
-      <div class="store-art" aria-hidden="true">${discoveryIllustration(cakes?'Bakery':s.categoryLabel)}<span>${escapeHTML(s.initials)}</span></div>
-      ${cakes?'<div class="store-cake-art" role="img" aria-label="Cake illustration"></div>':''}
-      ${photo?`<img class="discovery-photo" src="${escapeHTML(photo.image_url)}" alt="${escapeHTML(photo.name)}" loading="lazy" decoding="async">`:''}
-      ${cakes?'<span class="store-photo-credit">Cake illustration</span>':''}
-      <span class="store-badge ${s.is_open?'is-open':'is-closed'}">${s.is_open?'Taking orders':'Closed'}</span>
-    </div>
-    <div class="store-info">
-      <span class="store-kind">${escapeHTML(category)}</span>
-      <h3>${escapeHTML(s.name)}</h3>
-      <p>${escapeHTML(s.description||s.address||'Food available for delivery in '+(deliveryAddress?.area||'your area'))}</p>
-      ${s.description&&s.address?`<p class="store-address">${escapeHTML(s.address)}</p>`:''}
-    </div>
-  </article>`;}).join(''):'<p class="muted">No published food businesses are available in this area yet.</p>';
+    const fallback=discoveryPhoto(category);
+    const source=photo&&photo.image_url?photo.image_url:fallback;
+    return '<article class="store-card">'+
+      '<div class="store-visual">'+
+        '<div class="store-art" aria-hidden="true">'+discoveryIllustration(cakes?'Bakery':s.categoryLabel)+'<span>'+escapeHTML(s.initials)+'</span></div>'+
+        '<img class="discovery-photo" src="'+escapeHTML(source)+'" data-fallback="'+escapeHTML(fallback)+'" alt="'+escapeHTML(photo?.name||('Food from '+s.name))+'" loading="lazy" decoding="async">'+
+        '<span class="store-badge '+(s.is_open?'is-open':'is-closed')+'">'+(s.is_open?'Taking orders':'Closed')+'</span>'+
+      '</div>'+
+      '<div class="store-info"><h3>'+escapeHTML(s.name)+'</h3><span class="store-kind">'+escapeHTML(category)+'</span>'+
+      '<p>'+escapeHTML(s.description||s.address||'Food available for delivery in '+(deliveryAddress?.area||'your area'))+'</p></div>'+
+    '</article>';
+  }).join(''):emptyStateMarkup('No kitchens in this area yet','Try another delivery area to see which food businesses are available.','','Choose another area','button');
   revealDiscoveryPhotos(grid);
 }
 function renderProducts(){
   const grid=$('#productGrid');
   if(!grid)return;
   const filtered=products.filter(p=>activeCategory==='All'||p.categoryLabel===activeCategory);
-  grid.innerHTML=filtered.length?filtered.map(p=>`<article class="product-card">
-    <div class="product-visual"><span class="product-fallback" aria-hidden="true">${discoveryIllustration(p.categoryLabel)}${escapeHTML(p.categoryLabel)}</span>${p.image_url?`<img class="discovery-photo" src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy" decoding="async">`:''}</div>
-    <div class="product-info">
-      <small>${escapeHTML(p.store)}</small>
-      <h3>${escapeHTML(p.name)}</h3>
-      <div class="product-bottom"><strong>${money(p.price)}</strong><button class="add-button" data-add="${escapeHTML(p.id)}">+ Add</button></div>
-    </div>
-  </article>`).join(''):'<p class="muted">No available dishes have been listed by food businesses in this area yet.</p>';
+  grid.innerHTML=filtered.length?filtered.map(p=>{
+    const fallback=discoveryPhoto(p.categoryLabel);
+    const source=p.image_url?.trim()||fallback;
+    return '<article class="product-card">'+
+      '<div class="product-visual"><span class="product-fallback" aria-hidden="true">'+discoveryIllustration(p.categoryLabel)+escapeHTML(p.categoryLabel)+'</span>'+
+      '<img class="discovery-photo" src="'+escapeHTML(source)+'" data-fallback="'+escapeHTML(fallback)+'" alt="'+escapeHTML(p.name)+'" loading="lazy" decoding="async"></div>'+
+      '<div class="product-info"><small>'+escapeHTML(p.store)+'</small><h3>'+escapeHTML(p.name)+'</h3>'+
+      '<div class="product-bottom"><strong>'+money(p.price)+'</strong><button class="add-button" data-add="'+escapeHTML(p.id)+'">+ Add</button></div></div>'+
+    '</article>';
+  }).join(''):emptyStateMarkup('No dishes available just yet','Browse the food businesses in your area to see what is on their menus.','#storeGrid','Browse restaurants');
   revealDiscoveryPhotos(grid);
-  document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>addToCart(b.dataset.add)));
+  document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>{
+    if(!addToCart(b.dataset.add))return;
+    const original=b.textContent;
+    b.textContent='Added';
+    b.setAttribute('aria-label','Added to basket');
+    b.classList.add('is-added');
+    window.setTimeout(()=>{b.textContent=original;b.removeAttribute('aria-label');b.classList.remove('is-added');},1300);
+  }));
 }
-function renderAll(){renderStores();renderProducts();}
+function bindEmptyStateActions(){
+  document.querySelectorAll('[data-empty-location]').forEach(button=>button.addEventListener('click',openDeliveryAddressDialog));
+}
+function renderAll(){renderStores();renderProducts();bindEmptyStateActions();}
 function showInfo(title,text,eyebrow='DASH EXPRESS'){$('#dialogTitle').textContent=title;$('#dialogText').textContent=text;$('#dialogEyebrow').textContent=eyebrow;const track=$('#trackOrderLink');if(track)track.hidden=true;$('#infoDialog').showModal();}
 function addToCart(id){
   const p=products.find(x=>String(x.id)===String(id));
-  if(!p)return;
+  if(!p)return false;
   if(cart.length&&String(cart[0].store_id)!==String(p.store_id)){
     showInfo('One store per order','Your basket already contains items from another food business. Remove those items before ordering from a different store.','YOUR BASKET');
-    return;
+    return false;
   }
   const line=cart.find(x=>String(x.id)===String(id));
   if(line)line.qty++;else cart.push({...p,qty:1});
   saveCart();renderCart();
+  return true;
 }
 function changeQty(id,delta){
   const line=cart.find(x=>String(x.id)===String(id));
@@ -171,15 +206,18 @@ function renderCart(){
   $('#subtotal').textContent=money(total);
   $('#checkoutButton').disabled=count===0;
   $('#openCart').setAttribute('aria-label','Open basket, '+count+' '+(count===1?'item':'items'));
-  $('#cartItems').innerHTML=count?cart.map(x=>`<div class="cart-line"><div><strong>${escapeHTML(x.name)}</strong><small>${escapeHTML(x.store)} · ${money(x.price)} each</small></div><div class="qty"><button data-qty="${escapeHTML(x.id)}" data-delta="-1">−</button><strong>${x.qty}</strong><button data-qty="${escapeHTML(x.id)}" data-delta="1">+</button></div></div>`).join(''):'<div class="empty-cart">Your basket is empty.<br/><span>Find your next meal nearby.</span></div>';
+  $('#cartItems').innerHTML=count?cart.map(x=>`<div class="cart-line"><div><strong>${escapeHTML(x.name)}</strong><small>${escapeHTML(x.store)} · ${money(x.price)} each</small></div><div class="qty"><button data-qty="${escapeHTML(x.id)}" data-delta="-1">−</button><strong>${x.qty}</strong><button data-qty="${escapeHTML(x.id)}" data-delta="1">+</button></div></div>`).join(''):'<div class="empty-cart"><svg viewBox="0 0 64 52" aria-hidden="true"><path d="M8 9h7l5 26h25l7-19H18M25 44h.1M43 44h.1" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 20h12m-6-6v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><strong>Your basket is empty</strong><span>Find a meal you would like to order.</span><a class="empty-state-action" id="emptyBasketBrowse" href="#storeGrid">Browse restaurants</a></div>';
+  const browse=$('#emptyBasketBrowse');
+  if(browse)browse.addEventListener('click',closeCart);
   document.querySelectorAll('[data-qty]').forEach(b=>b.addEventListener('click',()=>changeQty(b.dataset.qty,Number(b.dataset.delta))));
 }
 async function loadMarketplaceData(){
   const storeGrid=$('#storeGrid'),productGrid=$('#productGrid');
   if(!deliveryAddress?.area){
     stores=[];products=[];renderAll();
-    if(storeGrid)storeGrid.innerHTML='<p class="muted">Choose your delivery area to see food businesses.</p>';
-    if(productGrid)productGrid.innerHTML='<p class="muted">Available dishes will appear after you choose an area.</p>';
+    if(storeGrid)storeGrid.innerHTML=emptyStateMarkup('Start with your delivery area','Choose an area to see the food businesses delivering nearby.','','Choose your area','button');
+    if(productGrid)productGrid.innerHTML=emptyStateMarkup('Your menu is waiting','Choose your delivery area to see available dishes.','','Choose your area','button');
+    bindEmptyStateActions();
     return;
   }
   if(!db){
@@ -226,11 +264,11 @@ async function loadMarketplaceData(){
           const cat=p.category?.name||p.category?.slug||store?.category||'Other';
           return {...p,store:store?.name||'Food business',price:Number(p.price_cents)/100,categoryLabel:categoryLabel(cat)};
         });
-      if(productGrid&&!products.length)productGrid.innerHTML='<p class="muted">No available dishes have been listed by food businesses in this area yet.</p>';
+      if(productGrid&&!products.length)productGrid.innerHTML=emptyStateMarkup('No dishes available just yet','Browse the food businesses in your area to see what is on their menus.','#storeGrid','Browse restaurants');
     }
   }else{
     products=[];
-    if(productGrid)productGrid.innerHTML='<p class="muted">No food businesses are currently accepting orders in this area.</p>';
+    if(productGrid)productGrid.innerHTML=emptyStateMarkup('No dishes available right now','Try another delivery area to find a kitchen taking orders.','','Choose another area','button');
   }
   cart=loadCart();
   saveCart();
