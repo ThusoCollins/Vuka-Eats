@@ -280,7 +280,6 @@ async function loadMarketplaceData(){
     initials:String(s.name||'').trim().split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase()
   }));
   const storeIds=stores.map(s=>s.id);
-  const openStoreIds=stores.filter(s=>s.is_open).map(s=>s.id);
   dailyBestSellerUnits=new Map();
   if(storeIds.length){
     const {data:productRows,error:productError}=await db.from('products')
