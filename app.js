@@ -316,6 +316,16 @@ async function loadCheckoutDeliveryFee(subtotal=cart.reduce((sum,item)=>sum+item
  const button=$('#placeOrderButton');
  try{
   const area=String($('#checkoutArea').value||deliveryAddress?.area||'').trim();
+  const selectedStore=stores.find(store=>String(store.id)===String(cart[0]?.store_id));
+  const servesArea=!!(selectedStore&&area&&normaliseArea(selectedStore.delivery_area_key||selectedStore.delivery_area)===normaliseArea(area));
+  if(!servesArea){
+   $('#checkoutServiceFee').textContent='Unavailable';
+   $('#checkoutDeliveryFee').textContent='Unavailable';
+   $('#checkoutTotal').textContent='Unavailable';
+   checkoutFeeReady=false;button.disabled=true;
+   checkoutMessage('Delivery unavailable. '+(selectedStore?selectedStore.name+' does not deliver to '+(area||'the selected area')+'.':'The restaurant delivery area could not be verified.')+' Change your delivery area or choose another restaurant.',true);
+   return;
+  }
   const {data,error}=await db.rpc('get_checkout_fee_quote',{
    p_area:area,
    p_subtotal_cents:Math.round(subtotal*100)
