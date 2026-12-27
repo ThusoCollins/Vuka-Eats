@@ -327,6 +327,39 @@ $$;
 
 -- Return only radius-eligible request choices, plus existing relationships so
 -- merchants can still see and manage their already-approved or suspended areas.
+CREATE OR REPLACE FUNCTION public.admin_list_store_delivery_area_configuration_events(
+  p_store_id uuid DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public,private,pg_temp
+AS $$
+DECLARE v_result jsonb;
+BEGIN
+  IF NOT private.is_admin() THEN RAISE EXCEPTION 'Administrator access required.'; END IF;
+  SELECT coalesce(jsonb_agg(row_data ORDER BY created_at DESC),'[]'::jsonb)
+  INTO v_result
+  FROM (
+    SELECT jsonb_build_object(
+      'id',e.id,'store_id',e.store_id,'store_name',s.name,
+      'area_id',e.delivery_area_fee_id,'area_name',daf.area_name,
+      'event_type',e.event_type,'actor_user_id',e.actor_user_id,
+      'actor_role',e.actor_role,'reason',e.reason,'details',e.details,
+      'created_at',e.created_at
+    ) AS row_data,e.created_at
+    FROM public.store_delivery_area_configuration_events e
+    LEFT JOIN public.stores s ON s.id=e.store_id
+    LEFT JOIN public.delivery_area_fees daf ON daf.id=e.delivery_area_fee_id
+    WHERE p_store_id IS NULL OR e.store_id=p_store_id OR e.store_id IS NULL
+    ORDER BY e.created_at DESC
+    LIMIT 100
+  ) events;
+  RETURN v_result;
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION public.merchant_get_store_service_areas(p_store_id uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -523,6 +556,7 @@ REVOKE ALL ON FUNCTION public.admin_update_store_delivery_radius(uuid,integer) F
 REVOKE ALL ON FUNCTION public.admin_update_delivery_area_centre(uuid,numeric,numeric) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.admin_set_store_delivery_area_exclusion(uuid,uuid,boolean,text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.admin_list_store_delivery_radius_settings() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.admin_list_store_delivery_area_configuration_events(uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.merchant_get_store_service_areas(uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.store_can_deliver_to_area(uuid,text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_store_service_area_availability(text) FROM PUBLIC;
@@ -533,6 +567,7 @@ GRANT EXECUTE ON FUNCTION public.admin_update_store_delivery_radius(uuid,integer
 GRANT EXECUTE ON FUNCTION public.admin_update_delivery_area_centre(uuid,numeric,numeric) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_set_store_delivery_area_exclusion(uuid,uuid,boolean,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_list_store_delivery_radius_settings() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_list_store_delivery_area_configuration_events(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.merchant_get_store_service_areas(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.store_can_deliver_to_area(uuid,text) TO anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.get_store_service_area_availability(text) TO anon,authenticated;
