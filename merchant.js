@@ -70,7 +70,7 @@ async function loadMerchant(currentUser){
  if(merchantError)throw merchantError;
  const merchant=merchantRows&&merchantRows[0];
  if(!merchant||merchant.verification_status!=='approved'){await db.auth.signOut();showLogin('No approved merchant store is linked to this account. Check your application status or contact Dash Express support.',true);return;}
- const {data:storeRows,error:storeError}=await db.from('stores').select('id,name,description,category,address,latitude,longitude,delivery_radius_km,phone,is_open,is_published,publication_review_status,publication_review_notes').eq('merchant_id',merchant.id).limit(1);
+ const {data:storeRows,error:storeError}=await db.from('stores').select('id,name,description,category,address,latitude,longitude,phone,is_open,is_published,publication_review_status,publication_review_notes').eq('merchant_id',merchant.id).limit(1);
  if(storeError)throw storeError;
  store=storeRows&&storeRows[0];
  if(!store){showLogin('Your merchant account is approved, but no store record was found. Contact Dash Express support.',true);return;}
@@ -101,7 +101,7 @@ function areaStatusLabel(status){return ({active:'Active',pending_approval:'Awai
 function renderServiceAreas(){
  const choice=$('serviceAreaChoice');
  const unavailable=new Set(['active','pending_approval','suspended_pending_review','restricted_by_admin']);
- const options=serviceAreas.filter(a=>a.area_enabled&&a.is_eligible&&!unavailable.has(a.status));
+ const options=serviceAreas.filter(a=>a.area_enabled&&a.is_eligible!==false&&!unavailable.has(a.status));
  choice.innerHTML='<option value="">Choose an available area</option>'+options.map(a=>'<option value="'+esc(a.area_id)+'">'+esc(a.area_name)+' · '+money(a.delivery_fee_cents)+'</option>').join('');
  const list=$('serviceAreaList');
  if(!serviceAreas.length){list.innerHTML='<div class="empty">No delivery areas are configured yet. Contact platform administration.</div>';return;}
