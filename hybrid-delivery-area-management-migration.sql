@@ -182,6 +182,7 @@ AS $$
       )
     ) AS is_available
   FROM public.stores s
+  JOIN public.merchants m ON m.id=s.merchant_id AND m.verification_status='approved'
   LEFT JOIN public.delivery_area_fees daf
     ON daf.id=public.resolve_delivery_area_fee_id(p_area)
   WHERE s.is_published=true;
@@ -199,6 +200,7 @@ AS $$
     FROM public.store_service_areas ssa
     JOIN public.delivery_area_fees daf ON daf.id=ssa.delivery_area_fee_id
     JOIN public.stores s ON s.id=ssa.store_id
+    JOIN public.merchants m ON m.id=s.merchant_id AND m.verification_status='approved'
     WHERE ssa.store_id=p_store_id
       AND daf.id=public.resolve_delivery_area_fee_id(p_area)
       AND daf.is_active=true
@@ -508,6 +510,9 @@ BEGIN
 
   IF p_decision='approve' THEN
     IF v_relation.status<>'pending_approval' THEN RAISE EXCEPTION 'Only pending additions can be approved.'; END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.delivery_area_fees WHERE id=p_delivery_area_fee_id AND is_active=true) THEN
+      RAISE EXCEPTION 'The delivery area itself is disabled. Enable the area before approving restaurant coverage.';
+    END IF;
     v_new_status:='active';v_event_type:='approved';
     v_notification_type:='service_area_approved';v_title:='Delivery area approved';
     v_message:='Dash Express approved delivery coverage for '||v_area_name||'.';
@@ -719,6 +724,7 @@ DECLARE
   )::text,6,'0');
   v_pin_hash text;
   v_area_fee_id uuid;
+  v_store_service_area_id uuid;
   v_name text := trim(coalesce(p_customer_name,''));
   v_phone text := trim(coalesce(p_customer_phone,''));
   v_email text := nullif(trim(coalesce(p_customer_email,'')),'');
@@ -768,12 +774,13 @@ BEGIN
       IF NOT FOUND OR NOT v_store.is_published OR NOT v_store.is_open THEN
         RAISE EXCEPTION 'This food business is not currently accepting orders.';
       END IF;
-      IF NOT EXISTS (
-        SELECT 1 FROM public.store_service_areas ssa
-        WHERE ssa.store_id=v_store_id
-          AND ssa.delivery_area_fee_id=v_area_fee_id
-          AND ssa.status='active'
-      ) THEN
+      SELECT ssa.id INTO v_store_service_area_id
+      FROM public.store_service_areas ssa
+      WHERE ssa.store_id=v_store_id
+        AND ssa.delivery_area_fee_id=v_area_fee_id
+        AND ssa.status='active'
+      FOR UPDATE;
+      IF NOT FOUND THEN
         RAISE EXCEPTION 'This food business does not deliver to the selected area.';
       END IF;
       SELECT fee_cents INTO v_delivery_fee
