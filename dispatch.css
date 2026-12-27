@@ -336,3 +336,50 @@ dialog textarea { resize: vertical; }
   .store-photo-name { font-size: clamp(18px, 5vw, 23px); }
   .store-photo-tagline { font-size: 10px; }
 }
+
+
+/* Restaurant directory: one full-width horizontal card per row. */
+.store-grid {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 14px;
+}
+.store-card {
+  grid-template-columns: minmax(0, 1.12fr) minmax(220px, .88fr);
+  grid-template-rows: minmax(190px, auto);
+  align-items: stretch;
+}
+.store-visual {
+  min-width: 0;
+  min-height: 190px;
+  height: 100%;
+  aspect-ratio: auto;
+}
+.store-info {
+  min-width: 0;
+  justify-content: center;
+  padding: clamp(18px, 3vw, 32px);
+}
+@media (max-width: 620px) {
+  .store-grid { row-gap: 12px; }
+  .store-card {
+    grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+    grid-template-rows: minmax(156px, auto);
+  }
+  .store-visual { min-height: 156px; }
+  .store-photo-caption {
+    min-height: 48px;
+    gap: 4px 8px;
+    padding: 7px 9px;
+    border-bottom-width: 3px;
+  }
+  .store-photo-name { font-size: clamp(15px, 3.8vw, 21px); }
+  .store-photo-tagline { font-size: 9px; }
+  .store-info { padding: 12px; gap: 6px; }
+  .store-kind { font-size: 12px; }
+  .store-info p { font-size: 12px; line-height: 1.4; }
+}
+@media (max-width: 360px) {
+  .store-card { grid-template-columns: minmax(0, 40%) minmax(0, 1fr); }
+  .store-photo-tagline { display: none; }
+  .store-info { padding: 9px; }
+}
