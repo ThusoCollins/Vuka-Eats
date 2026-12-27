@@ -129,7 +129,8 @@ async function saveRadiusAreaExclusion(){
  note($('radiusSettingsMessage'),excluded?'Delivery area excluded for this restaurant.':'Delivery-area exclusion removed.');
  await loadRadiusSettings();$('radiusAreaChoice').value=areaId;updateRadiusAreaFields();
 }
-\nasync function loadApplications(){
+
+async function loadApplications(){
 note($('workspaceMessage'),'Loading applications...');
 const {data,error}=await db.from('merchant_applications').select('*').order('submitted_at',{ascending:false});
 if(error){note($('workspaceMessage'),'Could not load applications: '+error.message,true);return;}
