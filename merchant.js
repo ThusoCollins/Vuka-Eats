@@ -1,9 +1,47 @@
 (function(){
 const db=window.vukaSupabase,$=id=>document.getElementById(id);
 let user=null,store=null,products=[],categories=[],orders=[];
+let merchantMap=null,merchantMarker=null;
 const money=cents=>'R'+(Number(cents||0)/100).toFixed(2);
 function message(node,text,error=false){node.textContent=text;node.className='message'+(error?' error':'');}
 function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function updateMerchantCoordinates(lat,lng,pan=true){
+ $('storeLatitude').value=Number(lat).toFixed(7);
+ $('storeLongitude').value=Number(lng).toFixed(7);
+ $('merchantLocationStatus').textContent='Restaurant location set: '+Number(lat).toFixed(5)+', '+Number(lng).toFixed(5);
+ if(window.L){
+  const point=[Number(lat),Number(lng)];
+  if(!merchantMap){
+   merchantMap=L.map('merchantStoreMap').setView(point,15);
+   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(merchantMap);
+   merchantMap.on('click',e=>updateMerchantCoordinates(e.latlng.lat,e.latlng.lng));
+  }
+  if(!merchantMarker)merchantMarker=L.marker(point,{draggable:true}).addTo(merchantMap);
+  else merchantMarker.setLatLng(point);
+  merchantMarker.off('dragend').on('dragend',()=>{const p=merchantMarker.getLatLng();updateMerchantCoordinates(p.lat,p.lng,false);});
+  if(pan)merchantMap.setView(point,15);
+ }
+}
+function initMerchantMap(){
+ if(!window.L)return;
+ const hasCoords=$('storeLatitude').value!==''&&$('storeLongitude').value!=='';
+ const lat=Number($('storeLatitude').value),lng=Number($('storeLongitude').value);
+ if(!merchantMap){
+  merchantMap=L.map('merchantStoreMap').setView(hasCoords?[lat,lng]:[-29,24],hasCoords?15:5);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(merchantMap);
+  merchantMap.on('click',e=>updateMerchantCoordinates(e.latlng.lat,e.latlng.lng));
+ }
+ if(hasCoords)updateMerchantCoordinates(lat,lng,false);
+ setTimeout(()=>merchantMap.invalidateSize(),120);
+}
+function useMerchantGps(){
+ const status=$('merchantLocationStatus');
+ if(!navigator.geolocation){status.textContent='GPS is not available in this browser.';return;}
+ status.textContent='Requesting location permission…';
+ navigator.geolocation.getCurrentPosition(p=>updateMerchantCoordinates(p.coords.latitude,p.coords.longitude),e=>{
+  status.textContent=e.code===1?'Location permission was declined.':'Could not obtain GPS location.';
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
 function showLogin(text='',error=false){$('loginPanel').hidden=false;$('dashboard').hidden=true;if(text)message($('loginMessage'),text,error);}
 function showDashboard(){$('loginPanel').hidden=true;$('dashboard').hidden=false;}
 async function loadMerchant(currentUser){
@@ -32,12 +70,13 @@ async function loadMerchant(currentUser){
  if(merchantError)throw merchantError;
  const merchant=merchantRows&&merchantRows[0];
  if(!merchant||merchant.verification_status!=='approved'){await db.auth.signOut();showLogin('No approved merchant store is linked to this account. Check your application status or contact Dash Express support.',true);return;}
- const {data:storeRows,error:storeError}=await db.from('stores').select('id,name,description,category,address,phone,is_open,is_published,publication_review_status,publication_review_notes').eq('merchant_id',merchant.id).limit(1);
+ const {data:storeRows,error:storeError}=await db.from('stores').select('id,name,description,category,address,latitude,longitude,delivery_radius_km,phone,is_open,is_published,publication_review_status,publication_review_notes').eq('merchant_id',merchant.id).limit(1);
  if(storeError)throw storeError;
  store=storeRows&&storeRows[0];
  if(!store){showLogin('Your merchant account is approved, but no store record was found. Contact Dash Express support.',true);return;}
  showDashboard();$('storeHeading').textContent=store.name;$('storeSubheading').textContent=merchant.trading_name+' · Manage your store and menu';$('publishStatus').textContent=store.is_published?'Published':'Not published yet';$('openStatus').textContent=store.is_open?'Open':'Closed';$('storeOpen').checked=!!store.is_open;const reviewBox=$('publicationReviewMessage');reviewBox.hidden=false;if(store.publication_review_status==='changes_requested'){message(reviewBox,'Changes requested by Dash Express: '+(store.publication_review_notes||'Please review your store details and menu.'));}else if(store.is_published){message(reviewBox,'Your store has passed review and is published on the marketplace.');}else{message(reviewBox,'Your store is not yet visible to customers. Complete your store details and menu, then Dash Express will review it before publication.');}
  const f=$('storeForm');['name','category','description','address','phone'].forEach(k=>{f.elements[k].value=store[k]||'';});
+ if(store.latitude!=null&&store.longitude!=null){$('storeLatitude').value=store.latitude;$('storeLongitude').value=store.longitude;$('merchantLocationStatus').textContent='Restaurant location saved.';}else{$('merchantLocationStatus').textContent='Restaurant location not configured. Set it before requesting new delivery areas.';}
  await Promise.all([loadCategories(),loadProducts(),loadOrders(),loadServiceAreas(),loadMerchantNotifications()]);
 }
 async function loadCategories(){const {data,error}=await db.from('product_categories').select('id,name').order('name');if(error)throw error;categories=data||[];$('productCategory').innerHTML='<option value="">Choose a category</option>'+categories.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');}
@@ -62,14 +101,14 @@ function areaStatusLabel(status){return ({active:'Active',pending_approval:'Awai
 function renderServiceAreas(){
  const choice=$('serviceAreaChoice');
  const unavailable=new Set(['active','pending_approval','suspended_pending_review','restricted_by_admin']);
- const options=serviceAreas.filter(a=>a.area_enabled&&!unavailable.has(a.status));
+ const options=serviceAreas.filter(a=>a.area_enabled&&a.is_eligible&&!unavailable.has(a.status));
  choice.innerHTML='<option value="">Choose an available area</option>'+options.map(a=>'<option value="'+esc(a.area_id)+'">'+esc(a.area_name)+' · '+money(a.delivery_fee_cents)+'</option>').join('');
  const list=$('serviceAreaList');
  if(!serviceAreas.length){list.innerHTML='<div class="empty">No delivery areas are configured yet. Contact platform administration.</div>';return;}
  list.innerHTML=serviceAreas.map(a=>{
   const status=a.status||'Not requested';
   const canSuspend=status==='active';
-  const detail=a.review_note?'<p class="muted">Review note: '+esc(a.review_note)+'</p>':'';
+  const detail=(a.distance_km!=null?'<p class="muted">Approx. straight-line distance: '+esc(a.distance_km)+' km</p>':'')+(a.review_note?'<p class="muted">Review note: '+esc(a.review_note)+'</p>':'')+(a.is_excluded?'<p class="muted">This area is excluded by platform administration.</p>':'');
   return '<article class="product-card" style="grid-template-columns:minmax(0,1fr) auto"><div class="product-info"><strong>'+esc(a.area_name)+'</strong><p>'+money(a.delivery_fee_cents)+' delivery fee · '+(a.is_primary?'Primary area · ':'')+(a.area_enabled?'Area enabled':'Area currently unavailable')+'</p><span class="product-meta">'+esc(areaStatusLabel(status))+'</span>'+detail+'</div><div class="product-actions">'+(canSuspend?'<button class="action danger" data-suspend-area="'+esc(a.area_id)+'">Suspend area</button>':'')+'</div></article>';
  }).join('');
  list.querySelectorAll('[data-suspend-area]').forEach(button=>button.addEventListener('click',()=>suspendServiceArea(button.dataset.suspendArea,button)));
@@ -120,8 +159,15 @@ async function loadMerchantNotifications(){
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button');b.disabled=true;try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await loadMerchant(data.user);}catch(err){showLogin(err.message,true);}finally{b.disabled=false;}});
 $('signOut').onclick=async()=>{await db.auth.signOut();user=null;store=null;showLogin('You have signed out.');};
 $('storeOpen').onchange=async e=>{const {error}=await db.from('stores').update({is_open:e.target.checked}).eq('id',store.id);if(error){e.target.checked=!e.target.checked;message($('globalMessage'),error.message,true);return;}store.is_open=e.target.checked;$('openStatus').textContent=store.is_open?'Open':'Closed';renderOverview();message($('globalMessage'),store.is_open?'Your store is marked open.':'Your store is marked closed.');};
-$('storeForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button[type=submit]');b.disabled=true;try{const payload={name:f.elements.name.value.trim(),category:f.elements.category.value,description:f.elements.description.value.trim()||null,address:f.elements.address.value.trim(),phone:f.elements.phone.value.trim()||null};const {error}=await db.from('stores').update(payload).eq('id',store.id);if(error)throw error;Object.assign(store,payload);$('storeHeading').textContent=store.name;message($('globalMessage'),'Store details saved.');}catch(err){message($('globalMessage'),err.message,true);}finally{b.disabled=false;}};
-$('serviceAreaRequestForm').addEventListener('submit',requestServiceArea);$('refreshServiceAreas').onclick=loadServiceAreas;$('refreshMerchantNotifications').onclick=loadMerchantNotifications;
+$('storeForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button[type=submit]');b.disabled=true;try{const payload={name:f.elements.name.value.trim(),category:f.elements.category.value,description:f.elements.description.value.trim()||null,address:f.elements.address.value.trim(),phone:f.elements.phone.value.trim()||null};const {error}=await db.from('stores').update(payload).eq('id',store.id);if(error)throw error;Object.assign(store,payload);
+ const lat=$('storeLatitude').value===''?null:Number($('storeLatitude').value),lng=$('storeLongitude').value===''?null:Number($('storeLongitude').value);
+ if((lat===null)!==(lng===null))throw new Error('Enter both restaurant latitude and longitude.');
+ if(lat!==null){const {error:locationError}=await db.rpc('merchant_update_store_location',{p_store_id:store.id,p_latitude:lat,p_longitude:lng});if(locationError)throw locationError;store.latitude=lat;store.longitude=lng;}
+ else{$('merchantLocationStatus').textContent='Restaurant location not configured. New delivery-area requests will remain unavailable until it is set.';}
+ $('storeHeading').textContent=store.name;message($('globalMessage'),'Store details saved.');}catch(err){message($('globalMessage'),err.message,true);}finally{b.disabled=false;}};
+$('merchantUseGps').addEventListener('click',useMerchantGps);
+ ['storeLatitude','storeLongitude'].forEach(id=>$(id).addEventListener('change',()=>{const lat=Number($('storeLatitude').value),lng=Number($('storeLongitude').value);if($('storeLatitude').value!==''&&$('storeLongitude').value!==''&&lat>=-90&&lat<=90&&lng>=-180&&lng<=180)updateMerchantCoordinates(lat,lng);}));
+ $('serviceAreaRequestForm').addEventListener('submit',requestServiceArea);$('refreshServiceAreas').onclick=loadServiceAreas;$('refreshMerchantNotifications').onclick=loadMerchantNotifications;
 $('productForm').onsubmit=saveProduct;$('addProduct').onclick=()=>openProduct();$('closeDialog').onclick=()=>$('productDialog').close();$('cancelDialog').onclick=()=>$('productDialog').close();$('productSearch').oninput=renderProducts;
 
 async function loadOrders(silent=false){
@@ -173,6 +219,7 @@ async function updateOrderStatus(orderId,status,button){
  }catch(error){message($('ordersMessage'),error.message,true);button.disabled=false;button.textContent='Try again';}
 }
 function showSection(name){
+ if(name==='store')initMerchantMap();
  document.querySelectorAll('[data-section]').forEach(b=>b.classList.toggle('active',b.dataset.section===name));
  $('overviewSection').hidden=name!=='overview';
  $('ordersSection').hidden=name!=='orders';
