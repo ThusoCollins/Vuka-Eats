@@ -3,6 +3,7 @@ const CATEGORY_LABELS={burgers_fast_food:'Burgers',pizza:'Pizza',chicken:'Chicke
 let stores=[];
 let products=[];
 let dailyBestSellerUnits=new Map();
+let storeAreaAvailability=new Map();
 let selectedStoreSlug=new URLSearchParams(window.location.search).get('store');
 let activeCategory='All';
 let checkoutFeeReady=false,checkoutBankReady=false;
@@ -17,6 +18,7 @@ function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':
 function normaliseArea(value){return String(value||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('en-ZA');}
 function categoryLabel(value){const key=String(value||'').trim().toLowerCase().replace(/[\s&-]+/g,'_');return CATEGORY_LABELS[key]||CATEGORY_LABELS[String(value||'').trim().toLowerCase()]||String(value||'Other').replaceAll('_',' ');}
 function formatDeliveryAddress(address){return address.area||'';}
+function storeServesCustomerArea(store){return !!(deliveryAddress?.area&&storeAreaAvailability.get(String(store.id))===true);}
 function loadDeliveryAddress(){
   try{const saved=localStorage.getItem(DELIVERY_ADDRESS_KEY);if(!saved)return null;const parsed=JSON.parse(saved);if(!parsed)return null;const area=typeof parsed==='string'?parsed:parsed.area;return area&&String(area).trim()?{area:String(area).trim(),latitude:parsed.latitude??null,longitude:parsed.longitude??null}:null;}catch(error){return null;}
 }
@@ -142,7 +144,7 @@ function renderStores(){
     const fallback=discoveryPhoto(category);
     const source=photo&&photo.image_url?photo.image_url:fallback;
     const area=String(s.delivery_area||'').trim();
-    const servesCustomerArea=!!(deliveryAddress?.area&&normaliseArea(s.delivery_area_key||s.delivery_area)===normaliseArea(deliveryAddress.area));
+    const servesCustomerArea=storeServesCustomerArea(s);
     const areaLabel=deliveryAddress?.area?(servesCustomerArea?'Delivers to your area':'Outside your delivery area'):'Set delivery area to check';
     return '<a class="store-card" href="?store='+encodeURIComponent(s.slug)+'" aria-label="View '+escapeHTML(s.name)+' menu">'+
       '<div class="store-visual">'+
@@ -204,7 +206,7 @@ function renderSelectedStoreMenu(){
   }
   $('#restaurantMenuName').textContent=store.name;
   $('#restaurantMenuArea').textContent=store.delivery_area||'Delivery area not specified';
-  const servesCustomerArea=!!(deliveryAddress?.area&&normaliseArea(store.delivery_area_key||store.delivery_area)===normaliseArea(deliveryAddress.area));
+  const servesCustomerArea=storeServesCustomerArea(store);
   const areaStatus=deliveryAddress?.area?(servesCustomerArea?'Delivers to your area':'Outside your delivery area'):'Set delivery area to check';
   $('#restaurantMenuStatus').textContent=(store.is_open?'Taking orders':'Currently closed')+' · '+areaStatus;
   const menu=products.filter(p=>String(p.store_id)===String(store.id));
@@ -275,6 +277,15 @@ async function loadMarketplaceData(){
     categoryLabel:categoryLabel(s.category),
     initials:String(s.name||'').trim().split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase()
   }));
+  storeAreaAvailability=new Map();
+  if(deliveryAddress?.area&&stores.length){
+    const {data:areaRows,error:areaError}=await db.rpc('get_store_service_area_availability',{p_area:deliveryAddress.area});
+    if(areaError){
+      console.error('Dash Express delivery-area availability lookup failed:',areaError);
+    }else{
+      storeAreaAvailability=new Map((areaRows||[]).map(row=>[String(row.store_id),row.is_available===true]));
+    }
+  }
   const storeIds=stores.map(s=>s.id);
   dailyBestSellerUnits=new Map();
   if(storeIds.length){
@@ -317,7 +328,15 @@ async function loadCheckoutDeliveryFee(subtotal=cart.reduce((sum,item)=>sum+item
  try{
   const area=String($('#checkoutArea').value||deliveryAddress?.area||'').trim();
   const selectedStore=stores.find(store=>String(store.id)===String(cart[0]?.store_id));
-  const servesArea=!!(selectedStore&&area&&normaliseArea(selectedStore.delivery_area_key||selectedStore.delivery_area)===normaliseArea(area));
+  let servesArea=false;
+  if(selectedStore&&area){
+   const {data:availability,error:availabilityError}=await db.rpc('store_can_deliver_to_area',{
+    p_store_id:selectedStore.id,
+    p_area:area
+   });
+   if(availabilityError)throw availabilityError;
+   servesArea=availability===true;
+  }
   if(!servesArea){
    $('#checkoutServiceFee').textContent='Unavailable';
    $('#checkoutDeliveryFee').textContent='Unavailable';
