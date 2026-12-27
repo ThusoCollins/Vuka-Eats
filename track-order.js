@@ -137,7 +137,8 @@ $('trackForm').addEventListener('submit',async e=>{
 function showError(error){$('trackMessage').textContent=error.message||'Could not retrieve order status.';$('trackMessage').hidden=false;}
 try{
  const params=new URLSearchParams(location.search),query=params.get('token');
- const saved=JSON.parse(localStorage.getItem('dashExpressLastOrder')||'null');
+ try{localStorage.removeItem('dashExpressLastOrder');}catch(e){}
+ const saved=JSON.parse(sessionStorage.getItem('dashExpressLastOrder')||'null');
  const token=query||(saved&&saved.token);
  if(token){currentToken=token;$('trackingToken').value=token;if(db){check(token).catch(showError);trackingTimer=setInterval(()=>{if(currentToken)check(currentToken).catch(showError);},15000);}}
 }catch(e){}
