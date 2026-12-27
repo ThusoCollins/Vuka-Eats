@@ -255,3 +255,21 @@ dialog textarea { resize: vertical; }
 .empty-cart>span{max-width:28ch}
 .empty-cart .empty-state-action{margin-top:5px}
 @media(max-width:400px){.product-bottom{flex-wrap:nowrap}.product-bottom .add-button{width:auto}}
+
+
+/* Keep the dispatch labels on one line and restore even spacing around them. */
+.eyebrow.dispatch-mark {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
+  white-space: nowrap;
+  line-height: 1.2;
+  gap: 10px;
+}
+.hero-copy > .eyebrow.dispatch-mark { margin-bottom: 2px; }
+.section-heading > div > .eyebrow.dispatch-mark { margin-bottom: 3px; }
+.merchant-banner .eyebrow.dispatch-mark { margin-bottom: 2px; }
+.section-heading h2 { margin-top: 3px; }
+.merchant-banner h2 { margin-top: 6px; }
