@@ -541,3 +541,8 @@ dialog textarea { resize: vertical; }
 @media (max-width: 360px) {
   .restaurant-menu-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Restaurant delivery-area eligibility labels */
+.store-area-badge { position:absolute; top:48px; left:12px; z-index:2; max-width:calc(100% - 24px); padding:5px 9px; border-radius:5px; font-size:11px; line-height:1.25; font-weight:800; background:rgba(255,253,248,.96); color:var(--ink); }
+.store-area-badge.serves-area { color:#215541; background:#d9ecdf; }
+.store-area-badge.outside-area { color:#7a3829; background:#f8e2d9; }
