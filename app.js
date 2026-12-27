@@ -348,7 +348,7 @@ async function placeCustomerOrder(event){
   });
   if(error)throw error;
   if(!data?.order_id||!data?.tracking_token)throw new Error('The order response was incomplete. Contact support before submitting again.');
-  try{localStorage.setItem('dashExpressLastOrder',JSON.stringify({token:data.tracking_token,orderNumber:data.order_number}));}catch(e){}
+  try{sessionStorage.setItem('dashExpressLastOrder',JSON.stringify({token:data.tracking_token,orderNumber:data.order_number}));}catch(e){}
   cart=[];saveCart();renderCart();
   $('#checkoutDialog').close();
   showInfo('Order #'+data.order_number+' awaiting payment','Transfer '+money(Number(data.total_cents||0)/100)+' to the Dash Express account using reference '+(data.payment_reference||('DASH-'+data.order_number))+'. Your order will only be sent to the food business after the payment has cleared and Dash Express verifies it. Bank details and the payment reference are available on your tracking page.','AWAITING EFT PAYMENT');
