@@ -97,6 +97,12 @@ async function loadRadiusSettings(){
  if(error){note($('radiusSettingsMessage'),'Could not load radius settings: '+error.message,true);return;}
  radiusStores=Array.isArray(data)?data:[];
  renderRadiusSettings();
+ if(window.L&&!radiusMap){
+  radiusMap=L.map('adminDeliveryRadiusMap').setView([-29,24],5);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(radiusMap);
+  radiusMap.on('click',e=>applyRadiusMapPoint(e.latlng.lat,e.latlng.lng));
+  setTimeout(()=>radiusMap.invalidateSize(),100);
+ }
  note($('radiusSettingsMessage'),radiusStores.length+' approved restaurant(s) loaded. Coordinates must be configured before new delivery-area requests can be approved.');
 }
 async function saveStoreRadiusSettings(){
