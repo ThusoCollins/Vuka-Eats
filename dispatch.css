@@ -273,3 +273,66 @@ dialog textarea { resize: vertical; }
 .merchant-banner .eyebrow.dispatch-mark { margin-bottom: 2px; }
 .section-heading h2 { margin-top: 3px; }
 .merchant-banner h2 { margin-top: 6px; }
+
+
+/* Restaurant photography follows the IMG_8310 reference treatment. */
+.store-card { border-radius: 12px; }
+.store-visual {
+  display: block;
+  aspect-ratio: 16 / 9;
+  background: #71391b;
+}
+.store-visual::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 58px;
+  pointer-events: none;
+  background: linear-gradient(115deg, rgba(255,125,33,.36), rgba(169,59,11,.20));
+  mix-blend-mode: multiply;
+}
+.store-visual .discovery-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(1.12) contrast(1.04);
+}
+.store-visual .store-art { z-index: 0; }
+.store-visual .store-badge { z-index: 3; }
+.store-photo-caption {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px clamp(12px, 2vw, 22px);
+  background: var(--ink);
+  color: var(--paper);
+  border-bottom: 3px solid var(--orange);
+}
+.store-photo-name {
+  min-width: 0;
+  color: var(--orange);
+  font: 800 clamp(20px, 2.2vw, 30px)/1 var(--display);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.store-photo-tagline {
+  color: var(--paper);
+  font-size: clamp(10px, 1.05vw, 14px);
+  font-weight: 800;
+  text-align: right;
+  line-height: 1.2;
+}
+@media (max-width: 420px) {
+  .store-photo-caption { gap: 8px; }
+  .store-photo-name { font-size: clamp(18px, 5vw, 23px); }
+  .store-photo-tagline { font-size: 10px; }
+}
