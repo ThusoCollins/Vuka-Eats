@@ -160,7 +160,7 @@ function productCardMarkup(p){
     '<div class="product-visual"><span class="product-fallback" aria-hidden="true">'+discoveryIllustration(p.categoryLabel)+escapeHTML(p.categoryLabel)+'</span>'+
     '<img class="discovery-photo" src="'+escapeHTML(source)+'" data-fallback="'+escapeHTML(fallback)+'" alt="'+escapeHTML(p.name)+'" loading="lazy" decoding="async"></div>'+
     '<div class="product-info"><small>'+escapeHTML(p.store)+'</small><h3>'+escapeHTML(p.name)+'</h3>'+
-    '<div class="product-bottom"><strong>'+money(p.price)+'</strong><button class="add-button" data-add="'+escapeHTML(p.id)+'">+ Add</button></div></div>'+
+    '<div class="product-bottom"><strong>'+money(p.price)+'</strong><button class="add-button" data-add="'+escapeHTML(p.id)+'" '+(p.storeIsOpen?'':'disabled title="This restaurant is currently closed"')+'>'+(p.storeIsOpen?'+ Add':'Closed')+'</button></div></div>'+
   '</article>';
 }
 function bindAddButtons(container){
@@ -177,7 +177,7 @@ function bindAddButtons(container){
 function renderProducts(){
   const grid=$('#productGrid');
   if(!grid)return;
-  const filtered=products.filter(p=>activeCategory==='All'||p.categoryLabel===activeCategory)
+  const filtered=products.filter(p=>p.storeIsOpen&&(activeCategory==='All'||p.categoryLabel===activeCategory)&&dailyBestSellerUnits.has(String(p.id)))
     .sort((a,b)=>(dailyBestSellerUnits.get(String(b.id))||0)-(dailyBestSellerUnits.get(String(a.id))||0));
   grid.innerHTML=filtered.length?filtered.slice(0,8).map(productCardMarkup).join(''):
     emptyStateMarkup('Today’s best-sellers will appear here','As customers place orders today, the most popular dishes will appear in this section.','#storeGrid','Browse restaurants');
@@ -217,6 +217,7 @@ function showInfo(title,text,eyebrow='DASH EXPRESS'){$('#dialogTitle').textConte
 function addToCart(id){
   const p=products.find(x=>String(x.id)===String(id));
   if(!p)return false;
+  if(p.storeIsOpen===false){showInfo('Restaurant closed','This restaurant is not currently taking orders. You can browse its menu and order when it reopens.','RESTAURANT STATUS');return false;}
   if(cart.length&&String(cart[0].store_id)!==String(p.store_id)){
     showInfo('One store per order','Your basket already contains items from another food business. Remove those items before ordering from a different store.','YOUR BASKET');
     return false;
@@ -278,12 +279,13 @@ async function loadMarketplaceData(){
     categoryLabel:categoryLabel(s.category),
     initials:String(s.name||'').trim().split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase()
   }));
+  const storeIds=stores.map(s=>s.id);
   const openStoreIds=stores.filter(s=>s.is_open).map(s=>s.id);
   dailyBestSellerUnits=new Map();
-  if(openStoreIds.length){
+  if(storeIds.length){
     const {data:productRows,error:productError}=await db.from('products')
       .select('id,store_id,category_id,name,description,price_cents,image_url,is_available,stock_quantity,category:product_categories(name,slug)')
-      .in('store_id',openStoreIds)
+      .in('store_id',storeIds)
       .eq('is_available',true)
       .order('name',{ascending:true});
     if(productError){
@@ -297,7 +299,7 @@ async function loadMarketplaceData(){
         .map(p=>{
           const store=storeById.get(String(p.store_id));
           const cat=p.category?.name||p.category?.slug||store?.category||'Other';
-          return {...p,store:store?.name||'Food business',price:Number(p.price_cents)/100,categoryLabel:categoryLabel(cat)};
+          return {...p,store:store?.name||'Food business',storeIsOpen:!!store?.is_open,price:Number(p.price_cents)/100,categoryLabel:categoryLabel(cat)};
         });
       if(productGrid&&!products.length)productGrid.innerHTML=emptyStateMarkup('No dishes available just yet','Browse the food businesses in your area to see what is on their menus.','#storeGrid','Browse restaurants');
     }
