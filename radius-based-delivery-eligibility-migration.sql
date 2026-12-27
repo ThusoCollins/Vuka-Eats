@@ -165,6 +165,33 @@ BEGIN
 END;
 $$;
 
+
+CREATE OR REPLACE FUNCTION public.admin_update_store_location(
+  p_store_id uuid,p_latitude numeric,p_longitude numeric,p_reason text DEFAULT NULL
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public,private,pg_temp
+AS $
+BEGIN
+  IF NOT private.is_admin() THEN RAISE EXCEPTION 'Administrator access required.'; END IF;
+  IF p_latitude IS NULL OR p_longitude IS NULL
+     OR p_latitude NOT BETWEEN -90 AND 90
+     OR p_longitude NOT BETWEEN -180 AND 180 THEN
+    RAISE EXCEPTION 'Enter valid restaurant coordinates.';
+  END IF;
+  UPDATE public.stores SET latitude=p_latitude,longitude=p_longitude WHERE id=p_store_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Restaurant not found.'; END IF;
+  INSERT INTO public.store_delivery_area_configuration_events(
+    store_id,event_type,actor_user_id,actor_role,reason,details
+  ) VALUES(p_store_id,'store_location_updated',auth.uid(),'admin',
+    nullif(trim(coalesce(p_reason,'')),''),
+    jsonb_build_object('latitude',p_latitude,'longitude',p_longitude));
+  RETURN true;
+END;
+$;
+
 CREATE OR REPLACE FUNCTION public.admin_update_store_delivery_radius(
   p_store_id uuid,p_radius_km integer
 )
@@ -482,7 +509,7 @@ $$;
 REVOKE ALL ON FUNCTION public.delivery_area_distance_km(numeric,numeric,numeric,numeric) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.store_delivery_area_eligibility(uuid,uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.merchant_update_store_location(uuid,numeric,numeric) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.admin_update_store_delivery_radius(uuid,integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.admin_update_store_location(uuid,numeric,numeric,text) FROM PUBLIC;\nREVOKE ALL ON FUNCTION public.admin_update_store_delivery_radius(uuid,integer) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.admin_update_delivery_area_centre(uuid,numeric,numeric) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.admin_set_store_delivery_area_exclusion(uuid,uuid,boolean,text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.admin_list_store_delivery_radius_settings() FROM PUBLIC;
@@ -491,7 +518,7 @@ REVOKE ALL ON FUNCTION public.store_can_deliver_to_area(uuid,text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_store_service_area_availability(text) FROM PUBLIC;
 
 GRANT EXECUTE ON FUNCTION public.merchant_update_store_location(uuid,numeric,numeric) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.admin_update_store_delivery_radius(uuid,integer) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_update_store_location(uuid,numeric,numeric,text) TO authenticated;\nGRANT EXECUTE ON FUNCTION public.admin_update_store_delivery_radius(uuid,integer) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_update_delivery_area_centre(uuid,numeric,numeric) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_set_store_delivery_area_exclusion(uuid,uuid,boolean,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_list_store_delivery_radius_settings() TO authenticated;
