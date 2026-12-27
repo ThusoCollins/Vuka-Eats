@@ -126,7 +126,7 @@ REVOKE ALL ON public.delivery_area_admin_notification_reads FROM anon,authentica
 
 -- Stop safely if the legacy fee catalogue contains names that collapse to
 -- the same canonical spelling after whitespace/case normalisation.
-DO $
+DO $$
 BEGIN
   IF EXISTS (
     SELECT lower(regexp_replace(trim(area_name),'[[:space:]]+',' ','g'))
@@ -137,7 +137,7 @@ BEGIN
     RAISE EXCEPTION 'Duplicate delivery-area names exist after normalisation. Resolve them in Delivery fees before applying this migration.';
   END IF;
 END;
-$;
+$$;
 
 -- Grandfather each existing primary store area as active, but only where that
 -- area already exists in the central delivery-fee catalogue.
