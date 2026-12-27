@@ -8,7 +8,7 @@ async function checkAdmin(session){
 if(!session){authPanel.hidden=false;workspace.hidden=true;return;}
 const {data,error}=await db.from('users').select('role,full_name').eq('id',session.user.id).single();
 if(error||data?.role!=='admin'){authPanel.hidden=false;workspace.hidden=true;note(authMessage,'This account does not have administrator access.',true);await db.auth.signOut();return;}
-authPanel.hidden=true;workspace.hidden=false;$('adminIdentity').textContent='Signed in as '+(data.full_name||session.user.email)+' (administrator)';await loadApplications();await Promise.all([loadDeliveryAreaRequests(),loadDeliveryAreaNotifications()]);
+authPanel.hidden=true;workspace.hidden=false;$('adminIdentity').textContent='Signed in as '+(data.full_name||session.user.email)+' (administrator)';await loadApplications();await Promise.all([loadDeliveryAreaRequests(),loadDeliveryAreaNotifications(),loadRadiusSettings()]);
 }
 
 async function loadDeliveryAreaRequests(){
@@ -44,6 +44,98 @@ async function reviewDeliveryArea(button){
  await Promise.all([loadDeliveryAreaRequests(),loadDeliveryAreaNotifications()]);
 }
 
+ 
+let radiusStores=[],radiusMap=null,radiusMarker=null;
+function setRadiusMapPin(lat,lng){
+ const point=[Number(lat),Number(lng)];
+ if(!window.L)return;
+ if(!radiusMap){
+  radiusMap=L.map('adminDeliveryRadiusMap').setView(point,13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(radiusMap);
+  radiusMap.on('click',e=>applyRadiusMapPoint(e.latlng.lat,e.latlng.lng));
+ }
+ if(!radiusMarker)radiusMarker=L.marker(point,{draggable:true}).addTo(radiusMap);
+ else radiusMarker.setLatLng(point);
+ radiusMarker.off('dragend').on('dragend',()=>{const p=radiusMarker.getLatLng();applyRadiusMapPoint(p.lat,p.lng,false);});
+ radiusMap.setView(point,15);
+ setTimeout(()=>radiusMap.invalidateSize(),100);
+}
+function applyRadiusMapPoint(lat,lng,pan=true){
+ const target=$('radiusMapTarget')?.value||'store';
+ if(target==='area'){$('adminAreaLatitude').value=Number(lat).toFixed(7);$('adminAreaLongitude').value=Number(lng).toFixed(7);}
+ else{$('adminStoreLatitude').value=Number(lat).toFixed(7);$('adminStoreLongitude').value=Number(lng).toFixed(7);}
+ if(pan&&radiusMap)setRadiusMapPin(lat,lng);
+}
+function selectedRadiusStore(){return radiusStores.find(s=>s.store_id===$('radiusStoreChoice').value)||null;}
+function renderRadiusSettings(){
+ const select=$('radiusStoreChoice'),current=select.value;
+ select.innerHTML='<option value="">Choose a restaurant</option>'+radiusStores.map(s=>'<option value="'+esc(s.store_id)+'">'+esc(s.store_name)+'</option>').join('');
+ if(radiusStores.some(s=>s.store_id===current))select.value=current;
+ updateRadiusStoreFields();
+}
+function updateRadiusStoreFields(){
+ const store=selectedRadiusStore(),areas=$('radiusAreaChoice');
+ if(!store){areas.innerHTML='<option value="">Choose a delivery area</option>';return;}
+ $('adminStoreLatitude').value=store.latitude??'';
+ $('adminStoreLongitude').value=store.longitude??'';
+ $('adminStoreRadius').value=store.radius_km??10;
+ areas.innerHTML='<option value="">Choose a delivery area</option>'+(store.areas||[]).map(a=>'<option value="'+esc(a.area_id)+'">'+esc(a.area_name)+'</option>').join('');
+ $('radiusSettingsSummary').innerHTML=(store.areas||[]).map(a=>'<div class="detail" style="margin-top:8px"><strong>'+esc(a.area_name)+'</strong>'+(a.distance_km==null?'Coordinates not configured':esc(a.distance_km)+' km from restaurant')+' · '+(a.eligible?'Within radius':a.excluded?'Excluded':a.coordinates_configured?'Outside radius':'Coordinates required')+(a.status?' · '+esc(nice(a.status)):'')+(a.exclusion_reason?'<br>Reason: '+esc(a.exclusion_reason):'')+'</div>').join('');
+ if(store.latitude!=null&&store.longitude!=null)setRadiusMapPin(store.latitude,store.longitude);
+}
+function updateRadiusAreaFields(){
+ const store=selectedRadiusStore(),area=store?.areas?.find(a=>a.area_id===$('radiusAreaChoice').value);
+ $('adminAreaLatitude').value=area?.latitude??'';
+ $('adminAreaLongitude').value=area?.longitude??'';
+ $('excludeRadiusArea').checked=!!area?.excluded;
+ $('radiusExclusionReason').value=area?.exclusion_reason||'';
+ if(area?.latitude!=null&&area?.longitude!=null)setRadiusMapPin(area.latitude,area.longitude);
+}
+async function loadRadiusSettings(){
+ note($('radiusSettingsMessage'),'Loading restaurant radius settings…');
+ const {data,error}=await db.rpc('admin_list_store_delivery_radius_settings');
+ if(error){note($('radiusSettingsMessage'),'Could not load radius settings: '+error.message,true);return;}
+ radiusStores=Array.isArray(data)?data:[];
+ renderRadiusSettings();
+ if(window.L&&!radiusMap){
+  radiusMap=L.map('adminDeliveryRadiusMap').setView([-29,24],5);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(radiusMap);
+  radiusMap.on('click',e=>applyRadiusMapPoint(e.latlng.lat,e.latlng.lng));
+  setTimeout(()=>radiusMap.invalidateSize(),100);
+ }
+ note($('radiusSettingsMessage'),radiusStores.length+' approved restaurant(s) loaded. Coordinates must be configured before new delivery-area requests can be approved.');
+}
+async function saveStoreRadiusSettings(){
+ const store=selectedRadiusStore();if(!store){note($('radiusSettingsMessage'),'Choose a restaurant first.',true);return;}
+ const lat=$('adminStoreLatitude').value===''?null:Number($('adminStoreLatitude').value),lng=$('adminStoreLongitude').value===''?null:Number($('adminStoreLongitude').value),radius=Number($('adminStoreRadius').value);
+ if(lat===null||lng===null||!Number.isFinite(lat)||!Number.isFinite(lng)){note($('radiusSettingsMessage'),'Enter both restaurant coordinates.',true);return;}
+ if(!Number.isInteger(radius)||radius<1||radius>100){note($('radiusSettingsMessage'),'Delivery radius must be between 1 km and 100 km.',true);return;}
+ const loc=await db.rpc('admin_update_store_location',{p_store_id:store.store_id,p_latitude:lat,p_longitude:lng,p_reason:'Administrator updated restaurant map location.'});
+ if(loc.error){note($('radiusSettingsMessage'),loc.error.message,true);return;}
+ const rad=await db.rpc('admin_update_store_delivery_radius',{p_store_id:store.store_id,p_radius_km:radius});
+ if(rad.error){note($('radiusSettingsMessage'),rad.error.message,true);return;}
+ note($('radiusSettingsMessage'),'Restaurant coordinates and delivery radius saved.');
+ await loadRadiusSettings();
+}
+async function saveRadiusAreaCentre(){
+ const store=selectedRadiusStore(),areaId=$('radiusAreaChoice').value;
+ if(!store||!areaId){note($('radiusSettingsMessage'),'Choose a restaurant and delivery area.',true);return;}
+ const lat=Number($('adminAreaLatitude').value),lng=Number($('adminAreaLongitude').value);
+ if(!Number.isFinite(lat)||!Number.isFinite(lng)){note($('radiusSettingsMessage'),'Enter both delivery-area centre coordinates.',true);return;}
+ const {error}=await db.rpc('admin_update_delivery_area_centre',{p_delivery_area_fee_id:areaId,p_latitude:lat,p_longitude:lng});
+ if(error){note($('radiusSettingsMessage'),error.message,true);return;}
+ note($('radiusSettingsMessage'),'Delivery-area centre saved.');await loadRadiusSettings();$('radiusAreaChoice').value=areaId;updateRadiusAreaFields();
+}
+async function saveRadiusAreaExclusion(){
+ const store=selectedRadiusStore(),areaId=$('radiusAreaChoice').value,excluded=$('excludeRadiusArea').checked,reason=$('radiusExclusionReason').value.trim();
+ if(!store||!areaId){note($('radiusSettingsMessage'),'Choose a restaurant and delivery area.',true);return;}
+ if(excluded&&reason.length<3){note($('radiusSettingsMessage'),'Enter a reason for excluding this area.',true);return;}
+ const {error}=await db.rpc('admin_set_store_delivery_area_exclusion',{p_store_id:store.store_id,p_delivery_area_fee_id:areaId,p_excluded:excluded,p_reason:reason||null});
+ if(error){note($('radiusSettingsMessage'),error.message,true);return;}
+ note($('radiusSettingsMessage'),excluded?'Delivery area excluded for this restaurant.':'Delivery-area exclusion removed.');
+ await loadRadiusSettings();$('radiusAreaChoice').value=areaId;updateRadiusAreaFields();
+}
+
 async function loadApplications(){
 note($('workspaceMessage'),'Loading applications...');
 const {data,error}=await db.from('merchant_applications').select('*').order('submitted_at',{ascending:false});
@@ -68,8 +160,13 @@ note($('workspaceMessage'),'Application updated: '+nice(decision)+'.');
 await loadApplications();
 }
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button');b.disabled=true;const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)note(authMessage,error.message,true);else await checkAdmin(data.session);b.disabled=false;});
-$('refresh').addEventListener('click',async()=>{await loadApplications();await Promise.all([loadDeliveryAreaRequests(),loadDeliveryAreaNotifications()]);});
-$('refreshDeliveryAreas').addEventListener('click',loadDeliveryAreaRequests);$('refreshDeliveryAreaNotifications').addEventListener('click',loadDeliveryAreaNotifications);
+$('refresh').addEventListener('click',async()=>{await loadApplications();await Promise.all([loadDeliveryAreaRequests(),loadDeliveryAreaNotifications(),loadRadiusSettings()]);});
+$('refreshDeliveryAreas').addEventListener('click',loadDeliveryAreaRequests);
+$('radiusStoreChoice').addEventListener('change',updateRadiusStoreFields);
+$('radiusAreaChoice').addEventListener('change',updateRadiusAreaFields);
+$('saveStoreRadiusSettings').addEventListener('click',saveStoreRadiusSettings);
+$('saveAreaCentre').addEventListener('click',saveRadiusAreaCentre);
+$('saveAreaExclusion').addEventListener('click',saveRadiusAreaExclusion);$('refreshDeliveryAreaNotifications').addEventListener('click',loadDeliveryAreaNotifications);
 $('deliveryAreaRequests').addEventListener('click',e=>{const b=e.target.closest('[data-area-decision]');if(b)reviewDeliveryArea(b);});
 $('deliveryAreaNotifications').addEventListener('click',async e=>{const b=e.target.closest('[data-read-area-notification]');if(!b)return;b.disabled=true;const {error}=await db.rpc('admin_mark_delivery_area_notification_read',{p_notification_id:b.dataset.readAreaNotification});if(error){note($('deliveryAreaReviewMessage'),'Could not mark notification as read: '+error.message,true);b.disabled=false;return;}await loadDeliveryAreaNotifications();});
 $('logout').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});

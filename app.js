@@ -14,6 +14,8 @@ const db=window.vukaSupabase;
 const DELIVERY_ADDRESS_KEY='dashExpressDeliveryAddress';
 const CART_KEY='dashExpressCart';
 let deliveryAddress=null;
+let checkoutCoordinates={latitude:null,longitude:null};
+let checkoutMap=null,checkoutMarker=null;
 function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function normaliseArea(value){return String(value||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('en-ZA');}
 function categoryLabel(value){const key=String(value||'').trim().toLowerCase().replace(/[\s&-]+/g,'_');return CATEGORY_LABELS[key]||CATEGORY_LABELS[String(value||'').trim().toLowerCase()]||String(value||'Other').replaceAll('_',' ');}
@@ -396,6 +398,63 @@ function updateCheckoutMode(){
  }
  $('#placeOrderButton').textContent='Place order';
 }
+function setCheckoutMapCoordinates(lat,lng,pan=true){
+ checkoutCoordinates={latitude:Number(lat),longitude:Number(lng)};
+ $('#checkoutMapStatus').textContent='Delivery pin: '+Number(lat).toFixed(6)+', '+Number(lng).toFixed(6)+'. You can drag the marker or tap the map to adjust it.';
+ if(window.L){
+  const point=[Number(lat),Number(lng)];
+  if(!checkoutMap){
+   checkoutMap=L.map('checkoutDeliveryMap').setView(point,16);
+   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(checkoutMap);
+   checkoutMap.on('click',e=>setCheckoutMapCoordinates(e.latlng.lat,e.latlng.lng));
+  }
+  if(!checkoutMarker)checkoutMarker=L.marker(point,{draggable:true}).addTo(checkoutMap);
+  else checkoutMarker.setLatLng(point);
+  checkoutMarker.off('dragend').on('dragend',()=>{const p=checkoutMarker.getLatLng();setCheckoutMapCoordinates(p.lat,p.lng,false);});
+  if(pan)checkoutMap.setView(point,16);
+ }
+}
+function initCheckoutMap(){
+ if(!window.L)return;
+ const has=checkoutCoordinates.latitude!=null&&checkoutCoordinates.longitude!=null;
+ if(!checkoutMap){
+  checkoutMap=L.map('checkoutDeliveryMap').setView(has?[checkoutCoordinates.latitude,checkoutCoordinates.longitude]:[-29,24],has?16:5);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(checkoutMap);
+  checkoutMap.on('click',e=>setCheckoutMapCoordinates(e.latlng.lat,e.latlng.lng));
+ }
+ if(has)setCheckoutMapCoordinates(checkoutCoordinates.latitude,checkoutCoordinates.longitude,false);
+ else if(checkoutMarker){checkoutMap.removeLayer(checkoutMarker);checkoutMarker=null;}
+ setTimeout(()=>checkoutMap.invalidateSize(),120);
+}
+function clearCheckoutMapPin(){
+ checkoutCoordinates={latitude:null,longitude:null};
+ if(checkoutMap&&checkoutMarker){checkoutMap.removeLayer(checkoutMarker);checkoutMarker=null;}
+}
+function useCheckoutGps(){
+ const status=$('#checkoutMapStatus');
+ if(!navigator.geolocation){status.textContent='GPS is not available in this browser.';return;}
+ status.textContent='Requesting location permission…';
+ navigator.geolocation.getCurrentPosition(p=>setCheckoutMapCoordinates(p.coords.latitude,p.coords.longitude),e=>{
+  status.textContent=e.code===1?'Location permission was declined.':'Could not obtain GPS location.';
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
+async function geocodeCheckoutAddress(){
+ const address=$('#checkoutAddressLine').value.trim(),area=$('#checkoutArea').value.trim();
+ if(address.length<4){$('#checkoutMapStatus').textContent='Enter a street address or identifiable landmark first.';return;}
+ const button=$('#checkoutFindAddress');button.disabled=true;$('#checkoutMapStatus').textContent='Looking up the address on OpenStreetMap…';
+ try{
+  const query=[address,area,'South Africa'].filter(Boolean).join(', ');
+  const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&q='+encodeURIComponent(query);
+  const response=await fetch(url,{headers:{'Accept':'application/json'}});
+  if(!response.ok)throw new Error('The map address service is temporarily unavailable.');
+  const results=await response.json();
+  if(!results.length)throw new Error('No matching map location was found. Try adding a village, street name or nearby landmark, or place the pin manually.');
+  const match=results[0];
+  setCheckoutMapCoordinates(Number(match.lat),Number(match.lon));
+  $('#checkoutMapStatus').textContent='Address matched: '+(match.display_name||query)+'. Verify the pin before placing your order.';
+ }catch(error){$('#checkoutMapStatus').textContent=error.message||'Could not find this address on the map.';}
+ finally{button.disabled=false;}
+}
 async function openCheckout(mode='guest'){
  if(!cart.length){showInfo('Your basket is empty','Add food items before continuing to checkout.');return;}
  if(!deliveryAddress?.area){closeCart();openDeliveryAddressDialog();return;}
@@ -417,6 +476,7 @@ async function openCheckout(mode='guest'){
  }
  const f=$('#checkoutForm');
  const savedAddressReady=!!(accountProfile?.address_line&&accountProfile?.delivery_area);
+ checkoutCoordinates={latitude:accountProfile?.latitude??deliveryAddress?.latitude??null,longitude:accountProfile?.longitude??deliveryAddress?.longitude??null};
  f.elements.deliveryArea.value=accountProfile?.delivery_area||deliveryAddress.area;
  f.elements.customerName.value=accountProfile?.full_name||accountUser?.user_metadata?.full_name||'';
  f.elements.customerPhone.value=accountProfile?.phone||accountUser?.user_metadata?.phone||'';
@@ -443,6 +503,7 @@ async function openCheckout(mode='guest'){
  $('#placeOrderButton').textContent='Place order';
  closeCart();
  $('#checkoutDialog').showModal();
+ initCheckoutMap();
  loadCheckoutDeliveryFee(subtotal);
  loadEftBankDetails();
 }
@@ -470,7 +531,7 @@ async function placeCustomerOrder(event){
    const {error:profileSaveError}=await db.rpc('save_my_customer_profile',{
     p_full_name:customerName,p_phone:customerPhone,p_address_line:streetAddress,
     p_gate_number:gateNumber||null,p_delivery_area:String(fd.get('deliveryArea')).trim(),
-    p_latitude:deliveryAddress?.latitude??null,p_longitude:deliveryAddress?.longitude??null
+    p_latitude:checkoutCoordinates.latitude,p_longitude:checkoutCoordinates.longitude
    });
    if(profileSaveError)throw profileSaveError;
   }
@@ -481,8 +542,8 @@ async function placeCustomerOrder(event){
    p_address_line:fullAddress,
    p_delivery_area:String(fd.get('deliveryArea')).trim(),
    p_delivery_instructions:String(fd.get('deliveryInstructions')||'').trim()||null,
-   p_latitude:deliveryAddress?.latitude??null,
-   p_longitude:deliveryAddress?.longitude??null,
+   p_latitude:checkoutCoordinates.latitude,
+   p_longitude:checkoutCoordinates.longitude,
    p_items:items,
    p_customer_note:String(fd.get('customerNote')||'').trim()||null
   });
@@ -514,6 +575,10 @@ function updateCartLocation(){const label=$('#cartLocation');if(label)label.text
 function openCart(){$('#overlay').hidden=false;$('#cartDrawer').classList.add('open');$('#cartDrawer').setAttribute('aria-hidden','false');document.body.classList.add('cart-open');updateCartLocation();$('#closeCart').focus();}
 function closeCart(){$('#overlay').hidden=true;$('#cartDrawer').classList.remove('open');$('#cartDrawer').setAttribute('aria-hidden','true');document.body.classList.remove('cart-open');$('#openCart').focus();}
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('#cartDrawer').classList.contains('open'))closeCart();});
+$('#checkoutAddressLine').addEventListener('input',()=>{clearCheckoutMapPin();$('#checkoutMapStatus').textContent='Address changed. Find it on the map or add a new GPS pin.';});
+$('#checkoutArea').addEventListener('input',()=>{clearCheckoutMapPin();$('#checkoutMapStatus').textContent='Delivery area changed. Recheck the delivery pin.';});
+$('#checkoutUseGps').addEventListener('click',useCheckoutGps);
+$('#checkoutFindAddress').addEventListener('click',geocodeCheckoutAddress);
 $('#deliveryArea').addEventListener('input',()=>{if($('#deliveryLatitude').value||$('#deliveryLongitude').value){$('#deliveryLatitude').value='';$('#deliveryLongitude').value='';$('#gpsPinStatus').textContent='Area changed. Add a new GPS pin if you want to update the location too.';}});
 $('#deliveryAddressDialog').addEventListener('cancel',event=>event.preventDefault());
 $('#deliveryAddressForm').addEventListener('submit',saveDeliveryAddress);
