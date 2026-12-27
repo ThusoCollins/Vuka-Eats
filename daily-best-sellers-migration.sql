@@ -24,6 +24,7 @@ AS $$
   JOIN public.order_items AS oi ON oi.order_id = o.id
   JOIN public.products AS p ON p.id = oi.product_id
   JOIN public.stores AS s ON s.id = o.store_id
+  JOIN public.merchants AS m ON m.id = s.merchant_id AND m.verification_status = 'approved'
   CROSS JOIN local_day AS d
   WHERE p_delivery_area_key IS NOT NULL
     AND s.delivery_area_key = lower(regexp_replace(trim(p_delivery_area_key), '\s+', ' ', 'g'))
