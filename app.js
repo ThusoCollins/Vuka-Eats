@@ -2,6 +2,8 @@ const categories=[['All','ALL'],['Burgers','BURG'],['Pizza','PIZZA'],['Chicken',
 const CATEGORY_LABELS={burgers_fast_food:'Burgers',pizza:'Pizza',chicken:'Chicken',traditional_meals:'Traditional meals',kota_local:'Kota & local',drinks_desserts:'Drinks & desserts',bakery:'Bakery',other:'Other'};
 let stores=[];
 let products=[];
+let dailyBestSellerUnits=new Map();
+let selectedStoreSlug=new URLSearchParams(window.location.search).get('store');
 let activeCategory='All';
 let checkoutFeeReady=false,checkoutBankReady=false;
 let cart=[];
@@ -140,33 +142,30 @@ function renderStores(){
     const fallback=discoveryPhoto(category);
     const source=photo&&photo.image_url?photo.image_url:fallback;
     const area=String(s.delivery_area||deliveryAddress?.area||'').trim();
-    return '<article class="store-card">'+
+    return '<a class="store-card" href="?store='+encodeURIComponent(s.slug)+'" aria-label="View '+escapeHTML(s.name)+' menu">'+
       '<div class="store-visual">'+
         '<div class="store-art" aria-hidden="true">'+discoveryIllustration(cakes?'Bakery':s.categoryLabel)+'<span>'+escapeHTML(s.initials)+'</span></div>'+
         '<img class="discovery-photo" src="'+escapeHTML(source)+'" data-fallback="'+escapeHTML(fallback)+'" alt="'+escapeHTML(photo?.name||('Food from '+s.name))+'" loading="lazy" decoding="async">'+
         '<span class="store-badge '+(s.is_open?'is-open':'is-closed')+'">'+(s.is_open?'Taking orders':'Closed')+'</span>'+
         '<div class="store-photo-caption"><span class="store-photo-name">'+escapeHTML(s.name)+'</span><span class="store-photo-tagline">'+escapeHTML(area)+'</span></div>'+
       '</div>'+
-    '</article>';
+    '</a>';
   }).join(''):emptyStateMarkup('No kitchens in this area yet','Try another delivery area to see which food businesses are available.','','Choose another area','button');
   revealDiscoveryPhotos(grid);
 }
-function renderProducts(){
-  const grid=$('#productGrid');
-  if(!grid)return;
-  const filtered=products.filter(p=>activeCategory==='All'||p.categoryLabel===activeCategory);
-  grid.innerHTML=filtered.length?filtered.map(p=>{
-    const fallback=discoveryPhoto(p.categoryLabel);
-    const source=p.image_url?.trim()||fallback;
-    return '<article class="product-card">'+
-      '<div class="product-visual"><span class="product-fallback" aria-hidden="true">'+discoveryIllustration(p.categoryLabel)+escapeHTML(p.categoryLabel)+'</span>'+
-      '<img class="discovery-photo" src="'+escapeHTML(source)+'" data-fallback="'+escapeHTML(fallback)+'" alt="'+escapeHTML(p.name)+'" loading="lazy" decoding="async"></div>'+
-      '<div class="product-info"><small>'+escapeHTML(p.store)+'</small><h3>'+escapeHTML(p.name)+'</h3>'+
-      '<div class="product-bottom"><strong>'+money(p.price)+'</strong><button class="add-button" data-add="'+escapeHTML(p.id)+'">+ Add</button></div></div>'+
-    '</article>';
-  }).join(''):emptyStateMarkup('No dishes available just yet','Browse the food businesses in your area to see what is on their menus.','#storeGrid','Browse restaurants');
-  revealDiscoveryPhotos(grid);
-  document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>{
+function productCardMarkup(p){
+  const fallback=discoveryPhoto(p.categoryLabel);
+  const source=p.image_url?.trim()||fallback;
+  return '<article class="product-card">'+
+    '<div class="product-visual"><span class="product-fallback" aria-hidden="true">'+discoveryIllustration(p.categoryLabel)+escapeHTML(p.categoryLabel)+'</span>'+
+    '<img class="discovery-photo" src="'+escapeHTML(source)+'" data-fallback="'+escapeHTML(fallback)+'" alt="'+escapeHTML(p.name)+'" loading="lazy" decoding="async"></div>'+
+    '<div class="product-info"><small>'+escapeHTML(p.store)+'</small><h3>'+escapeHTML(p.name)+'</h3>'+
+    '<div class="product-bottom"><strong>'+money(p.price)+'</strong><button class="add-button" data-add="'+escapeHTML(p.id)+'" '+(p.storeIsOpen?'':'disabled title="This restaurant is currently closed"')+'>'+(p.storeIsOpen?'+ Add':'Closed')+'</button></div></div>'+
+  '</article>';
+}
+function bindAddButtons(container){
+  if(!container)return;
+  container.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>{
     if(!addToCart(b.dataset.add))return;
     const original=b.textContent;
     b.textContent='Added';
@@ -175,14 +174,50 @@ function renderProducts(){
     window.setTimeout(()=>{b.textContent=original;b.removeAttribute('aria-label');b.classList.remove('is-added');},1300);
   }));
 }
+function renderProducts(){
+  const grid=$('#productGrid');
+  if(!grid)return;
+  const filtered=products.filter(p=>p.storeIsOpen&&(activeCategory==='All'||p.categoryLabel===activeCategory)&&dailyBestSellerUnits.has(String(p.id)))
+    .sort((a,b)=>(dailyBestSellerUnits.get(String(b.id))||0)-(dailyBestSellerUnits.get(String(a.id))||0));
+  grid.innerHTML=filtered.length?filtered.slice(0,8).map(productCardMarkup).join(''):
+    emptyStateMarkup('Today’s best-sellers will appear here','As customers place orders today, the most popular dishes will appear in this section.','#storeGrid','Browse restaurants');
+  revealDiscoveryPhotos(grid);
+  bindAddButtons(grid);
+}
+function renderSelectedStoreMenu(){
+  const section=$('#restaurantMenuSection');
+  if(!section)return;
+  const store=stores.find(s=>s.slug===selectedStoreSlug);
+  const homeSections=[$('.hero'),$('.store-section'),$('.product-section'),$('.merchant-banner')];
+  if(!selectedStoreSlug){section.hidden=true;homeSections.forEach(node=>{if(node)node.hidden=false;});return;}
+  homeSections.forEach(node=>{if(node)node.hidden=true;});
+  section.hidden=false;
+  if(!store){
+    $('#restaurantMenuName').textContent='Restaurant not found';
+    $('#restaurantMenuArea').textContent='';
+    $('#restaurantMenuStatus').textContent='';
+    $('#restaurantMenuGrid').innerHTML='<p class="muted">This restaurant is not available in the selected delivery area.</p>';
+    return;
+  }
+  $('#restaurantMenuName').textContent=store.name;
+  $('#restaurantMenuArea').textContent=store.delivery_area||deliveryAddress?.area||'';
+  $('#restaurantMenuStatus').textContent=store.is_open?'Taking orders':'Currently closed';
+  const menu=products.filter(p=>String(p.store_id)===String(store.id));
+  const grid=$('#restaurantMenuGrid');
+  grid.innerHTML=menu.length?menu.map(productCardMarkup).join(''):
+    '<p class="muted">This restaurant has no available menu items right now.</p>';
+  revealDiscoveryPhotos(grid);
+  bindAddButtons(grid);
+}
 function bindEmptyStateActions(){
   document.querySelectorAll('[data-empty-location]').forEach(button=>button.addEventListener('click',openDeliveryAddressDialog));
 }
-function renderAll(){renderStores();renderProducts();bindEmptyStateActions();}
+function renderAll(){renderStores();renderProducts();renderSelectedStoreMenu();bindEmptyStateActions();}
 function showInfo(title,text,eyebrow='DASH EXPRESS'){$('#dialogTitle').textContent=title;$('#dialogText').textContent=text;$('#dialogEyebrow').textContent=eyebrow;const track=$('#trackOrderLink');if(track)track.hidden=true;$('#infoDialog').showModal();}
 function addToCart(id){
   const p=products.find(x=>String(x.id)===String(id));
   if(!p)return false;
+  if(p.storeIsOpen===false){showInfo('Restaurant closed','This restaurant is not currently taking orders. You can browse its menu and order when it reopens.','RESTAURANT STATUS');return false;}
   if(cart.length&&String(cart[0].store_id)!==String(p.store_id)){
     showInfo('One store per order','Your basket already contains items from another food business. Remove those items before ordering from a different store.','YOUR BASKET');
     return false;
@@ -214,7 +249,7 @@ function renderCart(){
 async function loadMarketplaceData(){
   const storeGrid=$('#storeGrid'),productGrid=$('#productGrid');
   if(!deliveryAddress?.area){
-    stores=[];products=[];renderAll();
+    stores=[];products=[];dailyBestSellerUnits=new Map();renderAll();
     if(storeGrid)storeGrid.innerHTML=emptyStateMarkup('Start with your delivery area','Choose an area to see the food businesses delivering nearby.','','Choose your area','button');
     if(productGrid)productGrid.innerHTML=emptyStateMarkup('Your menu is waiting','Choose your delivery area to see available dishes.','','Choose your area','button');
     bindEmptyStateActions();
@@ -244,11 +279,12 @@ async function loadMarketplaceData(){
     categoryLabel:categoryLabel(s.category),
     initials:String(s.name||'').trim().split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase()
   }));
-  const openStoreIds=stores.filter(s=>s.is_open).map(s=>s.id);
-  if(openStoreIds.length){
+  const storeIds=stores.map(s=>s.id);
+  dailyBestSellerUnits=new Map();
+  if(storeIds.length){
     const {data:productRows,error:productError}=await db.from('products')
       .select('id,store_id,category_id,name,description,price_cents,image_url,is_available,stock_quantity,category:product_categories(name,slug)')
-      .in('store_id',openStoreIds)
+      .in('store_id',storeIds)
       .eq('is_available',true)
       .order('name',{ascending:true});
     if(productError){
@@ -262,7 +298,7 @@ async function loadMarketplaceData(){
         .map(p=>{
           const store=storeById.get(String(p.store_id));
           const cat=p.category?.name||p.category?.slug||store?.category||'Other';
-          return {...p,store:store?.name||'Food business',price:Number(p.price_cents)/100,categoryLabel:categoryLabel(cat)};
+          return {...p,store:store?.name||'Food business',storeIsOpen:!!store?.is_open,price:Number(p.price_cents)/100,categoryLabel:categoryLabel(cat)};
         });
       if(productGrid&&!products.length)productGrid.innerHTML=emptyStateMarkup('No dishes available just yet','Browse the food businesses in your area to see what is on their menus.','#storeGrid','Browse restaurants');
     }
@@ -270,6 +306,9 @@ async function loadMarketplaceData(){
     products=[];
     if(productGrid)productGrid.innerHTML=emptyStateMarkup('No dishes available right now','Try another delivery area to find a kitchen taking orders.','','Choose another area','button');
   }
+  const {data:bestSellerRows,error:bestSellerError}=await db.rpc('get_daily_best_sellers',{p_delivery_area_key:areaKey,p_limit:8});
+  if(bestSellerError){console.error('Dash Express daily best-seller lookup failed:',bestSellerError);}
+  else dailyBestSellerUnits=new Map((bestSellerRows||[]).map(row=>[String(row.product_id),Number(row.units_sold)||0]));
   cart=loadCart();
   saveCart();
   renderAll();

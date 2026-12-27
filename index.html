@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#fffdf8" />
   <title>Dash Express | Food Delivery</title>
-  <link rel="stylesheet" href="./dispatch.css?v=restaurant-fullbleed-20261227" />
+  <link rel="stylesheet" href="./dispatch.css?v=restaurant-menus-20261227" />
 </head>
 <body>
   <header class="topbar">
@@ -38,6 +38,14 @@
         <a class="section-jump" href="#productGrid">Skip to dishes <span aria-hidden="true">↓</span></a>
       </div>
       <div class="store-grid" id="storeGrid"><p class="muted">Choose your delivery area to see food businesses.</p></div>
+    </section>
+    <section class="restaurant-menu-section" id="restaurantMenuSection" aria-labelledby="restaurantMenuName" hidden>
+      <a class="menu-back-link" href="./index.html#storeGrid">← Back to restaurants</a>
+      <div class="restaurant-menu-heading">
+        <div><span class="eyebrow dispatch-mark">Restaurant menu</span><h1 id="restaurantMenuName"></h1><p id="restaurantMenuArea"></p></div>
+        <span class="store-badge" id="restaurantMenuStatus"></span>
+      </div>
+      <div class="product-grid restaurant-menu-grid" id="restaurantMenuGrid"></div>
     </section>
     <section class="product-section" aria-labelledby="dishes-heading">
       <div class="section-heading">
@@ -167,6 +175,6 @@
   <dialog id="infoDialog"><form method="dialog"><button class="icon-button dialog-close" aria-label="Close">×</button><span class="eyebrow" id="dialogEyebrow">DASH EXPRESS</span><h2 id="dialogTitle">Coming next</h2><p id="dialogText">This feature is part of the next development phase.</p><a id="trackOrderLink" class="primary-button" href="track-order.html" hidden>Track this order</a><button class="primary-button">Close</button></form></dialog>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-client.js"></script>
-  <script src="app.js?v=restaurant-fullbleed-20261227"></script>
+  <script src="app.js?v=restaurant-menus-20261227"></script>
 </body>
 </html>
