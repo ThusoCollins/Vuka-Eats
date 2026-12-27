@@ -21,7 +21,7 @@ AS $$
   JOIN public.stores AS s ON s.id = o.store_id
   JOIN public.merchants AS m ON m.id = s.merchant_id AND m.verification_status = 'approved'
   CROSS JOIN local_day AS d
-  WHERE (p_delivery_area_key IS NULL OR s.delivery_area_key = lower(regexp_replace(trim(p_delivery_area_key), '\\s+', ' ', 'g')))
+  WHERE (p_delivery_area_key IS NULL OR s.delivery_area_key = lower(regexp_replace(trim(p_delivery_area_key), '\s+', ' ', 'g')))
     AND s.is_published = true AND s.is_open = true AND p.is_available = true
     AND o.created_at >= d.starts_at AND o.created_at < d.starts_at + interval '1 day'
     AND o.status::text NOT IN ('cancelled', 'failed')
