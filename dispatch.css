@@ -406,7 +406,7 @@ dialog textarea { resize: vertical; }
 }
 .store-card .store-visual::after {
   inset: 0;
-  background: linear-gradient(180deg, rgba(25,23,19,.08) 35%, rgba(25,23,19,.32) 100%);
+  background: linear-gradient(115deg, rgba(255,125,33,.25), rgba(169,59,11,.12)), linear-gradient(180deg, rgba(25,23,19,.08) 35%, rgba(25,23,19,.38) 100%);
   mix-blend-mode: normal;
 }
 .store-card .store-visual .discovery-photo {
