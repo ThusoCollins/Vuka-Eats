@@ -525,8 +525,7 @@ async function initialiseMarketplace(){
    }
   }
  }
- if(!deliveryAddress)openDeliveryAddressDialog();
- else await loadMarketplaceData();
+ await loadMarketplaceData();
  if(new URLSearchParams(window.location.search).get('checkout')==='account')openCheckout('account');
 }
 initialiseMarketplace();
