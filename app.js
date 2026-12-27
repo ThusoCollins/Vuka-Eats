@@ -75,35 +75,73 @@ function renderCategories(){
   categoryList.innerHTML=categories.map(([name,icon])=>`<button class="category-card ${activeCategory===name?'active':''}" data-category="${escapeHTML(name)}"><span class="category-icon">${escapeHTML(icon)}</span><strong>${escapeHTML(name)}</strong></button>`).join('');
   document.querySelectorAll('[data-category]').forEach(b=>b.addEventListener('click',()=>{activeCategory=b.dataset.category;renderCategories();renderAll()}));
 }
+// Artwork and photo selection use only the storefront data already in memory.
+const discoveryArt={
+  'Bakery':'M5 21h30M8 19v-7h24v7M10 12c3 3 6 3 10 0 4 3 7 3 10 0M20 12V7m0-4c-4 3-3 5 0 5s4-2 0-5Z',
+  'Burgers':'M6 12a14 9 0 0 1 28 0ZM6 16h28M6 20h28c0 4-2 6-6 6H12c-4 0-6-2-6-6ZM16 8h1m6-1h1',
+  'Pizza':'M8 5c7-3 17-3 24 0L21 27ZM10 9c6-2 13-2 19 0M17 13h1m5 2h1m-4 5h1',
+  'Chicken':'M16 18c-4-4-2-10 2-13 5-4 11-2 13 2s0 9-5 11c-2 1-4 1-6 0l-5 6a3 3 0 1 1-4-4 3 3 0 1 1 4-3ZM31 22l3 4m1-7 3 2',
+  'Traditional meals':'M5 13h30c0 9-6 13-15 13S5 22 5 13ZM14 9c3-2-2-4 0-6m6 6c3-2-2-4 0-6m6 6c3-2-2-4 0-6',
+  'Kota & local':'M7 13 20 4l13 9M7 13h26v8l-4 4H11l-4-4ZM11 17h18m-18 4h18',
+  'Drinks & desserts':'M9 9h15l-2 17H11Zm8 0 4-6h5M27 22l3 4 4-7h-7Zm0-3c-2-4 7-4 7 0'
+};
+function discoveryIllustration(category){
+  const path=Object.hasOwn(discoveryArt,category)?discoveryArt[category]:'M4 23h32M8 20a12 12 0 0 1 24 0ZM20 8V5m-2 0h4';
+  return `<svg viewBox="0 0 40 30" aria-hidden="true"><path d="${path}"/></svg>`;
+}
+function revealDiscoveryPhotos(grid){
+  grid.querySelectorAll('.discovery-photo').forEach(photo=>{
+    const reveal=()=>{if(photo.naturalWidth)photo.classList.add('is-ready');};
+    photo.addEventListener('load',reveal,{once:true});
+    if(photo.complete)reveal();
+  });
+}
 function renderStores(){
   const grid=$('#storeGrid');
   if(!grid)return;
   const filtered=stores.filter(s=>activeCategory==='All'||s.categoryLabel===activeCategory);
-  grid.innerHTML=filtered.length?filtered.map(s=>`<article class="store-card">
+  const photos=new Map();
+  products.forEach(product=>{
+    if(!product.image_url?.trim())return;
+    const key=String(product.store_id);
+    const photo=photos.get(key);
+    if(!photo||(photo.categoryLabel==='Drinks & desserts'&&product.categoryLabel!=='Drinks & desserts'))photos.set(key,product);
+  });
+  grid.innerHTML=filtered.length?filtered.map(s=>{
+    const photo=photos.get(String(s.id));
+    const cakes=/^ae cakes$/i.test(s.name.trim().replace(/\s+/g,' '));
+    const category=cakes?'Cakes & baking':(s.categoryLabel==='Other'?'Local kitchen':s.categoryLabel);
+    const tone=Array.from(s.name).reduce((value,char)=>(value*31+char.codePointAt(0))%4,0);
+    return `<article class="store-card" data-tone="${tone}">
     <div class="store-visual">
-      <span class="store-badge ${s.is_open?'is-open':'is-closed'}">${s.is_open?'OPEN':'CLOSED'}</span>
-      <span class="store-kind">${escapeHTML(s.categoryLabel)}</span>
-      <strong>${escapeHTML(s.initials)}</strong>
+      <div class="store-art" aria-hidden="true">${discoveryIllustration(cakes?'Bakery':s.categoryLabel)}<span>${escapeHTML(s.initials)}</span></div>
+      ${cakes?'<div class="store-cake-art" role="img" aria-label="Cake illustration"></div>':''}
+      ${photo?`<img class="discovery-photo" src="${escapeHTML(photo.image_url)}" alt="${escapeHTML(photo.name)}" loading="lazy" decoding="async">`:''}
+      ${cakes?'<span class="store-photo-credit">Cake illustration</span>':''}
+      <span class="store-badge ${s.is_open?'is-open':'is-closed'}">${s.is_open?'Taking orders':'Closed'}</span>
     </div>
     <div class="store-info">
+      <span class="store-kind">${escapeHTML(category)}</span>
       <h3>${escapeHTML(s.name)}</h3>
       <p>${escapeHTML(s.description||s.address||'Food available for delivery in '+(deliveryAddress?.area||'your area'))}</p>
-      <div class="store-meta"><span>${s.is_open?'Accepting orders':'Currently closed'}</span></div>
+      ${s.description&&s.address?`<p class="store-address">${escapeHTML(s.address)}</p>`:''}
     </div>
-  </article>`).join(''):'<p class="muted">No published food businesses are available in this area yet.</p>';
+  </article>`;}).join(''):'<p class="muted">No published food businesses are available in this area yet.</p>';
+  revealDiscoveryPhotos(grid);
 }
 function renderProducts(){
   const grid=$('#productGrid');
   if(!grid)return;
   const filtered=products.filter(p=>activeCategory==='All'||p.categoryLabel===activeCategory);
   grid.innerHTML=filtered.length?filtered.map(p=>`<article class="product-card">
-    <div class="product-visual"><span class="product-fallback" aria-hidden="true">${escapeHTML(p.categoryLabel)}</span>${p.image_url?`<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy">`:''}</div>
+    <div class="product-visual"><span class="product-fallback" aria-hidden="true">${discoveryIllustration(p.categoryLabel)}${escapeHTML(p.categoryLabel)}</span>${p.image_url?`<img class="discovery-photo" src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy" decoding="async">`:''}</div>
     <div class="product-info">
       <small>${escapeHTML(p.store)}</small>
       <h3>${escapeHTML(p.name)}</h3>
       <div class="product-bottom"><strong>${money(p.price)}</strong><button class="add-button" data-add="${escapeHTML(p.id)}">+ Add</button></div>
     </div>
   </article>`).join(''):'<p class="muted">No available dishes have been listed by food businesses in this area yet.</p>';
+  revealDiscoveryPhotos(grid);
   document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>addToCart(b.dataset.add)));
 }
 function renderAll(){renderStores();renderProducts();}
