@@ -149,7 +149,7 @@ function renderStores(){
         '<span class="store-badge '+(s.is_open?'is-open':'is-closed')+'">'+(s.is_open?'Taking orders':'Closed')+'</span>'+
         '<div class="store-photo-caption"><span class="store-photo-name">'+escapeHTML(s.name)+'</span><span class="store-photo-tagline">'+escapeHTML(area)+'</span></div>'+
       '</div>'+
-    '</article>';
+    '</a>';
   }).join(''):emptyStateMarkup('No kitchens in this area yet','Try another delivery area to see which food businesses are available.','','Choose another area','button');
   revealDiscoveryPhotos(grid);
 }
