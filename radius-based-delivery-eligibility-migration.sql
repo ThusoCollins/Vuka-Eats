@@ -433,6 +433,11 @@ BEGIN
   END IF;
 
   IF v_store.latitude IS NOT NULL AND v_store.longitude IS NOT NULL
+     AND (v_address.latitude IS NULL OR v_address.longitude IS NULL) THEN
+    RAISE EXCEPTION 'Add a delivery GPS pin or resolve your written address on the map before placing this order.';
+  END IF;
+
+  IF v_store.latitude IS NOT NULL AND v_store.longitude IS NOT NULL
      AND v_address.latitude IS NOT NULL AND v_address.longitude IS NOT NULL THEN
     v_customer_distance:=public.delivery_area_distance_km(
       v_store.latitude,v_store.longitude,v_address.latitude,v_address.longitude
