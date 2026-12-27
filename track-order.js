@@ -35,14 +35,14 @@ function renderRefundPanel(data){
 }
 function renderCancellationAction(data){
  if(data.status==='pending_payment')return '<div class="track-cancel-wrap"><p>Your EFT payment has not yet been verified. You can cancel this unpaid order immediately.</p><button id="cancelOrderButton" class="secondary-button" type="button">Cancel order</button></div>';
- if(data.status!=='placed'||data.payment_status!=='paid'||!data.payment_verified_at||data.refund)return '';
- const eligibleAt=new Date(data.payment_verified_at).getTime()+15*60*1000;
+ if(data.status!=='placed'||data.payment_status!=='paid'||!data.created_at||data.refund)return '';
+ const eligibleAt=new Date(data.created_at).getTime()+15*60*1000;
  const remaining=eligibleAt-Date.now();
  if(remaining>0){
   const minutes=Math.floor(remaining/60000),seconds=Math.floor((remaining%60000)/1000);
-  return '<div class="track-cancel-wrap"><strong>Waiting for food business acceptance</strong><p>You can request cancellation if the food business has not accepted your order after 15 minutes from payment verification. Time remaining: <strong>'+String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0')+'</strong>.</p></div>';
+  return '<div class="track-cancel-wrap"><strong>Waiting for food business acceptance</strong><p>You can request cancellation if the food business has not accepted your order 15 minutes after placing your order. Time remaining: <strong>'+String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0')+'</strong>.</p></div>';
  }
- return '<div class="track-cancel-wrap"><strong>Food business has not accepted your order</strong><p>More than 15 minutes have passed since your payment was verified. You can now request cancellation and a refund. The R10 service fee is non-refundable.</p><label for="cancelReason">Reason for cancellation</label><select id="cancelReason" required><option value="">Choose a reason</option><option value="The food business is taking too long to accept my order">The food business is taking too long to accept my order</option><option value="I no longer want this order">I no longer want this order</option><option value="I placed the order by mistake">I placed the order by mistake</option><option value="I cannot receive the order">I cannot receive the order</option><option value="Other">Other</option></select><input id="cancelOtherReason" type="text" maxlength="300" placeholder="Please explain" hidden><button id="cancelOrderButton" class="secondary-button" type="button">Request cancellation and refund</button></div>';
+ return '<div class="track-cancel-wrap"><strong>Food business has not accepted your order</strong><p>More than 15 minutes have passed since you placed your order. You can now request cancellation and a refund. The R10 service fee is non-refundable.</p><label for="cancelReason">Reason for cancellation</label><select id="cancelReason" required><option value="">Choose a reason</option><option value="The food business is taking too long to accept my order">The food business is taking too long to accept my order</option><option value="I no longer want this order">I no longer want this order</option><option value="I placed the order by mistake">I placed the order by mistake</option><option value="I cannot receive the order">I cannot receive the order</option><option value="Other">Other</option></select><input id="cancelOtherReason" type="text" maxlength="300" placeholder="Please explain" hidden><button id="cancelOrderButton" class="secondary-button" type="button">Request cancellation and refund</button></div>';
 }
 function renderPaymentPanel(data){
  if(data.status==='cancelled'||data.status==='failed'||data.refund)return '';
