@@ -140,6 +140,10 @@ try{
  try{localStorage.removeItem('dashExpressLastOrder');}catch(e){}
  const saved=JSON.parse(sessionStorage.getItem('dashExpressLastOrder')||'null');
  const token=query||(saved&&saved.token);
+ if(query){
+  try{sessionStorage.setItem('dashExpressLastOrder',JSON.stringify({token:query}));}catch(e){}
+  try{history.replaceState(null,'',location.pathname);}catch(e){}
+ }
  if(token){currentToken=token;$('trackingToken').value=token;if(db){check(token).catch(showError);trackingTimer=setInterval(()=>{if(currentToken)check(currentToken).catch(showError);},15000);}}
 }catch(e){}
 if(!db){$('trackMessage').textContent='The order tracking connection is unavailable. Refresh and try again.';$('trackMessage').hidden=false;}
