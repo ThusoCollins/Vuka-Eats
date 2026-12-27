@@ -84,7 +84,15 @@ Deno.serve(async (req) => {
     console.info("manage_staff_auth: administrator_check_result", { user_record_found: Boolean(actor), role: actor?.role || null, active: actor?.is_active ?? null, query_error: actorError?.message || null });
     if (actorError || actor?.role !== "admin" || actor?.is_active !== true) {
       console.error("manage_staff_auth: administrator_check_failed");
-      return jsonResponse({ error: "Active administrator access is required." }, 403);
+      return jsonResponse({
+        error: "Active administrator access is required.",
+        diagnostic: {
+          user_record_found: Boolean(actor),
+          role: actor?.role ?? null,
+          active: actor?.is_active ?? null,
+          query_error: actorError?.message ?? null,
+        },
+      }, 403);
     }
 
     let input;
