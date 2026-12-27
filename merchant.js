@@ -164,7 +164,7 @@ $('storeForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f
  if((lat===null)!==(lng===null))throw new Error('Enter both restaurant latitude and longitude.');
  if(lat!==null){const {error:locationError}=await db.rpc('merchant_update_store_location',{p_store_id:store.id,p_latitude:lat,p_longitude:lng});if(locationError)throw locationError;store.latitude=lat;store.longitude=lng;}
  else{$('merchantLocationStatus').textContent='Restaurant location not configured. New delivery-area requests will remain unavailable until it is set.';}
- $('storeHeading').textContent=store.name;message($('globalMessage'),'Store details saved.');}catch(err){message($('globalMessage'),err.message,true);}finally{b.disabled=false;}};
+ $('storeHeading').textContent=store.name;await loadServiceAreas();message($('globalMessage'),'Store details saved. Delivery-area eligibility has been refreshed.');}catch(err){message($('globalMessage'),err.message,true);}finally{b.disabled=false;}};
 $('merchantUseGps').addEventListener('click',useMerchantGps);
  ['storeLatitude','storeLongitude'].forEach(id=>$(id).addEventListener('change',()=>{const lat=Number($('storeLatitude').value),lng=Number($('storeLongitude').value);if($('storeLatitude').value!==''&&$('storeLongitude').value!==''&&lat>=-90&&lat<=90&&lng>=-180&&lng<=180)updateMerchantCoordinates(lat,lng);}));
  $('serviceAreaRequestForm').addEventListener('submit',requestServiceArea);$('refreshServiceAreas').onclick=loadServiceAreas;$('refreshMerchantNotifications').onclick=loadMerchantNotifications;
