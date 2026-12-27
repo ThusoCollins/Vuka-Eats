@@ -139,15 +139,14 @@ function renderStores(){
     const category=cakes?'Cakes & baking':(s.categoryLabel==='Other'?'Local kitchen':s.categoryLabel);
     const fallback=discoveryPhoto(category);
     const source=photo&&photo.image_url?photo.image_url:fallback;
+    const area=String(s.delivery_area||deliveryAddress?.area||'').trim();
     return '<article class="store-card">'+
       '<div class="store-visual">'+
         '<div class="store-art" aria-hidden="true">'+discoveryIllustration(cakes?'Bakery':s.categoryLabel)+'<span>'+escapeHTML(s.initials)+'</span></div>'+
         '<img class="discovery-photo" src="'+escapeHTML(source)+'" data-fallback="'+escapeHTML(fallback)+'" alt="'+escapeHTML(photo?.name||('Food from '+s.name))+'" loading="lazy" decoding="async">'+
         '<span class="store-badge '+(s.is_open?'is-open':'is-closed')+'">'+(s.is_open?'Taking orders':'Closed')+'</span>'+
-        '<div class="store-photo-caption"><span class="store-photo-name">'+escapeHTML(s.name)+'</span><span class="store-photo-tagline">Local food. Delivered fast.</span></div>'+
+        '<div class="store-photo-caption"><span class="store-photo-name">'+escapeHTML(s.name)+'</span><span class="store-photo-tagline">'+escapeHTML(area)+'</span></div>'+
       '</div>'+
-      '<div class="store-info"><span class="store-kind">'+escapeHTML(category)+'</span>'+
-      '<p>'+escapeHTML(s.description||s.address||'Food available for delivery in '+(deliveryAddress?.area||'your area'))+'</p></div>'+
     '</article>';
   }).join(''):emptyStateMarkup('No kitchens in this area yet','Try another delivery area to see which food businesses are available.','','Choose another area','button');
   revealDiscoveryPhotos(grid);
