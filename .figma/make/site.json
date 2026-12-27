@@ -1,0 +1,10 @@
+{
+  "description": "Dash Express helps customers access delivery services through a polished homepage that clearly presents its offerings and makes it easier to get started.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
