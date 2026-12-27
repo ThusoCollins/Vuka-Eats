@@ -141,12 +141,15 @@ function renderStores(){
     const category=cakes?'Cakes & baking':(s.categoryLabel==='Other'?'Local kitchen':s.categoryLabel);
     const fallback=discoveryPhoto(category);
     const source=photo&&photo.image_url?photo.image_url:fallback;
-    const area=String(s.delivery_area||deliveryAddress?.area||'').trim();
+    const area=String(s.delivery_area||'').trim();
+    const servesCustomerArea=!!(deliveryAddress?.area&&normaliseArea(s.delivery_area_key||s.delivery_area)===normaliseArea(deliveryAddress.area));
+    const areaLabel=deliveryAddress?.area?(servesCustomerArea?'Delivers to your area':'Outside your delivery area'):'Set delivery area to check';
     return '<a class="store-card" href="?store='+encodeURIComponent(s.slug)+'" aria-label="View '+escapeHTML(s.name)+' menu">'+
       '<div class="store-visual">'+
         '<div class="store-art" aria-hidden="true">'+discoveryIllustration(cakes?'Bakery':s.categoryLabel)+'<span>'+escapeHTML(s.initials)+'</span></div>'+
         '<img class="discovery-photo" src="'+escapeHTML(source)+'" data-fallback="'+escapeHTML(fallback)+'" alt="'+escapeHTML(photo?.name||('Food from '+s.name))+'" loading="lazy" decoding="async">'+
         '<span class="store-badge '+(s.is_open?'is-open':'is-closed')+'">'+(s.is_open?'Taking orders':'Closed')+'</span>'+
+        '<span class="store-area-badge '+(servesCustomerArea?'serves-area':'outside-area')+'">'+escapeHTML(areaLabel)+'</span>'+
         '<div class="store-photo-caption"><span class="store-photo-name">'+escapeHTML(s.name)+'</span><span class="store-photo-tagline">'+escapeHTML(area)+'</span></div>'+
       '</div>'+
     '</a>';
@@ -196,12 +199,14 @@ function renderSelectedStoreMenu(){
     $('#restaurantMenuName').textContent='Restaurant not found';
     $('#restaurantMenuArea').textContent='';
     $('#restaurantMenuStatus').textContent='';
-    $('#restaurantMenuGrid').innerHTML='<p class="muted">This restaurant is not available in the selected delivery area.</p>';
+    $('#restaurantMenuGrid').innerHTML='<p class="muted">This restaurant could not be found. Return to the homepage and choose another restaurant.</p>';
     return;
   }
   $('#restaurantMenuName').textContent=store.name;
-  $('#restaurantMenuArea').textContent=store.delivery_area||deliveryAddress?.area||'';
-  $('#restaurantMenuStatus').textContent=store.is_open?'Taking orders':'Currently closed';
+  $('#restaurantMenuArea').textContent=store.delivery_area||'Delivery area not specified';
+  const servesCustomerArea=!!(deliveryAddress?.area&&normaliseArea(store.delivery_area_key||store.delivery_area)===normaliseArea(deliveryAddress.area));
+  const areaStatus=deliveryAddress?.area?(servesCustomerArea?'Delivers to your area':'Outside your delivery area'):'Set delivery area to check';
+  $('#restaurantMenuStatus').textContent=(store.is_open?'Taking orders':'Currently closed')+' · '+areaStatus;
   const menu=products.filter(p=>String(p.store_id)===String(store.id));
   const grid=$('#restaurantMenuGrid');
   grid.innerHTML=menu.length?menu.map(productCardMarkup).join(''):
@@ -248,13 +253,6 @@ function renderCart(){
 }
 async function loadMarketplaceData(){
   const storeGrid=$('#storeGrid'),productGrid=$('#productGrid');
-  if(!deliveryAddress?.area){
-    stores=[];products=[];dailyBestSellerUnits=new Map();renderAll();
-    if(storeGrid)storeGrid.innerHTML=emptyStateMarkup('Start with your delivery area','Choose an area to see the food businesses delivering nearby.','','Choose your area','button');
-    if(productGrid)productGrid.innerHTML=emptyStateMarkup('Your menu is waiting','Choose your delivery area to see available dishes.','','Choose your area','button');
-    bindEmptyStateActions();
-    return;
-  }
   if(!db){
     if(storeGrid)storeGrid.innerHTML='<p class="muted">The marketplace connection is unavailable. Please refresh and try again.</p>';
     if(productGrid)productGrid.innerHTML='';
@@ -262,11 +260,9 @@ async function loadMarketplaceData(){
   }
   if(storeGrid)storeGrid.innerHTML='<p class="muted">Loading food businesses…</p>';
   if(productGrid)productGrid.innerHTML='<p class="muted">Loading available dishes…</p>';
-  const areaKey=normaliseArea(deliveryAddress.area);
   const {data:storeRows,error:storeError}=await db.from('stores')
     .select('id,merchant_id,name,slug,description,category,address,phone,is_open,is_published,delivery_area,delivery_area_key')
     .eq('is_published',true)
-    .eq('delivery_area_key',areaKey)
     .order('name',{ascending:true});
   if(storeError){
     console.error('Dash Express store lookup failed:',storeError);
@@ -300,13 +296,13 @@ async function loadMarketplaceData(){
           const cat=p.category?.name||p.category?.slug||store?.category||'Other';
           return {...p,store:store?.name||'Food business',storeIsOpen:!!store?.is_open,price:Number(p.price_cents)/100,categoryLabel:categoryLabel(cat)};
         });
-      if(productGrid&&!products.length)productGrid.innerHTML=emptyStateMarkup('No dishes available just yet','Browse the food businesses in your area to see what is on their menus.','#storeGrid','Browse restaurants');
+      if(productGrid&&!products.length)productGrid.innerHTML=emptyStateMarkup('No dishes available just yet','Browse the published food businesses to see what is on their menus.','#storeGrid','Browse restaurants');
     }
   }else{
     products=[];
-    if(productGrid)productGrid.innerHTML=emptyStateMarkup('No dishes available right now','Try another delivery area to find a kitchen taking orders.','','Choose another area','button');
+    if(productGrid)productGrid.innerHTML=emptyStateMarkup('No dishes available right now','There are no published menu items available at the moment.','#storeGrid','Browse restaurants');
   }
-  const {data:bestSellerRows,error:bestSellerError}=await db.rpc('get_daily_best_sellers',{p_delivery_area_key:areaKey,p_limit:8});
+  const {data:bestSellerRows,error:bestSellerError}=await db.rpc('get_daily_best_sellers',{p_delivery_area_key:null,p_limit:8});
   if(bestSellerError){console.error('Dash Express daily best-seller lookup failed:',bestSellerError);}
   else dailyBestSellerUnits=new Map((bestSellerRows||[]).map(row=>[String(row.product_id),Number(row.units_sold)||0]));
   cart=loadCart();
