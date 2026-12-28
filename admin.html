@@ -4,16 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111111">
-  <title>Dash Express | Admin Dashboard</title>
+  <title>Admin sandbox | Dash Express</title>
   <link rel="stylesheet" href="admin.css?v=no-form-zoom-20261219">
-<style>.brand-logo{display:block;width:160px;max-width:100%;height:64px;object-fit:contain;box-sizing:border-box;background:#FFFFFF;border-radius:8px;padding:4px}</style>
-<link rel="stylesheet" href="./dash-ui.css">
+  <link rel="stylesheet" href="./portal.css">
 </head>
-<body class="dash-portal">
+<body class="dash-portal portal-sandbox">
+  <a class="portal-skip" href="#portal-main">Skip to content</a>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-      <a class="brand" href="index.html" aria-label="Dash Express home"><img class="brand-logo" src="dash-express-logo.svg" alt="Dash Express"></a>
-      <div class="workspace-label">PLATFORM MANAGEMENT</div>
+      <a class="brand portal-brand" href="index.html" aria-label="Dash Express home"><img class="brand-logo" src="./dispatch-logo.webp" alt="Dash Express" width="640" height="231"></a>
+      <div class="workspace-label">ADMIN SANDBOX</div>
       <nav class="side-nav" aria-label="Admin navigation">
         <button class="nav-item active" data-view="overview"><span class="nav-code">OV</span>Overview</button>
         <button class="nav-item" data-view="orders"><span class="nav-code">OR</span>Orders <span class="nav-count" id="navOrders">4</span></button>
@@ -24,18 +24,18 @@
       </nav>
       <div class="sidebar-bottom">
         <div class="admin-card"><span class="admin-avatar">AD</span><div><strong>Platform Admin</strong><small>Demo administrator</small></div></div>
-        <a class="back-link" href="index.html">Back to marketplace</a>
+        <a class="back-link" href="index.html">Back to storefront</a>
       </div>
     </aside>
 
-    <main class="main-area">
+    <main class="main-area" id="portal-main" tabindex="-1">
       <header class="topbar">
-        <button class="mobile-menu" id="mobileMenu" type="button" aria-expanded="false">Menu</button>
-        <div class="heading-wrap"><span class="eyebrow">DASH EXPRESS CONTROL CENTRE</span><h1 id="pageTitle">Overview</h1></div>
+        <button class="mobile-menu" id="mobileMenu" type="button" aria-expanded="false" aria-controls="sidebar">Menu</button>
+        <div class="heading-wrap"><span class="eyebrow">ADMIN SANDBOX</span><h1 id="pageTitle">Overview</h1></div>
         <div class="topbar-right"><span class="demo-label">DEMO DATA</span><span class="top-avatar">AD</span></div>
       </header>
 
-      <div class="demo-notice"><strong>Prototype mode</strong><span>Actions are saved only in this browser. No real accounts, orders or payments are affected.</span></div>
+      <div class="demo-notice"><div><strong>Demo workspace</strong><span>Changes stay in this browser and never affect live accounts, orders or payments.</span></div><a class="portal-link" href="financial-dashboard.html">Open live administration</a></div>
 
       <section class="view active" id="view-overview">
         <div class="welcome-row"><div><h2>Platform overview</h2><p>Monitor marketplace activity across all service areas.</p></div><span class="date-chip" id="todayLabel">Today</span></div>
@@ -54,25 +54,25 @@
 
       <section class="view" id="view-orders">
         <div class="section-intro"><div><h2>Order management</h2><p>Review orders and move them through the delivery workflow.</p></div><span class="small-note">Sample records</span></div>
-        <div class="toolbar"><input id="orderSearch" class="search-input" type="search" placeholder="Search order, store or customer"><select id="orderFilter" aria-label="Filter orders"><option value="all">All statuses</option><option>Placed</option><option>Accepted</option><option>Preparing</option><option>Ready for pickup</option><option>In transit</option><option>Delivered</option><option>Cancelled</option></select></div>
+        <div class="toolbar"><input id="orderSearch" class="search-input" type="search" aria-label="Search orders" placeholder="Search order, store or customer"><select id="orderFilter" aria-label="Filter orders"><option value="all">All statuses</option><option>Placed</option><option>Accepted</option><option>Preparing</option><option>Ready for pickup</option><option>In transit</option><option>Delivered</option><option>Cancelled</option></select></div>
         <section class="panel"><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Store</th><th>Total</th><th>Placed</th><th>Status</th><th>Update status</th></tr></thead><tbody id="ordersTable"></tbody></table></div></section>
       </section>
 
       <section class="view" id="view-merchants">
         <div class="section-intro"><div><h2>Merchant applications</h2><p>Review businesses requesting access to the marketplace.</p></div><a class="primary-button" href="merchant-review.html">Open live application review</a></div><span class="small-note">The live review workspace requires an administrator account.</span>
-        <div class="toolbar"><input id="merchantSearch" class="search-input" type="search" placeholder="Search business or contact"><select id="merchantFilter" aria-label="Filter merchant applications"><option value="all">All applications</option><option value="Pending">Pending</option><option value="Approved">Approved</option><option value="Rejected">Rejected</option></select></div>
+        <div class="toolbar"><input id="merchantSearch" class="search-input" type="search" aria-label="Search merchant applications" placeholder="Search business or contact"><select id="merchantFilter" aria-label="Filter merchant applications"><option value="all">All applications</option><option value="Pending">Pending</option><option value="Approved">Approved</option><option value="Rejected">Rejected</option></select></div>
         <div class="record-list" id="merchantList"></div>
       </section>
 
       <section class="view" id="view-drivers">
         <div class="section-intro"><div><h2>Driver applications</h2><p>Review applicant details before granting driver access.</p></div><span class="small-note">Sample applications</span></div>
-        <div class="toolbar"><input id="driverSearch" class="search-input" type="search" placeholder="Search driver or area"><select id="driverFilter" aria-label="Filter driver applications"><option value="all">All applications</option><option value="Pending">Pending</option><option value="Approved">Approved</option><option value="Rejected">Rejected</option></select></div>
+        <div class="toolbar"><input id="driverSearch" class="search-input" type="search" aria-label="Search driver applications" placeholder="Search driver or area"><select id="driverFilter" aria-label="Filter driver applications"><option value="all">All applications</option><option value="Pending">Pending</option><option value="Approved">Approved</option><option value="Rejected">Rejected</option></select></div>
         <div class="record-list" id="driverList"></div>
       </section>
 
       <section class="view" id="view-customers">
         <div class="section-intro"><div><h2>Customer accounts</h2><p>View sample customer accounts and their account status.</p></div><span class="small-note">Sample records</span></div>
-        <div class="toolbar"><input id="customerSearch" class="search-input" type="search" placeholder="Search customer name or email"></div>
+        <div class="toolbar"><input id="customerSearch" class="search-input" type="search" aria-label="Search customer accounts" placeholder="Search customer name or email"></div>
         <section class="panel"><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Email</th><th>Area</th><th>Orders</th><th>Account</th><th>Action</th></tr></thead><tbody id="customersTable"></tbody></table></div></section>
       </section>
 
