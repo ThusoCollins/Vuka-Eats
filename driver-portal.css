@@ -204,3 +204,172 @@
 .dash-portal #authPanel #authResult {
   font-family: var(--dash-body) !important;
 }
+
+/* Driver registration page layout: keep each page state visually complete. */
+.dash-portal .shell {
+  width: min(100%, 1120px);
+  margin-inline: auto;
+}
+.dash-portal .shell > .intro {
+  width: min(100%, 760px);
+  margin: 0 auto 22px;
+}
+.dash-portal #authPanel {
+  width: min(100%, 760px);
+  max-width: 760px;
+  margin: 0 auto 28px !important;
+  padding: clamp(22px, 3.2vw, 34px) !important;
+  border: 1px solid var(--dash-line) !important;
+  border-top: 4px solid var(--dash-orange) !important;
+  border-radius: 16px !important;
+  background: var(--dash-surface) !important;
+  box-shadow: var(--dash-shadow) !important;
+}
+/* The supporting application sidebar belongs to the application state,
+   not the sign-in/create-account state. */
+.dash-portal .shell:has(#authPanel:not([hidden])) .layout {
+  display: none !important;
+}
+.dash-portal .shell:has(#authPanel:not([hidden])) > .intro {
+  margin-bottom: 22px;
+}
+.dash-portal .shell:has(#applicationPanel:not([hidden])) > .intro {
+  width: 100%;
+  max-width: none;
+  margin-bottom: 22px;
+}
+.dash-portal .shell:has(#applicationPanel:not([hidden])) .layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, .8fr);
+  align-items: start;
+  gap: clamp(16px, 2.5vw, 26px);
+}
+.dash-portal #applicationPanel {
+  min-width: 0;
+  padding: clamp(20px, 3vw, 30px);
+  border-top: 4px solid var(--dash-orange);
+}
+.dash-portal #applicationPanel .form-grid {
+  gap: 18px 16px;
+}
+.dash-portal #applicationPanel .field {
+  min-width: 0;
+}
+.dash-portal #applicationPanel .actions {
+  align-items: center;
+}
+.dash-portal .side {
+  min-width: 0;
+  gap: 16px;
+}
+.dash-portal .side .panel {
+  padding: 22px;
+}
+.dash-portal .side .panel h2 {
+  margin: 0 0 10px;
+  font-family: var(--dash-display);
+  font-size: 25px;
+  line-height: 1.1;
+}
+.dash-portal .side ul {
+  margin-top: 10px;
+  padding-left: 19px;
+  font-family: var(--dash-body);
+  font-size: 13px;
+  line-height: 1.75;
+}
+.dash-portal .side .notice {
+  padding: 17px 18px;
+  border-radius: 12px;
+  font-family: var(--dash-body);
+  font-size: 13px;
+}
+.dash-portal .side .notice strong {
+  display: inline-block;
+  margin-bottom: 4px;
+  font-family: var(--dash-body);
+  font-weight: 800;
+}
+.dash-portal #authPanel .auth-tabs {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 22px 0;
+  padding: 5px;
+  border: 1px solid var(--dash-line);
+  border-radius: 11px;
+  background: var(--dash-soft) !important;
+}
+.dash-portal #authPanel .auth-tabs .auth-tab {
+  min-height: 46px;
+  padding: 11px 14px;
+  border: 1px solid transparent !important;
+  border-radius: 8px;
+  background: transparent !important;
+  color: var(--dash-muted) !important;
+  box-shadow: none !important;
+  font: 700 14px/1.3 var(--dash-body) !important;
+}
+.dash-portal #authPanel .auth-tabs .auth-tab.active {
+  background: var(--dash-orange) !important;
+  border-color: var(--dash-orange) !important;
+  color: var(--dash-ink) !important;
+}
+.dash-portal #authPanel .auth-form {
+  gap: 17px;
+}
+.dash-portal #authPanel .auth-form h3 {
+  margin: 0 0 2px;
+}
+.dash-portal #authPanel .auth-form .field {
+  gap: 7px;
+}
+.dash-portal #authPanel .auth-form label {
+  color: var(--dash-ink) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+.dash-portal #authPanel .auth-form input {
+  min-height: 48px;
+  padding: 12px 14px;
+  border-color: var(--dash-field) !important;
+  border-radius: 9px !important;
+  background: var(--dash-surface) !important;
+  color: var(--dash-ink) !important;
+}
+.dash-portal #authPanel .auth-form .actions {
+  margin-top: 4px;
+}
+.dash-portal #authPanel .auth-form .primary {
+  min-height: 48px;
+  padding: 13px 22px;
+  border-radius: 9px;
+}
+.dash-portal #authPanel #authResult {
+  margin-top: 18px;
+  border: 1px solid var(--dash-line);
+  border-radius: 10px;
+  background: var(--dash-soft) !important;
+  color: var(--dash-muted) !important;
+}
+@media (max-width: 760px) {
+  .dash-portal .shell { padding: 26px 16px 48px; }
+  .dash-portal .shell:has(#applicationPanel:not([hidden])) .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dash-portal #authPanel { padding: 22px !important; }
+  .dash-portal .side { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .dash-portal .shell { padding: 20px 13px 38px; }
+  .dash-portal .shell > .intro { margin-bottom: 16px; }
+  .dash-portal #authPanel { padding: 19px !important; }
+  .dash-portal #authPanel .auth-tabs { margin: 18px 0; }
+  .dash-portal #authPanel .auth-tabs .auth-tab { padding-inline: 8px; }
+  .dash-portal #authPanel .auth-form .primary { width: 100%; }
+  .dash-portal #applicationPanel .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .dash-portal #applicationPanel .field.full { grid-column: auto; }
+  .dash-portal .topbar { gap: 10px; padding-inline: 13px; }
+  .dash-portal .topbar .brand-name { font-size: 14px; }
+  .dash-portal .topbar .back-link { padding-inline: 9px; font-size: 12px; }
+}
