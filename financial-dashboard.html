@@ -11,7 +11,7 @@
 <body class="dash-portal">
 <header><a href="index.html"><img src="dash-express-logo.svg" alt="Dash Express"></a><nav><a href="delivery-fees.html">Delivery fees</a><a href="merchant-review.html">Merchants</a><a href="store-review.html">Stores</a><a href="driver-review.html">Drivers</a></nav></header>
 <main>
-<section id="loginPanel" class="panel login-panel">
+<section id="loginPanel" class="panel login-panel" hidden>
 <span class="eyebrow">PLATFORM ADMINISTRATION</span>
 <h1>Financial management</h1>
 <p>Sign in with your administrator account to view financial records and manage driver payouts.</p>
@@ -111,7 +111,7 @@
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-client.js?v=admin-session-20261228"></script>
-<script src="financial-dashboard.js?v=admin-session-20261228"></script>
+<script src="supabase-client.js?v=admin-auth-gate-20261228"></script>
+<script src="financial-dashboard.js?v=admin-auth-gate-20261228"></script>
 </body>
 </html>
