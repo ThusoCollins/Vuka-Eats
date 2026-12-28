@@ -7,8 +7,9 @@ function nice(value){return String(value||'').replaceAll('_',' ').replace(/\b\w/
 function money(cents){return 'R'+(Number(cents||0)/100).toFixed(2);}
 async function checkAdmin(session){
  if(!session){authPanel.hidden=false;workspace.hidden=true;return;}
- const {data,error}=await db.from('users').select('role,full_name').eq('id',session.user.id).single();
- if(error||data?.role!=='admin'){authPanel.hidden=false;workspace.hidden=true;note(authMessage,'This account does not have administrator access.',true);await db.auth.signOut();return;}
+ const access=await window.vukaAdminAccess(session);
+ if(!access.authorized){authPanel.hidden=false;workspace.hidden=true;note(authMessage,access.reason==='verification_error'?'Could not verify administrator access: '+access.error.message:access.reason==='not_admin'?'This account does not have administrator access.':'Your administrator session has expired. Please sign in again.',true);return;}
+ const data=access.profile;
  authPanel.hidden=true;workspace.hidden=false;$('adminIdentity').textContent='Signed in as '+(data.full_name||session.user.email)+' (administrator)';await loadStores();
 }
 async function loadStores(){
