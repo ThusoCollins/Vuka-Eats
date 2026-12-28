@@ -154,3 +154,53 @@
 .dash-portal .brand-name b {
   color: var(--dash-ember) !important;
 }
+
+/* Driver registration: finish the Figma typography and header treatment.
+   The page retains legacy inline rules; these scoped overrides make the shared
+   Manrope / Barlow Condensed system authoritative without touching its JS. */
+.dash-portal > header.topbar {
+  background: var(--dash-surface) !important;
+  color: var(--dash-ink) !important;
+}
+.dash-portal > header.topbar :is(.brand, .brand-name, .top-link, .back-link) {
+  color: var(--dash-ink) !important;
+}
+.dash-portal > header.topbar .brand-name b {
+  color: var(--dash-ember) !important;
+}
+.dash-portal #authPanel h2 {
+  color: var(--dash-ink) !important;
+  font-family: var(--dash-display) !important;
+  font-size: clamp(28px, 3vw, 36px) !important;
+  font-weight: 800 !important;
+  letter-spacing: -.015em !important;
+  line-height: 1.06 !important;
+}
+.dash-portal #authPanel .auth-form h3 {
+  color: var(--dash-ink) !important;
+  font-family: var(--dash-display) !important;
+  font-size: clamp(23px, 2.5vw, 29px) !important;
+  font-weight: 700 !important;
+  line-height: 1.15 !important;
+}
+.dash-portal #authPanel .auth-tabs .auth-tab,
+.dash-portal #authPanel .auth-form :is(input, button, select, textarea) {
+  font-family: var(--dash-body) !important;
+}
+.dash-portal #authPanel .auth-form input {
+  font-size: 16px !important;
+  font-weight: 500 !important;
+}
+.dash-portal #authPanel .auth-tabs .auth-tab {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+}
+.dash-portal #authPanel .auth-form .primary {
+  font-size: 14px !important;
+  font-weight: 800 !important;
+}
+.dash-portal #authPanel .subtext,
+.dash-portal #authPanel .auth-form label,
+.dash-portal #authPanel #authResult {
+  font-family: var(--dash-body) !important;
+}
