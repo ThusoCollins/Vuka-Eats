@@ -135,3 +135,22 @@
   .dash-portal .shell { padding-top: 24px; }
   .dash-portal :is(.driver-login,#authPanel) { padding: 20px !important; }
 }
+
+/* Higher-specificity corrections for legacy registration-page declarations. */
+.dash-portal #authPanel .auth-tabs .auth-tab.active {
+  background: var(--dash-orange) !important;
+  border-color: var(--dash-orange) !important;
+  color: var(--dash-ink) !important;
+}
+.dash-portal #authPanel .auth-form .primary {
+  background: var(--dash-orange) !important;
+  border-color: transparent !important;
+  color: var(--dash-ink) !important;
+}
+.dash-portal #authPanel .auth-form input:focus {
+  outline: 2px solid var(--dash-orange) !important;
+  border-color: var(--dash-orange) !important;
+}
+.dash-portal .brand-name b {
+  color: var(--dash-ember) !important;
+}
