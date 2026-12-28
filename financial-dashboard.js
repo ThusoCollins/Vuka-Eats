@@ -221,6 +221,6 @@ function showAdminSection(name){
 document.querySelectorAll('[data-admin-section]').forEach(button=>button.addEventListener('click',()=>showAdminSection(button.dataset.adminSection)));
 $('#signOut').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
 if(!db){note($('#loginMessage'),'Supabase did not initialise. Check the client configuration.',true);return;}
-db.auth.getSession().then(({data,error})=>{if(error)note($('#loginMessage'),error.message,true);else checkAdmin(data.session);});
+db.auth.getSession().then(({data,error})=>{if(error){$('#loginPanel').hidden=false;note($('#loginMessage'),error.message,true);}else checkAdmin(data.session);});
 db.auth.onAuthStateChange((_event,session)=>setTimeout(()=>checkAdmin(session),0));
 })();
