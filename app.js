@@ -6,6 +6,8 @@ let dailyBestSellerUnits=new Map();
 let storeAreaAvailability=new Map();
 let selectedStoreSlug=new URLSearchParams(window.location.search).get('store');
 let activeCategory='All';
+const finder={query:'',budget:null,kitchen:null};
+let kitchensWithDishes=new Set();
 let checkoutFeeReady=false,checkoutBankReady=false;
 let cart=[];
 const $=s=>document.querySelector(s);
@@ -128,10 +130,22 @@ function emptyStateMarkup(title,message,action,label,kind='link'){
     '<svg viewBox="0 0 64 52" aria-hidden="true"><path d="M8 18 32 5l24 13v27H8zM8 18h48M20 18v27m24-27v27M25 30h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 38h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'+
     '<h3>'+escapeHTML(title)+'</h3><p>'+escapeHTML(message)+'</p>'+control+'</div>';
 }
+function matchFinder(...values){
+  const text=values.filter(Boolean).join(' ').toLocaleLowerCase('en-ZA');
+  return finder.query.split(/\s+/).every(word=>text.includes(word));
+}
+function matchingDishes(){
+  return products.filter(p=>(activeCategory==='All'||p.categoryLabel===activeCategory)
+    &&matchFinder(p.name,p.store,p.categoryLabel,p.description)
+    &&(finder.budget===null||p.price<=finder.budget)
+    &&(finder.kitchen===null||String(p.store_id)===finder.kitchen));
+}
 function renderStores(){
   const grid=$('#storeGrid');
   if(!grid)return;
-  const filtered=stores.filter(s=>activeCategory==='All'||s.categoryLabel===activeCategory);
+  const matchingStores=new Set(products.filter(p=>matchFinder(p.name,p.store,p.categoryLabel,p.description)).map(p=>String(p.store_id)));
+  const filtered=stores.filter(s=>(activeCategory==='All'||s.categoryLabel===activeCategory)
+    &&(matchFinder(s.name,s.categoryLabel,s.description,s.address)||matchingStores.has(String(s.id))));
   const photos=new Map();
   products.forEach(product=>{
     if(!product.image_url?.trim())return;
@@ -143,21 +157,26 @@ function renderStores(){
     const photo=photos.get(String(s.id));
     const cakes=/^ae cakes$/i.test(s.name.trim().replace(/\s+/g,' '));
     const category=cakes?'Cakes & baking':(s.categoryLabel==='Other'?'Local kitchen':s.categoryLabel);
-    const fallback=discoveryPhoto(category);
-    const source=photo&&photo.image_url?photo.image_url:fallback;
-    const area=String(s.delivery_area||'').trim();
+    const tone=Array.from(s.name).reduce((value,char)=>(value*31+char.codePointAt(0))%4,0);
     const servesCustomerArea=storeServesCustomerArea(s);
-    const areaLabel=deliveryAddress?.area?(servesCustomerArea?'Delivers to your area':'Outside your delivery area'):'Set delivery area to check';
-    return '<a class="store-card" href="?store='+encodeURIComponent(s.slug)+'" aria-label="View '+escapeHTML(s.name)+' menu">'+
-      '<div class="store-visual">'+
-        '<div class="store-art" aria-hidden="true">'+discoveryIllustration(cakes?'Bakery':s.categoryLabel)+'<span>'+escapeHTML(s.initials)+'</span></div>'+
-        '<img class="discovery-photo" src="'+escapeHTML(source)+'" data-fallback="'+escapeHTML(fallback)+'" alt="'+escapeHTML(photo?.name||('Food from '+s.name))+'" loading="lazy" decoding="async">'+
-        '<span class="store-badge '+(s.is_open?'is-open':'is-closed')+'">'+(s.is_open?'Taking orders':'Closed')+'</span>'+
-        '<span class="store-area-badge '+(servesCustomerArea?'serves-area':'outside-area')+'">'+escapeHTML(areaLabel)+'</span>'+
-        '<div class="store-photo-caption"><span class="store-photo-name">'+escapeHTML(s.name)+'</span><span class="store-photo-tagline">'+escapeHTML(area)+'</span></div>'+
-      '</div>'+
-    '</a>';
-  }).join(''):emptyStateMarkup('No kitchens in this area yet','Try another delivery area to see which food businesses are available.','','Choose another area','button');
+    const areaStatus=deliveryAddress?.area?(servesCustomerArea?'Delivers to your area':'Outside your delivery area'):'Set delivery area to check';
+    return `<article class="store-card" data-tone="${tone}">
+    <div class="store-visual">
+      <div class="store-art" aria-hidden="true">${discoveryIllustration(cakes?'Bakery':s.categoryLabel)}<span>${escapeHTML(s.initials)}</span></div>
+      ${cakes?'<div class="store-cake-art" role="img" aria-label="Cake illustration"></div>':''}
+      ${photo?`<img class="discovery-photo" src="${escapeHTML(photo.image_url)}" data-fallback="${escapeHTML(discoveryPhoto(category))}" alt="${escapeHTML(photo.name)}" loading="lazy" decoding="async">`:''}
+      ${cakes?'<span class="store-photo-credit">Cake illustration</span>':''}
+      <span class="store-badge ${s.is_open?'is-open':'is-closed'}">${s.is_open?'Taking orders':'Closed'}</span>
+    </div>
+    <div class="store-info">
+      <span class="store-kind">${escapeHTML(category)}</span>
+      <h3><a href="?store=${encodeURIComponent(s.slug)}" style="text-decoration:none">${escapeHTML(s.name)}</a></h3>
+      <p>${escapeHTML(s.description||s.address||'Food available for delivery in '+(deliveryAddress?.area||'your area'))}</p>
+      ${s.description&&s.address?`<p class="store-address">${escapeHTML(s.address)}</p>`:''}
+      <p class="store-address">${escapeHTML(areaStatus)}</p>
+      ${s.is_open&&kitchensWithDishes.has(String(s.id))?`<button type="button" class="store-menu-link" data-kitchen="${escapeHTML(s.id)}" aria-label="Browse the menu for ${escapeHTML(s.name)}">Browse menu <span aria-hidden="true">↗</span></button>`:''}
+    </div>
+  </article>`;}).join(''):`<p class="muted">${finder.query?'No kitchens match that search. Try a dish, cuisine or another name.':'No published food businesses are available in this area yet.'}</p>`;
   revealDiscoveryPhotos(grid);
 }
 function productCardMarkup(p){
@@ -165,7 +184,7 @@ function productCardMarkup(p){
   const source=p.image_url?.trim()||fallback;
   return '<article class="product-card">'+
     '<div class="product-visual"><span class="product-fallback" aria-hidden="true">'+discoveryIllustration(p.categoryLabel)+escapeHTML(p.categoryLabel)+'</span>'+
-    '<img class="discovery-photo" src="'+escapeHTML(source)+'" data-fallback="'+escapeHTML(fallback)+'" alt="'+escapeHTML(p.name)+'" loading="lazy" decoding="async"></div>'+
+    (p.image_url?.trim()?'<img class="discovery-photo" src="'+escapeHTML(source)+'" data-fallback="'+escapeHTML(fallback)+'" alt="'+escapeHTML(p.name)+'" loading="lazy" decoding="async">':'')+'</div>'+
     '<div class="product-info"><small>'+escapeHTML(p.store)+'</small><h3>'+escapeHTML(p.name)+'</h3>'+
     '<div class="product-bottom"><strong>'+money(p.price)+'</strong><button class="add-button" data-add="'+escapeHTML(p.id)+'" '+(p.storeIsOpen?'':'disabled title="This restaurant is currently closed"')+'>'+(p.storeIsOpen?'+ Add':'Closed')+'</button></div></div>'+
   '</article>';
@@ -184,10 +203,18 @@ function bindAddButtons(container){
 function renderProducts(){
   const grid=$('#productGrid');
   if(!grid)return;
-  const filtered=products.filter(p=>p.storeIsOpen&&(activeCategory==='All'||p.categoryLabel===activeCategory)&&dailyBestSellerUnits.has(String(p.id)))
-    .sort((a,b)=>(dailyBestSellerUnits.get(String(b.id))||0)-(dailyBestSellerUnits.get(String(a.id))||0));
-  grid.innerHTML=filtered.length?filtered.slice(0,8).map(productCardMarkup).join(''):
-    emptyStateMarkup('Today’s best-sellers will appear here','As customers place orders today, the most popular dishes will appear in this section.','#storeGrid','Browse restaurants');
+  const filtered=matchingDishes();
+  const scope=stores.find(s=>String(s.id)===finder.kitchen);
+  const hasFilters=!!(finder.query||finder.budget!==null||scope);
+  const results=$('#menuResults');
+  if(results){
+    results.hidden=!hasFilters;
+    results.textContent=hasFilters?`${filtered.length} ${filtered.length===1?'dish':'dishes'}${scope?' from '+scope.name:''}${finder.budget!==null?' · R'+finder.budget+' or less':''}`:'';
+    const clear=$('#clearKitchen');
+    if(clear)clear.hidden=!scope;
+  }
+  grid.innerHTML=filtered.length?filtered.map(productCardMarkup).join(''):
+    '<p class="muted">'+(hasFilters?'No dishes match these filters. Try a different search or price.':'No available dishes have been listed by food businesses in this area yet.')+'</p>';
   revealDiscoveryPhotos(grid);
   bindAddButtons(grid);
 }
@@ -195,7 +222,7 @@ function renderSelectedStoreMenu(){
   const section=$('#restaurantMenuSection');
   if(!section)return;
   const store=stores.find(s=>s.slug===selectedStoreSlug);
-  const homeSections=[$('.hero'),$('.store-section'),$('.product-section'),$('.merchant-banner')];
+  const homeSections=[$('.hero'),$('.dash-find'),$('.store-section'),$('.product-section'),$('.merchant-banner')];
   if(!selectedStoreSlug){section.hidden=true;homeSections.forEach(node=>{if(node)node.hidden=false;});return;}
   homeSections.forEach(node=>{if(node)node.hidden=true;});
   section.hidden=false;
@@ -218,10 +245,36 @@ function renderSelectedStoreMenu(){
   revealDiscoveryPhotos(grid);
   bindAddButtons(grid);
 }
+$('#menuSearch')?.addEventListener('input',event=>{
+  finder.query=event.target.value.trim().toLocaleLowerCase('en-ZA');
+  renderAll();
+});
+document.querySelectorAll('input[name="dashBudget"]').forEach(input=>input.addEventListener('change',()=>{
+  finder.budget=input.value===''?null:Number(input.value);
+  renderProducts();
+}));
+$('#storeGrid')?.addEventListener('click',event=>{
+  const button=event.target.closest('[data-kitchen]');
+  if(!button)return;
+  finder.kitchen=button.dataset.kitchen;
+  renderAll();
+  const heading=$('#dishes-heading');
+  heading.focus({preventScroll:true});
+  heading.scrollIntoView({block:'start'});
+});
+$('#clearKitchen')?.addEventListener('click',()=>{
+  finder.kitchen=null;
+  renderProducts();
+  $('#dishes-heading').focus({preventScroll:true});
+});
 function bindEmptyStateActions(){
   document.querySelectorAll('[data-empty-location]').forEach(button=>button.addEventListener('click',openDeliveryAddressDialog));
 }
-function renderAll(){renderStores();renderProducts();renderSelectedStoreMenu();bindEmptyStateActions();}
+function renderAll(){
+  kitchensWithDishes=new Set(products.map(p=>String(p.store_id)));
+  if(finder.kitchen!==null&&!stores.some(s=>String(s.id)===finder.kitchen))finder.kitchen=null;
+  renderStores();renderProducts();renderSelectedStoreMenu();bindEmptyStateActions();
+}
 function showInfo(title,text,eyebrow='DASH EXPRESS'){$('#dialogTitle').textContent=title;$('#dialogText').textContent=text;$('#dialogEyebrow').textContent=eyebrow;const track=$('#trackOrderLink');if(track)track.hidden=true;$('#infoDialog').showModal();}
 function addToCart(id){
   const p=products.find(x=>String(x.id)===String(id));
