@@ -1,0 +1,146 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+/* Shared presentation across the existing role-specific layouts. */
+body.dash-portal {
+  --portal-ink: #191713;
+  --portal-paper: #fffdf8;
+  --portal-white: #fff;
+  --portal-line: #e1d5c6;
+  --portal-field: #918373;
+  --portal-muted: #675b4f;
+  --portal-soft: #f5efe5;
+  --portal-orange: #ff7d21;
+  --portal-tint: #ffe5d1;
+  --portal-ember: #96380c;
+  --portal-display: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --portal-body: Manrope, system-ui, sans-serif;
+  --ink: var(--portal-ink) !important;
+  --line: var(--portal-line) !important;
+  --muted: var(--portal-muted) !important;
+  --ivory: var(--portal-paper) !important;
+  --soft: var(--portal-soft) !important;
+  --green: var(--portal-ember) !important;
+  background: var(--portal-paper);
+  color: var(--portal-ink);
+  font: 500 16px/1.55 var(--portal-body);
+  accent-color: var(--portal-ember);
+}
+
+.dash-portal [hidden] { display: none !important; }
+.dash-portal :focus-visible { outline: 3px solid var(--portal-ember); outline-offset: 3px; }
+.dash-portal :is(.portal-header, .sidebar) :focus-visible { outline-color: var(--portal-orange); }
+.dash-portal .portal-skip {
+  position: fixed; top: 8px; left: 10px; z-index: 100;
+  display: flex; align-items: center; min-height: 44px; padding: 8px 16px;
+  transform: translateY(calc(-100% - 16px)); border-radius: 8px;
+  background: var(--portal-ink); color: var(--portal-white); font-weight: 800;
+}
+.dash-portal .portal-skip:focus { transform: none; }
+.dash-portal main, .dash-portal main :is(section, aside, div)[id] { scroll-margin-top: 20px; min-width: 0; }
+
+.dash-portal .portal-header {
+  display: flex; flex-direction: row; justify-content: space-between; align-items: center;
+  flex-wrap: wrap; gap: 8px 20px; min-height: 72px; height: auto;
+  padding: 10px max(16px, calc((100% - 1180px) / 2));
+  border-bottom: 3px solid var(--portal-orange);
+  background: var(--portal-ink) !important; color: var(--portal-white);
+}
+.dash-portal .portal-brand {
+  display: inline-flex; flex: none; align-items: center; justify-content: center;
+  align-self: flex-start; min-height: 48px; padding: 4px 8px;
+  border-radius: 8px; background: var(--portal-white);
+}
+.dash-portal .portal-brand img {
+  display: block; width: clamp(104px, 18vw, 132px) !important; height: auto !important;
+  object-fit: contain; padding: 0; background: transparent;
+}
+.dash-portal .portal-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+.dash-portal .portal-links a, .dash-portal .portal-link {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 5px 10px;
+  border-radius: 8px; font-size: 14px; font-weight: 800; line-height: 1.25;
+  text-decoration: none; color: inherit;
+}
+.dash-portal .portal-header .portal-links a:hover { background: #42382d; color: white; }
+.dash-portal .portal-header .portal-links a[aria-current="page"] { background: var(--portal-orange); color: var(--portal-ink); }
+.dash-portal .portal-jumps { margin: 12px 0 18px; }
+.dash-portal .portal-jumps a, .dash-portal .portal-link { background: var(--portal-tint); color: var(--portal-ember); }
+.dash-portal :is(.portal-jumps a, .portal-link):hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.dash-portal :is(main h1, .topbar h1) { color: var(--portal-ink); font: 800 clamp(36px, 5vw, 58px)/.99 var(--portal-display); letter-spacing: -.025em; }
+.dash-portal :is(main h2, dialog h2) { color: var(--portal-ink); font: 800 clamp(25px, 3vw, 34px)/1.08 var(--portal-display); }
+.dash-portal .eyebrow { color: var(--portal-ember); font: 800 14px/1.35 var(--portal-body); letter-spacing: .075em; text-transform: uppercase; }
+.dash-portal .eyebrow::before {
+  content: ''; display: inline-block; width: 14px; height: 10px; margin-inline-end: 7px;
+  background: currentColor; clip-path: polygon(0 65%, 100% 0, 78% 100%, 0 100%);
+}
+.dash-portal :is(p, label, li, dt, dd, th, td, small, .detail, .notice, .muted, .subtext, .small-note, .message, .feedback, .form-message) { font-size: 14px; }
+.dash-portal :is(.muted, .subtext, .sub, .small-note, .hint, .intro p) { color: var(--portal-muted); }
+.dash-portal :is(.status, .status-badge, .order-update-status, .verified-tag, .count-pill, .updates-count, .demo-label, .nav-count, .tracking-current) { font-size: 12px; }
+.dash-portal :is(.panel, .account-panel, .profile-panel, .updates-panel, .application, .store-card, .order-card, .assignment-card, .metric-card, .metric, .stat-card, .overview-card, .track-shell, .history-card) {
+  min-width: 0; background: var(--portal-white); border-color: var(--portal-line);
+  border-radius: 14px; box-shadow: 0 5px 18px #3823180b;
+}
+.dash-portal :is(.metric-card, .metric, .stat-card, .overview-card) { border-top: 3px solid var(--portal-orange); }
+.dash-portal :is(#loginPanel, #authPanel).panel,
+.dash-portal .auth-panel { max-width: 510px; margin-inline: auto; border-top: 4px solid var(--portal-orange); }
+.dash-portal.portal-review #authPanel.panel { margin-inline: 0; }
+.dash-portal .detail { background: var(--portal-soft); }
+.dash-portal .detail strong { color: var(--portal-muted); font-size: 14px; text-transform: none; }
+.dash-portal :is(.overview-note, .side-note, .demo-notice) { background: var(--portal-tint); border-color: var(--portal-line); color: #67391d; }
+.dash-portal :is(.demo-notice, .page-heading, .section-head, .section-intro, .toolbar, .heading-actions, .availability-card) { flex-wrap: wrap; }
+.dash-portal .demo-notice { justify-content: space-between; }
+.dash-portal .demo-notice div { display: grid; gap: 4px; }
+.dash-portal .demo-notice strong { color: var(--portal-ink); }
+.dash-portal :is(.sub-link, .auth-mode-link, .driver-register-link a, .active-delivery-heading, .review-number, .price, .product-meta) { color: var(--portal-ember) !important; }
+
+.dash-portal :is(button, summary, .sub-link, .track-link, .text-link, .back-link) { min-height: 44px; font-family: inherit; font-size: 14px; }
+.dash-portal :is(button.primary, .primary-button, .approve-button, .track-link, .merchant-order-actions button:not(.secondary):not(.danger), .portal-header button:not([hidden])) {
+  background: var(--portal-orange) !important; color: var(--portal-ink) !important; border-color: var(--portal-orange) !important;
+  border-radius: 9px; font-weight: 800;
+}
+.dash-portal:is(.portal-finance, .portal-fees) main button:not(.admin-nav-item, .secondary, .danger, .danger-button) {
+  background: var(--portal-orange); color: var(--portal-ink); border-color: var(--portal-orange); border-radius: 9px;
+}
+.dash-portal :is(.secondary, .secondary-button, .outline-button) { border-radius: 9px; border-color: var(--portal-field); }
+.dash-portal :is(.primary, .primary-button, .approve-button, .track-link):hover:not(:disabled) { filter: brightness(1.09); }
+.dash-portal :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]), select, textarea) {
+  max-width: 100%; min-width: 0; min-height: 46px; border: 1px solid var(--portal-field);
+  border-radius: 8px; font-family: inherit; font-size: 16px !important;
+}
+.dash-portal .switch { min-height: 44px; }
+.dash-portal .switch:focus-within { outline: 3px solid var(--portal-ember); outline-offset: 3px; }
+.dash-portal .table-wrap { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+.dash-portal :is(th, td) { text-align: start; }
+.dash-portal th { background: var(--portal-soft); color: var(--portal-ink); }
+.dash-portal dialog { max-height: calc(100dvh - 32px); border-color: var(--portal-line); border-radius: 16px; }
+.dash-portal dialog::backdrop { background: #19171370; }
+
+.dash-portal :is(.admin-nav, .customer-nav, .merchant-nav, .auth-tabs, .tabs) { flex-wrap: wrap; gap: 6px; padding: 6px; background: var(--portal-soft) !important; border: 1px solid var(--portal-line); border-radius: 12px; }
+.dash-portal :is(.admin-nav-item, .customer-nav-item, .merchant-nav .nav-item, .auth-tabs .auth-tab, .tabs button) {
+  min-height: 44px; height: auto; padding: 8px 11px; white-space: normal; border: 1px solid transparent !important;
+  border-radius: 8px; background: transparent !important; color: var(--portal-ink) !important; box-shadow: none;
+}
+.dash-portal :is(.admin-nav-item, .customer-nav-item, .merchant-nav .nav-item, .auth-tabs .auth-tab, .tabs button).active {
+  background: var(--portal-ink) !important; border-color: var(--portal-ink) !important; color: var(--portal-white) !important;
+}
+.dash-portal .sidebar { overflow-y: auto; background: var(--portal-ink) !important; }
+.dash-portal .side-nav .nav-item:is(.active, :hover), .dash-portal .sidebar .nav-count { background: var(--portal-orange) !important; color: var(--portal-ink) !important; }
+.dash-portal .sidebar .back-link { display: flex; align-items: center; }
+.dash-portal .mobile-menu { color: var(--portal-ink); }
+.dash-portal .track-shell { border-top: 4px solid var(--portal-orange); }
+.dash-portal .timeline-event:is(.complete,.current) .timeline-dot { background: var(--portal-orange); box-shadow: 0 0 0 1px var(--portal-ember); }
+.dash-portal .tracking-current { background: var(--portal-tint); color: var(--portal-ember); }
+.dash-portal .eft-reference { border-color: var(--portal-ember); }
+
+@media (max-width: 700px) {
+  .dash-portal .portal-header { padding: 8px 12px; }
+  .dash-portal .portal-links { justify-content: flex-start; }
+  .dash-portal .portal-header .portal-links a { padding-inline: 8px; }
+  .dash-portal .sidebar:not(.open) { visibility: hidden; }
+  .dash-portal .sidebar.open { max-width: min(260px, 70vw); }
+  .portal-sandbox:has(.sidebar.open) .mobile-menu { position: fixed; top: 10px; right: 10px; z-index: 7; }
+  .portal-sandbox .topbar { flex-wrap: wrap; height: auto; min-height: 64px; padding-block: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash-portal .sidebar { transition: none; }
+}
