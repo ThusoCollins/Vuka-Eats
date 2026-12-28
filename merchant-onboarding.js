@@ -26,28 +26,37 @@ $('signOut').hidden=false;
 $('existingApplication').hidden=false;
 return;
 }
-const {data,error}=await db.from('merchant_applications').select('id,business_name,application_status,review_notes,submitted_at,merchant_id,store_id').eq('user_id',user.id).order('submitted_at',{ascending:false}).limit(1);
+const {data:merchantRows,error:merchantError}=await db.from('merchants').select('id,verification_status').eq('owner_user_id',user.id);
+if(merchantError){message($('applicationMessage'),'Could not verify your merchant account: '+merchantError.message,true);return;}
+const approvedMerchants=(merchantRows||[]).filter(m=>m.verification_status==='approved');
+let ownedStoreCount=0;
+if(merchantRows&&merchantRows.length){
+const {count,error:storeCountError}=await db.from('stores').select('id',{count:'exact',head:true}).in('merchant_id',merchantRows.map(m=>m.id));
+if(storeCountError){message($('applicationMessage'),'Could not check your current store limit: '+storeCountError.message,true);return;}
+ownedStoreCount=count||0;
+if(ownedStoreCount>=3){
+$('applicationForm').hidden=true;
+message($('existingApplication'),'Your merchant account already has three stores, which is the maximum allowed. You can manage your existing stores from the merchant dashboard.');
+const dashboardLink=document.createElement('a');dashboardLink.href='merchant.html';dashboardLink.textContent='Open merchant dashboard';dashboardLink.className='primary';dashboardLink.style.display='inline-block';dashboardLink.style.marginTop='12px';$('existingApplication').appendChild(dashboardLink);
+$('existingApplication').hidden=false;
+return;
+}
+}
+const {data,error}=await db.from('merchant_applications').select('id,business_name,application_status,review_notes,submitted_at,merchant_id,store_id').eq('user_id',user.id).in('application_status',['pending','under_review']).order('submitted_at',{ascending:false}).limit(1);
 if(error){message($('applicationMessage'),'Could not load your application: '+error.message,true);return;}
 const app=data&&data[0];
-if(app && app.application_status !== 'rejected'){
+if(app){
 $('applicationForm').hidden=true;
-const labels={pending:'Received',under_review:'Under review',approved:'Approved',rejected:'Not approved'};
-const detail='Application for '+app.business_name+'. Status: '+(labels[app.application_status]||app.application_status)+'. '+(app.review_notes||'');
-message($('existingApplication'),detail,app.application_status==='rejected');
-if(app.application_status==='approved'){
-const dashboardLink=document.createElement('a');
-dashboardLink.href='merchant.html';dashboardLink.textContent='Open merchant dashboard';dashboardLink.className='primary';dashboardLink.style.display='inline-block';dashboardLink.style.marginTop='12px';
-$('existingApplication').appendChild(dashboardLink);
-}
+const labels={pending:'Received',under_review:'Under review'};
+message($('existingApplication'),'Application for '+app.business_name+'. Status: '+(labels[app.application_status]||app.application_status)+'. '+(app.review_notes||''),false);
 $('existingApplication').hidden=false;
-$('applicationForm').hidden=app.application_status!=='rejected';
 }else{
 $('applicationForm').hidden=false;
 $('existingApplication').hidden=true;
-if(app && app.application_status==='rejected'){
-$('signOut').textContent='Go back to signing in';
-$('signOut').hidden=false;
-}
+if(approvedMerchants.length){
+message($('applicationMessage'),'You currently manage '+ownedStoreCount+' of 3 permitted stores. You may apply for another business using a different business name. The new store will be added to your existing merchant account after approval.',false);
+}else{
+$('applicationMessage').hidden=true;
 }
 }
 async function updateSession(session){
