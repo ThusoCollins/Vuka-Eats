@@ -144,3 +144,6 @@ body.dash-portal {
 @media (prefers-reduced-motion: reduce) {
   .dash-portal .sidebar { transition: none; }
 }
+
+/* Keep administrator page titles legible on the dark portal header. */
+.dash-portal .portal-header h1 { color: var(--portal-white) !important; }
