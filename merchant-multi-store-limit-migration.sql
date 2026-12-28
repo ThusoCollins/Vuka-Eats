@@ -178,3 +178,61 @@ GRANT EXECUTE ON FUNCTION public.review_merchant_application(uuid,text,text) TO 
 
 COMMENT ON FUNCTION public.enforce_merchant_store_limit() IS
   'Enforces a maximum of three stores across all merchant records owned by the same user.';
+
+
+-- Return only orders belonging to the currently selected store in the
+-- multi-store merchant dashboard.
+CREATE OR REPLACE FUNCTION public.merchant_get_store_orders(p_store_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_orders jsonb;
+BEGIN
+  IF auth.uid() IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.users
+    WHERE id=auth.uid()
+      AND role::text IN ('merchant_owner','merchant_staff')
+      AND is_active=true
+  ) THEN
+    RAISE EXCEPTION 'This Dash Express merchant account is inactive or unavailable.';
+  END IF;
+
+  IF NOT public.merchant_owns_store(p_store_id) THEN
+    RAISE EXCEPTION 'You are not authorised to view orders for this store.';
+  END IF;
+
+  SELECT coalesce(jsonb_agg(order_row ORDER BY created_at DESC),'[]'::jsonb)
+  INTO v_orders
+  FROM (
+    SELECT
+      o.id,o.order_number,o.status,o.created_at,o.subtotal_cents,
+      o.delivery_fee_cents,o.total_cents,o.customer_note,
+      coalesce(o.guest_name,'Customer') AS customer_name,
+      o.guest_phone AS customer_phone,
+      a.address_line,a.city AS delivery_area,a.delivery_instructions,
+      coalesce((
+        SELECT jsonb_agg(jsonb_build_object(
+          'name',oi.product_name_snapshot,
+          'quantity',oi.quantity,
+          'unit_price_cents',oi.unit_price_cents,
+          'line_total_cents',oi.line_total_cents
+        ) ORDER BY oi.id)
+        FROM public.order_items oi WHERE oi.order_id=o.id
+      ),'[]'::jsonb) AS items,
+      o.created_at AS sort_created_at
+    FROM public.orders o
+    LEFT JOIN public.customer_addresses a ON a.id=o.address_id
+    WHERE o.store_id=p_store_id
+      AND o.status IN ('placed','accepted','preparing','ready_for_pickup','assigned','picked_up','in_transit','cancelled','delivered')
+  ) AS order_row;
+
+  RETURN v_orders;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.merchant_get_store_orders(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.merchant_get_store_orders(uuid) TO authenticated;
