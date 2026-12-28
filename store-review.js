@@ -43,6 +43,6 @@ $('refresh').addEventListener('click',loadStores);
 $('logout').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
 $('stores').addEventListener('click',e=>{const b=e.target.closest('[data-decision]');if(b)reviewStore(b.dataset.id,b.dataset.decision);});
 if(!db){note(authMessage,'Supabase did not initialise. Check the client configuration.',true);return;}
-db.auth.getSession().then(({data,error})=>{if(error)note(authMessage,error.message,true);else checkAdmin(data.session);});
+db.auth.getSession().then(({data,error})=>{if(error){authPanel.hidden=false;note(authMessage,error.message,true);}else checkAdmin(data.session);});
 db.auth.onAuthStateChange((_event,session)=>setTimeout(()=>checkAdmin(session),0));
 })();
