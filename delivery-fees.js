@@ -41,10 +41,17 @@ function editArea(id){
 }
 async function loadFees(){const {data,error}=await db.rpc('admin_list_delivery_area_fees');if(error)throw error;fees=Array.isArray(data)?data:[];renderFees();}
 async function showDashboard(){
- const {data:{user},error}=await db.auth.getUser();if(error||!user)return;
- const {data,error:checkError}=await db.rpc('admin_list_delivery_area_fees');
- if(checkError){await db.auth.signOut();$('#loginPanel').hidden=false;$('#dashboard').hidden=true;message($('#loginMessage'),'This account does not have administrator permission.',true);return;}
- $('#loginPanel').hidden=true;$('#dashboard').hidden=false;fees=Array.isArray(data)?data:[];renderFees();initMap();
+ const {data,error:sessionError}=await db.auth.getSession();
+ if(sessionError){message($('#loginMessage'),sessionError.message,true);return;}
+ const access=await window.vukaAdminAccess(data.session);
+ if(!access.authorized){
+  $('#loginPanel').hidden=false;$('#dashboard').hidden=true;
+  message($('#loginMessage'),access.reason==='verification_error'?'Could not verify administrator access: '+access.error.message:access.reason==='not_admin'?'This account does not have administrator permission.':'Your administrator session has expired. Please sign in again.',true);
+  return;
+ }
+ $('#loginPanel').hidden=true;$('#dashboard').hidden=false;initMap();
+ try{await loadFees();}
+ catch(error){message($('#formMessage'),'Administrator access is valid, but delivery areas could not be loaded: '+error.message,true);}
 }
 $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');b.disabled=true;message($('#loginMessage'),'Signing in...');const {error}=await db.auth.signInWithPassword({email:f.elements.email.value.trim(),password:f.elements.password.value});b.disabled=false;if(error){message($('#loginMessage'),error.message,true);return;}await showDashboard();});
 $('#feeForm').addEventListener('submit',async e=>{
