@@ -42,7 +42,8 @@ function editArea(id){
 async function loadFees(){const {data,error}=await db.rpc('admin_list_delivery_area_fees');if(error)throw error;fees=Array.isArray(data)?data:[];renderFees();}
 async function showDashboard(){
  const {data,error:sessionError}=await db.auth.getSession();
- if(sessionError){message($('#loginMessage'),sessionError.message,true);return;}
+ if(sessionError){$('#loginPanel').hidden=false;message($('#loginMessage'),sessionError.message,true);return;}
+  if(!data.session){$('#loginPanel').hidden=false;$('#dashboard').hidden=true;return;}
  const access=await window.vukaAdminAccess(data.session);
  if(!access.authorized){
   $('#loginPanel').hidden=false;$('#dashboard').hidden=true;
@@ -76,5 +77,5 @@ $('#useAdminGps').addEventListener('click',()=>{
 $('#clearForm').addEventListener('click',clearForm);
 $('#refresh').addEventListener('click',()=>loadFees().catch(e=>message($('#formMessage'),e.message,true)));
 $('#signOut').addEventListener('click',async()=>{await db.auth.signOut();$('#dashboard').hidden=true;$('#loginPanel').hidden=false;});
-db.auth.getSession().then(({data})=>{if(data.session)showDashboard();});
+showDashboard();
 })();

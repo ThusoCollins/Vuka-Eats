@@ -184,6 +184,6 @@ $('applicationSearch').addEventListener('input',e=>{applicationQuery=e.target.va
 $('applicationFilters').addEventListener('click',e=>{const b=e.target.closest('[data-application-filter]');if(!b)return;applicationFilter=b.dataset.applicationFilter;renderApplications();});
 
 if(!db){note(authMessage,'Supabase did not initialise. Check the client configuration.',true);return;}
-db.auth.getSession().then(({data,error})=>{if(error)note(authMessage,error.message,true);else checkAdmin(data.session);});
+db.auth.getSession().then(({data,error})=>{if(error){authPanel.hidden=false;note(authMessage,error.message,true);}else checkAdmin(data.session);});
 db.auth.onAuthStateChange((_event,session)=>setTimeout(()=>checkAdmin(session),0));
 })();
