@@ -5,15 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#fffdf8" />
   <title>Dash Express | Food Delivery</title>
-  <link rel="stylesheet" href="./dispatch.css?v=figma-refresh-20261228" />
+  <link rel="stylesheet" href="./dispatch.css?v=figma-faithful-20261228" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="#home" aria-label="Dash Express home"><img class="brand-logo" src="./dispatch-logo.webp" alt="Dash Express" width="640" height="231"></a>
-      <nav class="top-nav" aria-label="Storefront"><a href="#storeGrid">Explore food</a><a href="track-order.html">Track order</a></nav>
-      <div class="top-actions"><a class="text-button customer-account-link" href="customer-account.html">My account</a><a class="text-button merchant-link" href="merchant.html">Merchant sign in</a><button class="cart-button" id="openCart" aria-label="Open basket, 0 items"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg><span class="cart-label">Basket</span><span id="cartCount">0</span></button></div>
+      <a class="text-button merchant-link" href="merchant.html">Merchant sign in</a>
+      <nav class="top-nav dash-dock" aria-label="Storefront">
+        <a class="dock-home" href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6"/></svg><span>Home</span></a>
+        <a href="#dash-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg><span>Explore</span></a>
+        <a class="dock-track" href="track-order.html"><span>Track order</span></a>
+        <a class="customer-account-link" href="customer-account.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><span>Account</span></a>
+        <button class="cart-button" id="openCart" aria-label="Open basket, 0 items"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l1 13H3zM8 10V7a4 4 0 0 1 8 0v3"/></svg><span class="cart-label">Basket</span><span id="cartCount">0</span></button>
+      </nav>
     </div>
   </header>
   <main id="home" class="page-shell">
@@ -22,12 +28,33 @@
         <p class="eyebrow dispatch-mark">The local dispatch</p>
         <h1 id="hero-heading">Good food.<br><em>Close to home.</em></h1>
         <p class="hero-intro">Discover local kitchens and get something good delivered to your door.</p>
-        <button type="button" class="delivery-location" id="changeLocation" aria-haspopup="dialog" aria-controls="deliveryAddressDialog"><svg class="location-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span class="location-copy"><b>Find food near me</b><small><span>Deliver to:</span> <span id="locationLabel">Choose your area</span></small></span><span class="location-arrow" aria-hidden="true">→</span></button>
+        <button type="button" class="delivery-location" id="changeLocation" aria-haspopup="dialog" aria-controls="deliveryAddressDialog"><svg class="location-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span class="location-copy"><small>Deliver to</small><strong id="locationLabel">Choose your area</strong></span><span class="location-arrow" aria-hidden="true">↗</span></button>
       </div>
       <figure class="hero-visual">
         <img src="./dispatch-hero.webp" width="1440" height="960" alt="" fetchpriority="high">
-        <figcaption><span>Local food. Delivered fast.</span></figcaption>
+        <figcaption><span>Dash Express</span><span>Local food. Delivered fast.</span></figcaption>
       </figure>
+    </section>
+    <section class="dash-find" id="dash-find" aria-labelledby="dash-find-title">
+      <div class="dash-find-copy">
+        <span class="eyebrow dispatch-mark">The Dash shortcut</span>
+        <h2 id="dash-find-title">Dash by Budget</h2>
+        <p>Find a local bite at your price.</p>
+      </div>
+      <div class="dash-find-controls">
+        <label for="menuSearch">Search dishes or kitchens</label>
+        <input id="menuSearch" type="search" placeholder="Try chicken, cake or a kitchen name">
+        <fieldset class="budget-options">
+          <legend>Maximum dish price</legend>
+          <div class="budget-picks">
+            <label><input type="radio" name="dashBudget" value="" checked><span>Any price</span></label>
+            <label><input type="radio" name="dashBudget" value="50"><span>R50 or less</span></label>
+            <label><input type="radio" name="dashBudget" value="80"><span>R80 or less</span></label>
+            <label><input type="radio" name="dashBudget" value="120"><span>R120 or less</span></label>
+          </div>
+        </fieldset>
+        <div class="dash-find-note"><span>Delivery and service fees aren’t included.</span><a href="#dishes-heading">See dishes ↓</a></div>
+      </div>
     </section>
     <section class="store-section" aria-labelledby="stores-heading">
       <div class="section-heading">
@@ -40,11 +67,11 @@
       </div>
       <div class="store-grid" id="storeGrid"><p class="muted">Choose your delivery area to see food businesses.</p></div>
     </section>
-    <section class="restaurant-menu-section" id="restaurantMenuSection" aria-labelledby="restaurantMenuName" hidden>
-      <a class="menu-back-link" href="./index.html#storeGrid">← Back to restaurants</a>
-      <div class="restaurant-menu-heading">
-        <div><span class="eyebrow dispatch-mark">Restaurant menu</span><h1 id="restaurantMenuName"></h1><p id="restaurantMenuArea"></p></div>
-        <span class="store-badge" id="restaurantMenuStatus"></span>
+    <section class="store-section restaurant-menu-section" id="restaurantMenuSection" aria-labelledby="restaurantMenuName" hidden>
+      <a class="section-jump menu-back-link" href="./index.html#storeGrid">← Back to restaurants</a>
+      <div class="section-heading">
+        <div><span class="eyebrow dispatch-mark">Restaurant menu</span><h2 id="restaurantMenuName"></h2><p id="restaurantMenuArea"></p></div>
+        <p id="restaurantMenuStatus" class="muted"></p>
       </div>
       <div class="product-grid restaurant-menu-grid" id="restaurantMenuGrid"></div>
     </section>
@@ -52,10 +79,12 @@
       <div class="section-heading">
         <div>
           <span class="eyebrow dispatch-mark">02 / Ready to order</span>
-          <h2 id="dishes-heading">Straight from the menu</h2>
+          <h2 id="dishes-heading" tabindex="-1">Straight from the menu</h2>
           <p>Browse dishes from kitchens taking orders in your area.</p>
         </div>
+        <a class="section-jump" href="#dash-find">Change filters <span aria-hidden="true">↑</span></a>
       </div>
+      <div class="menu-feedback"><p id="menuResults" role="status" hidden></p><button type="button" id="clearKitchen" hidden>Show all kitchens</button></div>
       <div class="product-grid" id="productGrid"><p class="muted">Available dishes will appear after you choose an area.</p></div>
     </section>
     <section class="merchant-banner">
@@ -94,7 +123,7 @@
         <a href="merchant-register.html">Become a merchant</a>
         <a href="driver-register.html">Become a driver</a>
         <a href="merchant.html">Merchant sign in</a>
-        <a href="driver-register.html">Driver sign in</a>
+        <a href="driver.html">Driver sign in</a>
       </div>
       <div class="footer-column">
         <h3>Help and support</h3>
@@ -119,12 +148,12 @@
     </div>
   </footer>
   <div class="overlay" id="overlay" hidden></div>
-  <aside class="drawer" id="cartDrawer" aria-label="Shopping basket" aria-hidden="true"><div class="drawer-head"><div><span class="eyebrow">YOUR ORDER</span><h2>Your basket</h2><p class="cart-location" id="cartLocation">Delivery area not selected</p></div><button class="icon-button" id="closeCart" aria-label="Close cart">×</button></div><div id="cartItems" class="cart-items"><div class="empty-cart">Your basket is empty.<br/><span>Find your next meal nearby.</span></div></div><div class="cart-summary"><div><span>Food subtotal</span><strong id="subtotal">R0.00</strong></div><div><span>Delivery &amp; service fees</span><strong>Calculated at checkout</strong></div><button class="primary-button" id="checkoutButton" disabled>Continue to checkout</button><small class="basket-payment"><strong>Pay by EFT bank transfer.</strong> Check out as a guest or use your customer account.</small></div></aside>
+  <aside class="drawer" id="cartDrawer" aria-label="Shopping basket" aria-hidden="true"><div class="drawer-head"><div><span class="eyebrow">YOUR ORDER</span><h2>Your basket</h2><p class="cart-location" id="cartLocation">Delivery area not selected</p></div><button class="icon-button" id="closeCart" aria-label="Close cart">×</button></div><div id="cartItems" class="cart-items"><div class="empty-cart">Your basket is empty.<br/><span>Find your next meal nearby.</span></div></div><div class="cart-summary"><div><span>Subtotal</span><strong id="subtotal">R0.00</strong></div><div><span>Delivery</span><strong>Calculated at checkout</strong></div><button class="primary-button" id="checkoutButton" disabled>Continue to checkout</button><small>Choose guest checkout or use a customer account. Payment is by EFT bank transfer.</small></div></aside>
   <dialog id="deliveryAddressDialog" class="address-dialog" aria-labelledby="addressDialogTitle">
     <form id="deliveryAddressForm">
       <header class="address-heading">
         <h2 id="addressDialogTitle">Where should we deliver?</h2>
-        <p>Enter your town or suburb to see which kitchens deliver to you.</p>
+        <p>See what’s available in your area.</p>
       </header>
       <div class="address-field">
         <label for="deliveryArea">Your area</label>
@@ -148,7 +177,6 @@
   <dialog id="checkoutDialog" class="checkout-dialog" aria-labelledby="checkoutTitle">
     <form id="checkoutForm">
       <div class="checkout-head"><div><span class="eyebrow">DASH EXPRESS CHECKOUT</span><h2 id="checkoutTitle">Delivery details</h2><p>Choose how you want to place your order.</p></div><button type="button" class="icon-button" id="closeCheckout" aria-label="Close checkout">×</button></div>
-      <div class="checkout-details">
       <fieldset class="checkout-choice"><legend>Checkout method</legend>
         <label><input type="radio" name="checkoutMode" value="guest" checked> Guest checkout</label>
         <label><input type="radio" name="checkoutMode" value="account"> Customer account</label>
@@ -169,10 +197,7 @@
         <label>Order note <span>(optional)</span><textarea name="customerNote" rows="2" maxlength="500" placeholder="Any additional information for the food business"></textarea></label>
       </div>
       <p class="field-hint">Choosing Customer account will take you to the sign-in page. After signing in, you will return here to complete your order.</p>
-      </div>
-      <section class="checkout-review" aria-labelledby="checkoutReviewTitle">
       <h3 id="checkoutReviewTitle">Order summary</h3>
-      <p class="checkout-payment-note"><strong>Pay by EFT bank transfer.</strong> Your order is sent to the kitchen after Dash Express verifies cleared funds.</p>
       <div class="checkout-total"><span>Food subtotal</span><strong id="checkoutSubtotal">R0.00</strong></div>
       <div class="checkout-total"><span>Service fee</span><strong id="checkoutServiceFee">Calculating…</strong></div>
       <div class="checkout-total"><span>Delivery fee</span><strong id="checkoutDeliveryFee">Calculating…</strong></div>
@@ -180,13 +205,13 @@
       <section id="eftBankDetails" class="eft-checkout-panel"><p>Dash Express bank details will appear here.</p></section>
       <p id="checkoutMessage" class="checkout-message" role="status" hidden></p>
       <button class="primary-button" id="placeOrderButton" type="submit">Place order</button>
-      </section>
+      <small class="checkout-disclaimer">Pay by EFT. Your order is sent to the food business only after Dash Express verifies cleared funds.</small>
     </form>
   </dialog>
   <dialog id="infoDialog"><form method="dialog"><button class="icon-button dialog-close" aria-label="Close">×</button><span class="eyebrow" id="dialogEyebrow">DASH EXPRESS</span><h2 id="dialogTitle">Coming next</h2><p id="dialogText">This feature is part of the next development phase.</p><a id="trackOrderLink" class="primary-button" href="track-order.html" hidden>Track this order</a><button class="primary-button">Close</button></form></dialog>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-client.js"></script>
-  <script src="app.js?v=customer-address-map-radius-20261227"></script>
+  <script src="app.js?v=figma-faithful-20261228"></script>
 </body>
 </html>
