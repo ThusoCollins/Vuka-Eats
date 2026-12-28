@@ -7,8 +7,9 @@ function note(node,text,error=false){node.textContent=text;node.classList.toggle
 function pill(value){const v=String(value||'unknown');return '<span class="pill '+esc(v)+'">'+esc(v.replaceAll('_',' '))+'</span>';}
 async function checkAdmin(session){
  if(!session){$('#loginPanel').hidden=false;$('#dashboard').hidden=true;return;}
- const {data,error}=await db.from('users').select('role,full_name').eq('id',session.user.id).single();
- if(error||data?.role!=='admin'){await db.auth.signOut();$('#loginPanel').hidden=false;$('#dashboard').hidden=true;note($('#loginMessage'),'This account does not have administrator access.',true);return;}
+ const access=await window.vukaAdminAccess(session);
+ if(!access.authorized){$('#loginPanel').hidden=false;$('#dashboard').hidden=true;note($('#loginMessage'),access.reason==='verification_error'?'Could not verify administrator access: '+access.error.message:access.reason==='not_admin'?'This account does not have administrator access.':'Your administrator session has expired. Please sign in again.',true);return;}
+ const data=access.profile;
  $('#loginPanel').hidden=true;$('#dashboard').hidden=false;$('#adminIdentity').textContent='Signed in as '+(data.full_name||session.user.email)+' (administrator)';
  await refreshAll();
 }
