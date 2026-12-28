@@ -1,6 +1,6 @@
 (function(){
 const db=window.vukaSupabase,$=id=>document.getElementById(id);
-let user=null,store=null,products=[],categories=[],orders=[];
+let user=null,store=null,products=[],categories=[],orders=[],merchantAccounts=[],merchantStores=[];
 let merchantMap=null,merchantMarker=null;
 const money=cents=>'R'+(Number(cents||0)/100).toFixed(2);
 function message(node,text,error=false){node.textContent=text;node.className='message'+(error?' error':'');}
@@ -66,17 +66,41 @@ async function loadMerchant(currentUser){
   showLogin('This account is registered for driver services and cannot be used to access the merchant dashboard. Sign in with your merchant account instead.',true);
   return;
  }
- const {data:merchantRows,error:merchantError}=await db.from('merchants').select('id,trading_name,verification_status').eq('owner_user_id',user.id).limit(1);
+ const {data:merchantRows,error:merchantError}=await db.from('merchants').select('id,trading_name,verification_status').eq('owner_user_id',user.id);
  if(merchantError)throw merchantError;
- const merchant=merchantRows&&merchantRows[0];
- if(!merchant||merchant.verification_status!=='approved'){await db.auth.signOut();showLogin('No approved merchant store is linked to this account. Check your application status or contact Dash Express support.',true);return;}
- const {data:storeRows,error:storeError}=await db.from('stores').select('id,name,description,category,address,latitude,longitude,phone,is_open,is_published,publication_review_status,publication_review_notes').eq('merchant_id',merchant.id).limit(1);
+ merchantAccounts=(merchantRows||[]).filter(m=>m.verification_status==='approved');
+ if(!merchantAccounts.length){await db.auth.signOut();showLogin('No approved merchant account is linked to this account. Check your application status or contact Dash Express support.',true);return;}
+ const merchantIds=merchantAccounts.map(m=>m.id);
+ const {data:storeRows,error:storeError}=await db.from('stores').select('id,merchant_id,name,description,category,address,latitude,longitude,phone,is_open,is_published,publication_review_status,publication_review_notes').in('merchant_id',merchantIds).order('created_at',{ascending:true});
  if(storeError)throw storeError;
- store=storeRows&&storeRows[0];
- if(!store){showLogin('Your merchant account is approved, but no store record was found. Contact Dash Express support.',true);return;}
- showDashboard();$('storeHeading').textContent=store.name;$('storeSubheading').textContent=merchant.trading_name+' · Manage your store and menu';$('publishStatus').textContent=store.is_published?'Published':'Not published yet';$('openStatus').textContent=store.is_open?'Open':'Closed';$('storeOpen').checked=!!store.is_open;const reviewBox=$('publicationReviewMessage');reviewBox.hidden=false;if(store.publication_review_status==='changes_requested'){message(reviewBox,'Changes requested by Dash Express: '+(store.publication_review_notes||'Please review your store details and menu.'));}else if(store.is_published){message(reviewBox,'Your store has passed review and is published on the marketplace.');}else{message(reviewBox,'Your store is not yet visible to customers. Complete your store details and menu, then Dash Express will review it before publication.');}
+ merchantStores=storeRows||[];
+ if(!merchantStores.length){showLogin('Your merchant account is approved, but no store record was found. Contact Dash Express support.',true);return;}
+ const choice=$('merchantStoreChoice');
+ choice.innerHTML=merchantStores.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
+ $('addStoreLink').hidden=merchantStores.length>=3;
+ showDashboard();
+ await activateStore(merchantStores[0].id);
+}
+async function activateStore(storeId){
+ store=merchantStores.find(s=>s.id===storeId);
+ if(!store)return;
+ orders=[];
+ $('merchantStoreChoice').value=store.id;
+ const merchant=merchantAccounts.find(m=>m.id===store.merchant_id)||merchantAccounts[0];
+ $('storeHeading').textContent=store.name;
+ $('storeSubheading').textContent=(merchant.trading_name||merchant.legal_name||'Merchant account')+' · Manage this store';
+ $('publishStatus').textContent=store.is_published?'Published':'Not published yet';
+ $('openStatus').textContent=store.is_open?'Open':'Closed';
+ $('storeOpen').checked=!!store.is_open;
+ const reviewBox=$('publicationReviewMessage');reviewBox.hidden=false;
+ if(store.publication_review_status==='changes_requested'){message(reviewBox,'Changes requested by Dash Express: '+(store.publication_review_notes||'Please review your store details and menu.'));}
+ else if(store.is_published){message(reviewBox,'Your store has passed review and is published on the marketplace.');}
+ else{message(reviewBox,'Your store is not yet visible to customers. Complete your store details and menu, then Dash Express will review it before publication.');}
  const f=$('storeForm');['name','category','description','address','phone'].forEach(k=>{f.elements[k].value=store[k]||'';});
- if(store.latitude!=null&&store.longitude!=null){$('storeLatitude').value=store.latitude;$('storeLongitude').value=store.longitude;$('merchantLocationStatus').textContent='Restaurant location saved.';}else{$('merchantLocationStatus').textContent='Restaurant location not configured. Set it before requesting new delivery areas.';}
+ $('storeLatitude').value=store.latitude??'';
+ $('storeLongitude').value=store.longitude??'';
+ $('merchantLocationStatus').textContent=store.latitude!=null&&store.longitude!=null?'Restaurant location saved.':'Restaurant location not configured. Set it before requesting new delivery areas.';
+ if(merchantMap){merchantMap.remove();merchantMap=null;merchantMarker=null;}
  await Promise.all([loadCategories(),loadProducts(),loadOrders(),loadServiceAreas(),loadMerchantNotifications()]);
 }
 async function loadCategories(){const {data,error}=await db.from('product_categories').select('id,name').order('name');if(error)throw error;categories=data||[];$('productCategory').innerHTML='<option value="">Choose a category</option>'+categories.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');}
@@ -157,7 +181,7 @@ async function loadMerchantNotifications(){
 }
 
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button');b.disabled=true;try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await loadMerchant(data.user);}catch(err){showLogin(err.message,true);}finally{b.disabled=false;}});
-$('signOut').onclick=async()=>{await db.auth.signOut();user=null;store=null;showLogin('You have signed out.');};
+$('merchantStoreChoice').addEventListener('change',e=>activateStore(e.target.value).catch(err=>message($('globalMessage'),err.message,true)));\n$('signOut').onclick=async()=>{await db.auth.signOut();user=null;store=null;showLogin('You have signed out.');};
 $('storeOpen').onchange=async e=>{const {error}=await db.from('stores').update({is_open:e.target.checked}).eq('id',store.id);if(error){e.target.checked=!e.target.checked;message($('globalMessage'),error.message,true);return;}store.is_open=e.target.checked;$('openStatus').textContent=store.is_open?'Open':'Closed';renderOverview();message($('globalMessage'),store.is_open?'Your store is marked open.':'Your store is marked closed.');};
 $('storeForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button[type=submit]');b.disabled=true;try{const payload={name:f.elements.name.value.trim(),category:f.elements.category.value,description:f.elements.description.value.trim()||null,address:f.elements.address.value.trim(),phone:f.elements.phone.value.trim()||null};const {error}=await db.from('stores').update(payload).eq('id',store.id);if(error)throw error;Object.assign(store,payload);
  const lat=$('storeLatitude').value===''?null:Number($('storeLatitude').value),lng=$('storeLongitude').value===''?null:Number($('storeLongitude').value);
