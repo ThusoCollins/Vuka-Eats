@@ -3,21 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#06C167">
+<meta name="theme-color" content="#fffdf8">
 <title>Customer account | Dash Express</title>
 <link rel="stylesheet" href="customer-account.css?v=customer-order-history-track-button-20261226">
-<link rel="stylesheet" href="./dash-ui.css">
+<link rel="stylesheet" href="./portal.css">
 </head>
 <body class="dash-portal">
-<header class="topbar">
-  <a class="brand" href="index.html"><img src="dash-express-logo.svg" alt="Dash Express"></a>
-  <a class="back-link" href="index.html">Back to marketplace</a>
+<a class="portal-skip" href="#portal-main">Skip to content</a>
+<header class="topbar portal-header">
+  <a class="brand portal-brand" href="index.html"><img src="./dispatch-logo.webp" alt="Dash Express" width="640" height="231"></a>
+  <nav class="portal-links" aria-label="Customer links"><a href="track-order.html">Track an order</a><a href="index.html">Browse food</a></nav>
 </header>
-<main class="account-page">
+<main class="account-page" id="portal-main" tabindex="-1">
   <section id="loginPanel" class="account-panel auth-panel">
     <span class="eyebrow">CUSTOMER ACCOUNT</span>
     <h1>Sign in to your account</h1>
-    <p class="muted">View your orders, delivery progress and order updates in one place.</p>
+    <p class="muted">Manage your delivery details and follow your orders in one place.</p>
     <form id="loginForm" class="account-form">
       <label id="nameField" hidden>Full name<input id="fullName" type="text" autocomplete="name" maxlength="120"></label>
       <label id="phoneField" hidden>Mobile number<input id="phone" type="tel" autocomplete="tel" maxlength="30"></label>
@@ -33,7 +34,7 @@
   <section id="accountPanel" hidden>
     <div class="account-heading">
       <div><span class="eyebrow">CUSTOMER ACCOUNT</span><h1>My account</h1><p id="accountEmail" class="muted"></p></div>
-      <div class="heading-actions"><button id="refreshOrders" class="secondary-button" type="button">Refresh</button><button id="signOut" class="secondary-button" type="button">Sign out</button></div>
+      <div class="heading-actions"><button id="refreshOrders" class="secondary-button" type="button">Refresh orders</button><button id="signOut" class="secondary-button" type="button">Sign out</button></div>
     </div>
     <nav class="customer-nav" aria-label="Customer account">
       <button class="customer-nav-item active" data-section="details" type="button">My details</button>
