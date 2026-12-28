@@ -30,8 +30,8 @@ const {data:merchantRows,error:merchantError}=await db.from('merchants').select(
 if(merchantError){message($('applicationMessage'),'Could not verify your merchant account: '+merchantError.message,true);return;}
 const approvedMerchants=(merchantRows||[]).filter(m=>m.verification_status==='approved');
 let ownedStoreCount=0;
-if(approvedMerchants.length){
-const {count,error:storeCountError}=await db.from('stores').select('id',{count:'exact',head:true}).in('merchant_id',approvedMerchants.map(m=>m.id));
+if(merchantRows&&merchantRows.length){
+const {count,error:storeCountError}=await db.from('stores').select('id',{count:'exact',head:true}).in('merchant_id',merchantRows.map(m=>m.id));
 if(storeCountError){message($('applicationMessage'),'Could not check your current store limit: '+storeCountError.message,true);return;}
 ownedStoreCount=count||0;
 if(ownedStoreCount>=3){
