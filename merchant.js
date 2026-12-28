@@ -198,7 +198,7 @@ async function loadOrders(silent=false){
  const list=$('merchantOrderList');
  if(!list)return;
  if(!silent)list.innerHTML='<div class="empty">Loading orders…</div>';
- const {data,error}=await db.rpc('merchant_get_orders');
+ const {data,error}=await db.rpc('merchant_get_store_orders',{p_store_id:store.id});
  if(error){
   if(!silent)list.innerHTML='<div class="empty">Could not load orders.</div>';
   message($('ordersMessage'),error.message,true);
