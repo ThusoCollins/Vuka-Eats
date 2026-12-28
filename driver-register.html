@@ -319,7 +319,7 @@ signupTab.addEventListener('click', function() {
 function showMessage(message, isError = false) {
   authResult.textContent = message;
   authResult.style.background = isError ? '#FFFFFF' : '#FFFFFF';
-  authResult.style.borderColor = isError ? '#06C167' : '#F5F5F5';
+  authResult.style.borderColor = isError ? '#A0360B' : '#E4D9CB';
 }
 
 function showAccountConflict(message) {
@@ -401,7 +401,7 @@ async function updateInterface(session) {
       workspaceLink.style.display = 'inline-block';
       workspaceLink.style.marginTop = '10px';
       workspaceLink.style.fontWeight = '700';
-      workspaceLink.style.color = '#048B4A';
+      workspaceLink.style.color = '#A0360B';
       result.appendChild(document.createElement('br'));
       result.appendChild(workspaceLink);
     }
