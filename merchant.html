@@ -6,22 +6,23 @@
 <meta name="theme-color" content="#111111">
 <title>Merchant dashboard | Dash Express</title>
 <link rel="stylesheet" href="merchant.css?v=merchant-dashboard-unified-20261219">
+<link rel="stylesheet" href="./portal.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="./dash-ui.css">
 </head>
 <body class="dash-portal">
-<header class="topbar"><a class="brand" href="index.html"><img src="dash-express-logo.svg" alt="Dash Express"></a><a class="back-link" href="index.html">Back to marketplace</a></header>
-<main class="page">
+<a class="portal-skip" href="#portal-main">Skip to content</a>
+<header class="topbar portal-header"><a class="brand portal-brand" href="index.html"><img src="./dispatch-logo.webp" alt="Dash Express" width="640" height="231"></a><nav class="portal-links" aria-label="Merchant links"><a href="merchant-register.html">Merchant application</a><a href="index.html">Storefront</a></nav></header>
+<main class="page" id="portal-main" tabindex="-1">
 <section id="loginPanel" class="panel auth-panel"><span class="eyebrow">MERCHANT PORTAL</span><h1>Sign in to your store</h1><p class="muted">Use the account associated with your approved merchant application.</p><form id="loginForm" class="form"><label>Email address<input id="email" type="email" autocomplete="email" required></label><label>Password<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit">Sign in</button></form><p id="loginMessage" class="message" role="status"></p><a class="sub-link" href="merchant-register.html">Need to apply as a merchant?</a></section>
 <section id="dashboard" hidden>
-<div class="dash-head"><div><span class="eyebrow">MERCHANT PORTAL</span><h1 id="storeHeading">Your store</h1><p id="storeSubheading" class="muted">Manage your menu and store details.</p><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><label for="merchantStoreChoice">Manage store</label><select id="merchantStoreChoice" aria-label="Choose store" style="min-width:190px"></select><a id="addStoreLink" class="secondary" href="merchant-register.html">Register another store</a></div></div><button id="signOut" class="secondary" type="button">Sign out</button></div>
+<div class="dash-head"><div><span class="eyebrow">MERCHANT PORTAL</span><h1 id="storeHeading">Your store</h1><p id="storeSubheading" class="muted">Manage your menu and store details.</p><div class="store-switcher" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px"><label for="merchantStoreChoice">Manage store</label><select id="merchantStoreChoice" aria-label="Choose store" style="min-width:190px"></select><a id="addStoreLink" class="secondary" href="merchant-register.html">Register another store</a></div></div><button id="signOut" class="secondary" type="button">Sign out</button></div>
 <div id="globalMessage" class="message" role="status"></div>
-<div class="status-strip"><div><span class="muted">Marketplace status</span><strong id="publishStatus">Not published</strong></div><div><span class="muted">Store availability</span><strong id="openStatus">Closed</strong></div><label class="switch"><input id="storeOpen" type="checkbox"><span></span></label></div>
+<div class="status-strip"><div><span class="muted">Marketplace visibility</span><strong id="publishStatus">Not published</strong></div><div><span class="muted">Order availability</span><strong id="openStatus">Closed</strong></div><label class="switch"><input id="storeOpen" type="checkbox" aria-label="Accept customer orders"><span></span></label></div>
 <div id="publicationReviewMessage" class="message" role="status"></div>
 <nav class="merchant-nav" aria-label="Merchant dashboard">
 <button class="nav-item active" data-section="overview" type="button"><span>Overview</span></button>
 <button class="nav-item" data-section="orders" type="button"><span>Orders</span></button>
-<button class="nav-item" data-section="menu" type="button"><span>Menu management</span></button>
+<button class="nav-item" data-section="menu" type="button"><span>Menu</span></button>
 <button class="nav-item" data-section="store" type="button"><span>Store details</span></button>
 </nav>
 <section id="overviewSection" class="section dashboard-section">
@@ -35,8 +36,7 @@
 <div class="overview-note"><strong>Store visibility</strong><p id="overviewGuidance">Your store is not yet visible to customers. Complete your store details and menu so Dash Express can review it.</p></div>
 </section>
 <section id="ordersSection" class="section dashboard-section" hidden>
-<div class="section-head"><div><h2>Orders</h2><p class="muted">Manage customer orders from this dashboard.</p></div></div>
-<div class="section-head"><div><h2>Incoming orders</h2><p class="muted">Review new orders and update their preparation status.</p></div><button id="refreshOrders" class="secondary" type="button">Refresh orders</button></div>
+<div class="section-head"><div><h2>Incoming orders</h2><p class="muted">Review new orders and let customers know when their food is being prepared.</p></div><button id="refreshOrders" class="secondary" type="button">Refresh orders</button></div>
 <div id="ordersMessage" class="message" role="status"></div>
 <div id="merchantOrderList" class="merchant-order-list"><div class="empty">Loading orders…</div></div>
 </section>
@@ -51,8 +51,7 @@
 <label>Longitude<input id="storeLongitude" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="28.0000000"></label>
 </div>
 <div id="merchantStoreMap" style="height:260px;border-radius:8px;overflow:hidden;background:#eee"></div>
-</div>
-<label>Business phone<input name="phone" type="tel" maxlength="30" required></label><button class="primary" type="submit">Save store details</button></form>
+</div><label>Business phone<input name="phone" type="tel" maxlength="30" required></label><button class="primary" type="submit">Save store details</button></form>
 <div class="section-head" style="margin-top:28px"><div><h2>Delivery areas</h2><p class="muted">Choose the areas your store serves. New areas require administrator approval. Suspending an active area takes effect immediately for new orders.</p></div><button id="refreshServiceAreas" class="secondary" type="button">Refresh areas</button></div>
 <div class="panel" style="margin-bottom:16px">
   <form id="serviceAreaRequestForm" class="form" style="grid-template-columns:minmax(0,1fr) auto;align-items:end">
