@@ -176,38 +176,10 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="
     </section>
 <section class="panel" id="authPanel" style="margin-bottom:22px;">
   <h2>Driver account</h2>
-  <p class="subtext">Sign in or create an account to continue.</p>
-
-  <div class="auth-tabs">
-    <button type="button" class="auth-tab active" id="loginTab">
-      Sign in
-    </button>
-    <button type="button" class="auth-tab" id="signupTab">
-      Create account
-    </button>
-  </div>
+  <p class="subtext">Create an account to begin your driver application.</p>
 
   <div class="auth-form-container">
-
-    <form id="loginForm" class="auth-form">
-      <h3>Welcome back</h3>
-
-      <div class="field">
-        <label for="loginEmail">Email address</label>
-        <input id="loginEmail" type="email" required autocomplete="email">
-      </div>
-
-      <div class="field">
-        <label for="loginPassword">Password</label>
-        <input id="loginPassword" type="password" required autocomplete="current-password">
-      </div>
-
-      <div class="actions">
-        <button class="primary" type="submit">Sign in</button>
-      </div>
-    </form>
-
-    <form id="signupForm" class="auth-form" hidden>
+    <form id="signupForm" class="auth-form">
       <h3>Create your driver account</h3>
 
       <div class="field">
@@ -234,11 +206,12 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="
         <button class="primary" type="submit">Create account</button>
       </div>
     </form>
-
   </div>
 
+  <p class="driver-register-link">Already have an account? <a href="driver.html">Sign in here</a>.</p>
+
   <div class="result show" id="authResult" role="status" aria-live="polite">
-    Sign in to continue.
+    Create your driver account to continue.
   </div>
 </section>
     <div class="layout">
@@ -288,33 +261,7 @@ const authPanel = document.getElementById('authPanel');
 const applicationPanel = document.getElementById('applicationPanel');
 const authResult = document.getElementById('authResult');
 const signupForm = document.getElementById('signupForm');
-const loginForm = document.getElementById('loginForm');
 const applicationForm = document.getElementById('driverForm');
-
-const loginTab = document.getElementById('loginTab');
-const signupTab = document.getElementById('signupTab');
-
-function switchAuthTab(tab) {
-  const showSignup = tab === 'signup';
-
-  loginForm.hidden = showSignup;
-  signupForm.hidden = !showSignup;
-
-  loginTab.classList.toggle('active', !showSignup);
-  signupTab.classList.toggle('active', showSignup);
-
-  authResult.textContent = showSignup
-    ? 'Enter your details to create a driver account.'
-    : 'Sign in to continue.';
-}
-
-loginTab.addEventListener('click', function() {
-  switchAuthTab('login');
-});
-
-signupTab.addEventListener('click', function() {
-  switchAuthTab('signup');
-});
 
 function showMessage(message, isError = false) {
   authResult.textContent = message;
@@ -418,7 +365,6 @@ async function updateInterface(session) {
 if (!db) {
   showMessage('Supabase could not initialise. Check the client configuration.', true);
   signupForm.querySelector('button').disabled = true;
-  loginForm.querySelector('button').disabled = true;
 } else {
 
   signupForm.addEventListener('submit', async function(event) {
@@ -447,7 +393,7 @@ if (!db) {
         signupForm.reset();
       } else {
         showMessage(
-          'Account created. Check your email for the confirmation link. After confirming, sign in here.'
+          'Account created. Check your email for the confirmation link. After confirming, use the sign-in link below.'
         );
       }
 
@@ -458,30 +404,6 @@ if (!db) {
     }
   });
 
-  loginForm.addEventListener('submit', async function(event) {
-    event.preventDefault();
-
-    const button = loginForm.querySelector('button');
-    button.disabled = true;
-    showMessage('Signing in...');
-
-    try {
-      const { data, error } = await db.auth.signInWithPassword({
-        email: document.getElementById('loginEmail').value.trim(),
-        password: document.getElementById('loginPassword').value
-      });
-
-      if (error) throw error;
-
-      updateInterface(data.session);
-      loginForm.reset();
-
-    } catch (error) {
-      showMessage(error.message, true);
-    } finally {
-      button.disabled = false;
-    }
-  });
 
   db.auth.onAuthStateChange((_event, session) => {
     updateInterface(session);
