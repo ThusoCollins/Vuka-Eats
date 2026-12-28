@@ -1,0 +1,137 @@
+/* Driver portal presentation layer: aligns driver pages with the approved Figma-era Dash Express system.
+   Loaded after page-specific styles so legacy green rules cannot override this palette. */
+.dash-portal {
+  --green: var(--dash-ember) !important;
+  --green-2: #742905 !important;
+  --ivory: var(--dash-paper) !important;
+  --ink: var(--dash-ink) !important;
+  --muted: var(--dash-muted) !important;
+  --line: var(--dash-line) !important;
+  --soft: var(--dash-soft) !important;
+  background: var(--dash-paper) !important;
+  color: var(--dash-ink) !important;
+  font-family: var(--dash-body) !important;
+}
+.dash-portal :is(h1,h2,h3,strong,.stat-card strong,.order-price,.history-amount) {
+  color: var(--dash-ink);
+  font-family: var(--dash-display);
+}
+.dash-portal :is(.eyebrow,.active-delivery-heading,.driver-register-link a) {
+  color: var(--dash-ember) !important;
+}
+.dash-portal > header,
+.dash-portal .topbar {
+  background: var(--dash-surface) !important;
+  color: var(--dash-ink) !important;
+  border-bottom: 1px solid var(--dash-line);
+}
+.dash-portal > header :is(a,.town,.top-link,.brand),
+.dash-portal .topbar :is(a,.town,.top-link,.brand) {
+  color: var(--dash-ink) !important;
+}
+.dash-portal .brand-logo,
+.dash-portal header img {
+  background: var(--dash-surface);
+}
+.dash-portal :is(.panel,.stat-card,.assignment-card,.history-card,.availability-card,#authPanel,.application) {
+  background: var(--dash-surface) !important;
+  border: 1px solid var(--dash-line) !important;
+  border-radius: 13px !important;
+  box-shadow: var(--dash-shadow) !important;
+}
+.dash-portal :is(.driver-login,#authPanel) {
+  border-top: 4px solid var(--dash-orange) !important;
+}
+.dash-portal :is(.primary-button,.primary,button[type=submit]):not(.danger,.danger-button,.reject-button) {
+  background: var(--dash-orange) !important;
+  color: var(--dash-ink) !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  font-family: var(--dash-body) !important;
+  font-weight: 800 !important;
+}
+.dash-portal :is(.primary-button,.primary,button[type=submit]):hover:not(:disabled,.danger,.danger-button,.reject-button) {
+  background: #ff9950 !important;
+}
+.dash-portal :is(.outline-button,.secondary,.back,.top-link) {
+  color: var(--dash-ink) !important;
+  background: var(--dash-surface) !important;
+  border-color: var(--dash-field) !important;
+}
+.dash-portal :is(input:not([type=checkbox], [type=radio], [type=range], [type=hidden]),select,textarea) {
+  background: var(--dash-surface) !important;
+  color: var(--dash-ink) !important;
+  border: 1px solid var(--dash-field) !important;
+  border-radius: 8px !important;
+  font-family: var(--dash-body) !important;
+  font-size: 16px !important;
+}
+.dash-portal :is(input,select,textarea):focus {
+  outline: 2px solid var(--dash-orange) !important;
+  border-color: var(--dash-orange) !important;
+}
+.dash-portal :is(.auth-tabs,.auth-tabs .auth-tab) {
+  background: var(--dash-soft) !important;
+  border-color: var(--dash-line) !important;
+  box-shadow: none !important;
+}
+.dash-portal .auth-tabs .auth-tab {
+  color: var(--dash-ink) !important;
+  border: 1px solid var(--dash-line) !important;
+  font-family: var(--dash-body) !important;
+}
+.dash-portal .auth-tabs .auth-tab.active {
+  background: var(--dash-orange) !important;
+  color: var(--dash-ink) !important;
+  border-color: var(--dash-orange) !important;
+}
+.dash-portal :is(.notice,.result,.empty-state,.meta-chip,.count-pill,.verified-tag,.status-dot,.driver-message) {
+  background: var(--dash-soft) !important;
+  color: var(--dash-muted) !important;
+  border-color: var(--dash-line) !important;
+}
+.dash-portal :is(.notice.error,.driver-message.error) {
+  background: #fff0eb !important;
+  color: #8f2618 !important;
+  border-color: #e8b8a6 !important;
+}
+.dash-portal :is(.count-pill,.verified-tag,.status-dot.online,.status-badge.active) {
+  color: var(--dash-ember) !important;
+}
+.dash-portal .status-dot.online:before {
+  background: var(--dash-orange) !important;
+}
+.dash-portal .switch input:checked + .slider {
+  background: var(--dash-orange) !important;
+}
+.dash-portal .switch input:checked + .slider:before {
+  background: var(--dash-ink) !important;
+}
+.dash-portal :is(.route-rail i) {
+  border-color: var(--dash-ember) !important;
+}
+.dash-portal .route-rail b {
+  border-left-color: var(--dash-line) !important;
+}
+.dash-portal :is(.history-item,.detail-row) {
+  border-color: var(--dash-line) !important;
+}
+.dash-portal :is(.history-item span,.stat-card span,.stat-card small,.muted,.subtext,.side ul,.guidance-panel ul) {
+  color: var(--dash-muted) !important;
+}
+.dash-portal .notice strong,
+.dash-portal .result strong {
+  color: var(--dash-ember) !important;
+}
+.dash-portal .danger,
+.dash-portal .danger-button {
+  background: #8f2618 !important;
+  color: #fff !important;
+}
+.dash-portal :focus-visible {
+  outline-color: var(--dash-orange) !important;
+}
+@media(max-width:760px) {
+  .dash-portal .shell { padding-top: 24px; }
+  .dash-portal :is(.driver-login,#authPanel) { padding: 20px !important; }
+}
