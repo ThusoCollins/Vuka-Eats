@@ -1,5 +1,5 @@
 -- Dash Express: allow each approved merchant account to operate up to three stores.
--- Apply in Supabase SQL Editor after merchant-onboarding-migration.sql.
+-- Apply in Supabase SQL Editor after merchant-onboarding-migration.sql and merchant-dashboard-migration.sql.
 
 -- Serialize store creation per owner, including inserts made outside the application workflow.
 CREATE OR REPLACE FUNCTION public.enforce_merchant_store_limit()
