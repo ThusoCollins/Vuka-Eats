@@ -270,3 +270,44 @@
 @media (prefers-reduced-motion: reduce) {
   .dash-portal .admin-primary-nav a { transition: none; }
 }
+
+
+/* Strong black-and-orange treatment for the marketplace return navigation. */
+.dash-portal > header .back-link,
+.dash-portal .sidebar-bottom > .back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid var(--dash-orange);
+  border-radius: 8px;
+  background: #191713;
+  color: #fffdf8;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-decoration: none;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+.dash-portal > header .back-link svg,
+.dash-portal .sidebar-bottom > .back-link svg {
+  flex: 0 0 auto;
+  color: var(--dash-orange);
+}
+.dash-portal > header .back-link:hover,
+.dash-portal .sidebar-bottom > .back-link:hover {
+  background: var(--dash-orange);
+  border-color: var(--dash-orange);
+  color: #191713;
+  text-decoration: none;
+}
+.dash-portal > header .back-link:hover svg,
+.dash-portal .sidebar-bottom > .back-link:hover svg {
+  color: #191713;
+}
+.dash-portal .sidebar-bottom > .back-link {
+  width: 100%;
+  justify-content: flex-start;
+}
