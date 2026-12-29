@@ -247,6 +247,10 @@ function renderCart(){
   const count=cart.reduce((n,x)=>n+x.qty,0);
   const total=cart.reduce((n,x)=>n+x.qty*x.price,0);
   $('#cartCount').textContent=count;
+  const floatingCount=$('#floatingCartCount');
+  const floatingButton=$('#floatingBasketButton');
+  if(floatingCount)floatingCount.textContent=count;
+  if(floatingButton)floatingButton.setAttribute('aria-label','Open basket, '+count+' '+(count===1?'item':'items'));
   $('#subtotal').textContent=money(total);
   $('#checkoutButton').disabled=count===0;
   $('#openCart').setAttribute('aria-label','Open basket, '+count+' '+(count===1?'item':'items'));
@@ -588,6 +592,19 @@ updateDeliveryLocationLabel();
 updateCartLocation();
 $('#year').textContent=new Date().getFullYear();
 $('#openCart').addEventListener('click',openCart);
+const floatingBasketButton=$('#floatingBasketButton');
+if(floatingBasketButton)floatingBasketButton.addEventListener('click',openCart);
+document.querySelectorAll('[data-floating-nav]').forEach(link=>{
+ link.addEventListener('click',()=>{
+  document.querySelectorAll('[data-floating-nav]').forEach(item=>{
+   item.classList.remove('is-active');
+   item.removeAttribute('aria-current');
+  });
+  link.classList.add('is-active');
+  link.setAttribute('aria-current','page');
+ });
+});
+
 $('#closeCart').addEventListener('click',closeCart);
 $('#overlay').addEventListener('click',closeCart);
 $('#changeLocation').addEventListener('click',openDeliveryAddressDialog);
