@@ -247,6 +247,10 @@ function renderCart(){
   const count=cart.reduce((n,x)=>n+x.qty,0);
   const total=cart.reduce((n,x)=>n+x.qty*x.price,0);
   $('#cartCount').textContent=count;
+  const floatingCount=$('#floatingCartCount');
+  const floatingButton=$('#floatingBasketButton');
+  if(floatingCount)floatingCount.textContent=count;
+  if(floatingButton)floatingButton.setAttribute('aria-label','Open basket, '+count+' '+(count===1?'item':'items'));
   $('#subtotal').textContent=money(total);
   $('#checkoutButton').disabled=count===0;
   $('#openCart').setAttribute('aria-label','Open basket, '+count+' '+(count===1?'item':'items'));
@@ -573,7 +577,7 @@ async function placeCustomerOrder(event){
 }
 function updateCartLocation(){const label=$('#cartLocation');if(label)label.textContent=deliveryAddress?'Delivery area: '+formatDeliveryAddress(deliveryAddress):'Delivery area not selected';}
 function openCart(){$('#overlay').hidden=false;$('#cartDrawer').classList.add('open');$('#cartDrawer').setAttribute('aria-hidden','false');document.body.classList.add('cart-open');updateCartLocation();$('#closeCart').focus();}
-function closeCart(){$('#overlay').hidden=true;$('#cartDrawer').classList.remove('open');$('#cartDrawer').setAttribute('aria-hidden','true');document.body.classList.remove('cart-open');$('#openCart').focus();}
+function closeCart(){$('#overlay').hidden=true;$('#cartDrawer').classList.remove('open');$('#cartDrawer').setAttribute('aria-hidden','true');document.body.classList.remove('cart-open');const focusTarget=$('#floatingBasketButton')||$('#openCart');focusTarget.focus();}
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('#cartDrawer').classList.contains('open'))closeCart();});
 $('#checkoutAddressLine').addEventListener('input',()=>{clearCheckoutMapPin();$('#checkoutMapStatus').textContent='Address changed. Find it on the map or add a new GPS pin.';});
 $('#checkoutArea').addEventListener('input',()=>{clearCheckoutMapPin();$('#checkoutMapStatus').textContent='Delivery area changed. Recheck the delivery pin.';});
@@ -588,6 +592,19 @@ updateDeliveryLocationLabel();
 updateCartLocation();
 $('#year').textContent=new Date().getFullYear();
 $('#openCart').addEventListener('click',openCart);
+const floatingBasketButton=$('#floatingBasketButton');
+if(floatingBasketButton)floatingBasketButton.addEventListener('click',openCart);
+document.querySelectorAll('[data-floating-nav]').forEach(link=>{
+ link.addEventListener('click',()=>{
+  document.querySelectorAll('[data-floating-nav]').forEach(item=>{
+   item.classList.remove('is-active');
+   item.removeAttribute('aria-current');
+  });
+  link.classList.add('is-active');
+  link.setAttribute('aria-current','page');
+ });
+});
+
 $('#closeCart').addEventListener('click',closeCart);
 $('#overlay').addEventListener('click',closeCart);
 $('#changeLocation').addEventListener('click',openDeliveryAddressDialog);
