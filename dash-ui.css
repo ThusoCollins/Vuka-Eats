@@ -319,3 +319,24 @@
   width: 100%;
   justify-content: flex-start;
 }
+
+
+/* Browse restaurants: white surface, dark label and orange icon; no border or outline. */
+.dash-portal > header .browse-restaurants-link,
+.dash-portal .sidebar-bottom > .browse-restaurants-link {
+  background: #fff;
+  color: #191713;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+.dash-portal > header .browse-restaurants-link:hover,
+.dash-portal .sidebar-bottom > .browse-restaurants-link:hover,
+.dash-portal > header .browse-restaurants-link:focus-visible,
+.dash-portal .sidebar-bottom > .browse-restaurants-link:focus-visible {
+  background: #fff;
+  color: #191713;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
