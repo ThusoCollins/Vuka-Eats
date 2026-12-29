@@ -272,7 +272,7 @@
 }
 
 
-/* Transparent marketplace navigation with a distinct orange icon tile and white label. */
+/* Transparent marketplace navigation with a distinct orange icon tile and dark label. */
 .dash-portal > header .back-link,
 .dash-portal .sidebar-bottom > .back-link {
   display: inline-flex;
@@ -285,7 +285,7 @@
   border-radius: 8px;
   background: transparent;
   box-shadow: none;
-  color: #fffdf8;
+  color: #191713;
   font-size: 13px;
   font-weight: 800;
   line-height: 1.25;
@@ -307,7 +307,7 @@
 .dash-portal .sidebar-bottom > .back-link:hover {
   background: transparent;
   border-color: transparent;
-  color: #fffdf8;
+  color: #191713;
   text-decoration: none;
 }
 .dash-portal > header .back-link:hover svg,
