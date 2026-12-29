@@ -665,7 +665,7 @@ body { padding-bottom: calc(116px + env(safe-area-inset-bottom)); }
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: stretch;
-  width: min( min(100% - 28px, 780px), 780px);
+  width: min(calc(100% - 28px), 780px);
   min-height: 88px;
   padding: 8px;
   border: 2px solid var(--line);
