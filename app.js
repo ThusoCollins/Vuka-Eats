@@ -577,7 +577,7 @@ async function placeCustomerOrder(event){
 }
 function updateCartLocation(){const label=$('#cartLocation');if(label)label.textContent=deliveryAddress?'Delivery area: '+formatDeliveryAddress(deliveryAddress):'Delivery area not selected';}
 function openCart(){$('#overlay').hidden=false;$('#cartDrawer').classList.add('open');$('#cartDrawer').setAttribute('aria-hidden','false');document.body.classList.add('cart-open');updateCartLocation();$('#closeCart').focus();}
-function closeCart(){$('#overlay').hidden=true;$('#cartDrawer').classList.remove('open');$('#cartDrawer').setAttribute('aria-hidden','true');document.body.classList.remove('cart-open');$('#openCart').focus();}
+function closeCart(){$('#overlay').hidden=true;$('#cartDrawer').classList.remove('open');$('#cartDrawer').setAttribute('aria-hidden','true');document.body.classList.remove('cart-open');const focusTarget=$('#floatingBasketButton')||$('#openCart');focusTarget.focus();}
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('#cartDrawer').classList.contains('open'))closeCart();});
 $('#checkoutAddressLine').addEventListener('input',()=>{clearCheckoutMapPin();$('#checkoutMapStatus').textContent='Address changed. Find it on the map or add a new GPS pin.';});
 $('#checkoutArea').addEventListener('input',()=>{clearCheckoutMapPin();$('#checkoutMapStatus').textContent='Delivery area changed. Recheck the delivery pin.';});
