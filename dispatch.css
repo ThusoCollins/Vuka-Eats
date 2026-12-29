@@ -651,88 +651,93 @@ dialog textarea { resize: vertical; }
 }
 
 
-/* Floating customer navigation — storefront only. */
+/* Floating customer navigation — compact light-glass treatment. */
 .topbar .top-nav,
 .topbar .top-actions { display: none; }
 .topbar-inner { justify-content: flex-start; }
-body { padding-bottom: calc(116px + env(safe-area-inset-bottom)); }
+body { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
 .floating-nav {
   position: fixed;
   z-index: 30;
   left: 50%;
-  bottom: calc(14px + env(safe-area-inset-bottom));
+  bottom: calc(10px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: stretch;
-  width: min(calc(100% - 28px), 780px);
-  min-height: 88px;
-  padding: 8px;
-  border: 2px solid var(--line);
-  border-radius: 30px;
-  background: rgba(255,253,248,.97);
-  box-shadow: 0 12px 38px rgba(25,23,19,.16);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  width: min(calc(100% - 32px), 560px);
+  min-height: 64px;
+  padding: 5px;
+  border: 1px solid rgba(255,255,255,.88);
+  border-radius: 23px;
+  background: rgba(255,253,248,.82);
+  box-shadow: 0 8px 28px rgba(25,23,19,.12), inset 0 1px 0 rgba(255,255,255,.7);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  backdrop-filter: blur(18px) saturate(1.25);
 }
 .floating-nav-item {
   position: relative;
   display: flex;
   min-width: 0;
-  min-height: 68px;
+  min-height: 52px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 6px 3px;
+  gap: 3px;
+  padding: 4px 3px;
   border: 0;
-  border-radius: 20px;
+  border-radius: 17px;
   background: transparent;
   color: var(--ink);
-  font: 800 15px/1.1 var(--body);
+  font: 750 11px/1.1 var(--body);
   text-decoration: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 .floating-nav-item > svg,
 .basket-icon-wrap > svg {
-  width: 29px;
-  height: 29px;
+  width: 20px;
+  height: 20px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .floating-nav-item.is-active:not(.floating-nav-basket) { color: var(--ember); }
-.floating-nav-item:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.floating-nav-basket { background: var(--ink); color: var(--paper); }
-.floating-nav-basket:hover { background: #403831; }
+.floating-nav-item:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.floating-nav-basket { background: transparent; color: var(--ink); }
+.floating-nav-basket:hover { background: rgba(255,255,255,.38); }
 .basket-icon-wrap { position: relative; display: inline-flex; }
 .basket-icon-wrap > span {
   position: absolute;
-  top: -7px;
-  right: -12px;
+  top: -5px;
+  right: -9px;
   display: grid;
-  min-width: 29px;
-  height: 29px;
+  min-width: 19px;
+  height: 19px;
   place-items: center;
-  padding: 0 6px;
+  padding: 0 4px;
+  border: 1px solid rgba(255,255,255,.9);
   border-radius: 99px;
   background: var(--orange);
   color: var(--ink);
-  font-size: 15px;
+  font-size: 10px;
+  font-weight: 800;
   line-height: 1;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .floating-nav { background: rgba(255,253,248,.96); }
 }
 @media (max-width: 520px) {
   .floating-nav {
-    width: calc(100% - 28px);
-    min-height: 82px;
-    padding: 6px;
-    border-radius: 26px;
+    width: calc(100% - 32px);
+    min-height: 62px;
+    padding: 4px;
+    border-radius: 21px;
   }
-  .floating-nav-item { min-height: 66px; border-radius: 19px; font-size: clamp(12px, 3.5vw, 15px); }
-  .floating-nav-item > svg, .basket-icon-wrap > svg { width: 27px; height: 27px; }
+  .floating-nav-item { min-height: 52px; border-radius: 16px; }
+  .floating-nav-item > svg, .basket-icon-wrap > svg { width: 20px; height: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .floating-nav-item { scroll-behavior: auto; }
