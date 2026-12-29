@@ -272,7 +272,7 @@
 }
 
 
-/* Black marketplace navigation with a distinct orange icon tile and white label. */
+/* Transparent marketplace navigation with a distinct orange icon tile and white label. */
 .dash-portal > header .back-link,
 .dash-portal .sidebar-bottom > .back-link {
   display: inline-flex;
@@ -281,15 +281,16 @@
   gap: 10px;
   min-height: 44px;
   padding: 7px 13px 7px 8px;
-  border: 1px solid #191713;
+  border: 0;
   border-radius: 8px;
-  background: #191713;
+  background: transparent;
+  box-shadow: none;
   color: #fffdf8;
   font-size: 13px;
   font-weight: 800;
   line-height: 1.25;
   text-decoration: none;
-  transition: background-color .16s ease, border-color .16s ease;
+  transition: color .16s ease;
 }
 .dash-portal > header .back-link svg,
 .dash-portal .sidebar-bottom > .back-link svg {
@@ -304,8 +305,8 @@
 }
 .dash-portal > header .back-link:hover,
 .dash-portal .sidebar-bottom > .back-link:hover {
-  background: #29231e;
-  border-color: #29231e;
+  background: transparent;
+  border-color: transparent;
   color: #fffdf8;
   text-decoration: none;
 }
