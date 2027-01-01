@@ -15,7 +15,7 @@ This report records advisor findings and catalog observations. Advisor warnings 
 ## Verified database inventory
 
 - 38 tables in the `public` schema; all 38 have RLS enabled.
-- 76 public-schema functions were returned by the generated database type inspection.
+- Generated TypeScript definitions include the public-schema tables, RPC signatures and enum types.
 - 14 non-internal application triggers were found.
 - Role-exclusivity triggers exist for users, merchant applications, driver applications and customer profiles.
 - Store-limit enforcement trigger exists on `stores`.
