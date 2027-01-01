@@ -551,8 +551,8 @@ function initCheckoutMap(){
  if(!window.L)return;
  const has=checkoutCoordinates.latitude!=null&&checkoutCoordinates.longitude!=null;
  if(!checkoutMap){
-  const areaFallback=deliveryAddress?.latitude!=null&&deliveryAddress?.longitude!=null?[deliveryAddress.latitude,deliveryAddress.longitude]:[-23.0,30.4];
-  checkoutMap=L.map('checkoutDeliveryMap').setView(has?[checkoutCoordinates.latitude,checkoutCoordinates.longitude]:areaFallback,has?16:12);
+  const areaFallback=deliveryAddress?.latitude!=null&&deliveryAddress?.longitude!=null?[deliveryAddress.latitude,deliveryAddress.longitude]:[-29,24];
+  checkoutMap=L.map('checkoutDeliveryMap').setView(has?[checkoutCoordinates.latitude,checkoutCoordinates.longitude]:areaFallback,has?16:(deliveryAddress?.latitude!=null?13:5));
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(checkoutMap);
   checkoutMap.on('click',e=>setCheckoutMapCoordinates(e.latlng.lat,e.latlng.lng));
  }
