@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT plan(16);
+SELECT plan(27);
 
 SELECT ok(to_regclass('private.delivery_pricing_policies') IS NOT NULL, 'server-owned pricing policy table exists');
 SELECT ok(to_regclass('private.verified_store_locations') IS NOT NULL, 'verified pickup locations are stored separately from legacy store coordinates');
@@ -18,6 +18,18 @@ SELECT ok(has_function_privilege('service_role','public.persist_distance_deliver
 SELECT ok(NOT has_function_privilege('anon','public.place_distance_priced_eft_order(uuid,uuid,uuid,text,text,text,text,text)','EXECUTE'), 'anon cannot place distance-priced orders');
 SELECT ok(has_function_privilege('service_role','public.place_distance_priced_eft_order(uuid,uuid,uuid,text,text,text,text,text)','EXECUTE'), 'trusted server can place distance-priced orders');
 SELECT ok((SELECT count(*)=0 FROM private.delivery_pricing_policies WHERE is_active), 'no commercial distance pricing policy is activated without approved rates');
+
+SELECT ok((SELECT relrowsecurity FROM pg_class WHERE oid='private.store_pickup_location_verification_events'::regclass), 'pickup verification audit records are protected by RLS');
+SELECT ok(EXISTS (SELECT 1 FROM pg_index WHERE indexrelid='public.orders_delivery_quote_id_key'::regclass AND indisunique), 'an order can consume a delivery quote only once');
+SELECT ok(position('NEW.delivery_quote_id IS NOT NULL' in pg_get_functiondef('public.enforce_order_delivery_radius()'::regprocedure)) > 0, 'distance-priced orders use the quote-aware trigger path instead of the legacy area-centre check');
+SELECT ok(position('v_product_id=ANY(v_product_ids)' in pg_get_functiondef('public.place_distance_priced_eft_order(uuid,uuid,uuid,text,text,text,text,text)'::regprocedure)) > 0, 'atomic order placement rejects duplicate product IDs before stock reservation');
+SELECT ok(position('v_quote.order_id IS NOT NULL' in pg_get_functiondef('public.place_distance_priced_eft_order(uuid,uuid,uuid,text,text,text,text,text)'::regprocedure)) > 0, 'retries of a consumed quote return the original order');
+SELECT ok(has_function_privilege('authenticated','public.admin_set_verified_store_location(uuid,numeric,numeric,text,text)','EXECUTE'), 'authenticated administrators can use the verified pickup location RPC');
+SELECT ok(NOT has_function_privilege('anon','public.admin_set_verified_store_location(uuid,numeric,numeric,text,text)','EXECUTE'), 'anonymous users cannot verify store pickup locations');
+SELECT ok(has_function_privilege('authenticated','public.admin_revoke_verified_store_location(uuid,text)','EXECUTE'), 'authenticated administrators can revoke pickup verification');
+SELECT ok(has_function_privilege('authenticated','public.admin_set_delivery_pricing_policy(text,integer,integer,integer,integer,integer)','EXECUTE'), 'authenticated administrators can configure a versioned pricing policy');
+SELECT ok(NOT has_function_privilege('anon','public.admin_set_delivery_pricing_policy(text,integer,integer,integer,integer,integer)','EXECUTE'), 'anonymous users cannot configure delivery pricing');
+SELECT ok((SELECT count(*)=0 FROM private.verified_store_locations WHERE is_active), 'no legacy store coordinates are silently promoted to verified pickup locations');
 
 SELECT * FROM finish();
 ROLLBACK;
