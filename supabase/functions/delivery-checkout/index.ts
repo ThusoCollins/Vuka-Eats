@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { createDeliveryQuoteService } from "../../../src/modules/delivery-pricing/delivery-quote-service.js";
 import { createOsrmRoutingAdapter } from "../../../src/modules/delivery-pricing/routing-adapter.js";
+import { isWithinDeliveryRadius } from "../../../src/modules/locations/location-domain.js";
 
 class HttpError extends Error {
   readonly status: number;
@@ -406,7 +407,10 @@ async function createService(body: Record<string, any>, actor: any, action: "quo
       });
     },
 
-    async assertServiceable({ store, destination }: any) {
+    async assertServiceable({ store, destination, origin, destinationPoint }: any) {
+      if (!isWithinDeliveryRadius(origin, destinationPoint, store.deliveryRadiusKm)) {
+        throw new HttpError(409, "The delivery address is outside this store’s approved delivery radius.");
+      }
       if (!destination.deliveryArea) {
         throw new HttpError(400, "Select your delivery area before requesting a quote.");
       }
