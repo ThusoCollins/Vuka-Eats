@@ -764,3 +764,18 @@ body { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
 .checkout-review h3{font-size:22px}
 .checkout-payment-note{font-size:13px;line-height:1.4}
 @media(max-width:759px){.checkout-dialog{width:min(100% - 16px,620px);max-height:calc(100dvh - 16px)}#checkoutForm{grid-template-columns:minmax(0,1fr)}.checkout-map{height:165px}.checkout-head{top:-14px}}
+
+
+/* Checkout address autocomplete — selectable map-place suggestions. */
+.checkout-address-autocomplete{position:relative;display:grid;gap:0;min-width:0}
+.checkout-address-autocomplete>label{display:grid;gap:4px}
+.address-suggestions{position:absolute;z-index:20;top:calc(100% + 3px);left:0;right:0;max-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 12px 30px rgba(25,23,19,.18)}
+.address-suggestions[hidden]{display:none}
+.address-suggestion{display:flex;width:100%;align-items:center;gap:11px;padding:11px 12px;border:0;border-bottom:1px solid var(--line);background:var(--surface);color:var(--ink);text-align:left;cursor:pointer}
+.address-suggestion:last-child{border-bottom:0}
+.address-suggestion:hover,.address-suggestion:focus-visible{background:var(--soft);outline:none}
+.address-suggestion-marker{display:grid;flex:0 0 30px;width:30px;height:30px;place-items:center;border-radius:50%;background:#fff0e4;color:var(--ember);font-size:20px}
+.address-suggestion-copy{display:grid;min-width:0;gap:3px}
+.address-suggestion-copy strong{font-size:13px;line-height:1.25}
+.address-suggestion-copy small{color:var(--quiet);font-size:11px;line-height:1.35}
+.address-suggestion-loading,.address-suggestion-empty{padding:13px;color:var(--quiet);font-size:12px;line-height:1.4}
