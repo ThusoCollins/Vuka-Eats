@@ -132,7 +132,7 @@ $('profileForm').addEventListener('submit',async event=>{
    p_delivery_area:$('profileArea').value.trim()||null,
    p_latitude:($('profileAddress').value.trim()!==profileAddressOriginal||$('profileArea').value.trim()!==profileAreaOriginal)?null:profileLatitude,
    p_longitude:($('profileAddress').value.trim()!==profileAddressOriginal||$('profileArea').value.trim()!==profileAreaOriginal)?null:profileLongitude
-  }));
+  });
   const locationChanged=$('profileAddress').value.trim()!==profileAddressOriginal||$('profileArea').value.trim()!==profileAreaOriginal;
   if(locationChanged){profileLatitude=null;profileLongitude=null;}
   profileAddressOriginal=$('profileAddress').value.trim();
