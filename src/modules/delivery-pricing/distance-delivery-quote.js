@@ -22,6 +22,7 @@ function requirePositiveInteger(value, field) {
 
 export function createDistanceDeliveryQuote({
   routeDistanceMeters,
+  routeDurationSeconds,
   routeProvider,
   pricingPolicyVersion,
   baseFeeCents,
@@ -33,6 +34,7 @@ export function createDistanceDeliveryQuote({
   serviceFeeCents = 0,
 }) {
   requirePositiveInteger(routeDistanceMeters, 'routeDistanceMeters');
+  requirePositiveInteger(routeDurationSeconds, 'routeDurationSeconds');
   if (typeof routeProvider !== 'string' || routeProvider.trim() === '') {
     throw new TypeError('A trusted route provider identifier is required.');
   }
@@ -72,6 +74,7 @@ export function createDistanceDeliveryQuote({
     routeProvider: routeProvider.trim(),
     pricingPolicyVersion: pricingPolicyVersion.trim(),
     routeDistanceMeters,
+    routeDurationSeconds,
     billableDistanceMeters,
     baseFeeCents: base,
     perKmRateCents: rate,
