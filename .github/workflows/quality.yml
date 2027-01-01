@@ -40,3 +40,6 @@ jobs:
 
       - name: Build all application pages
         run: pnpm build
+
+      - name: Verify published build contents
+        run: pnpm check:build
