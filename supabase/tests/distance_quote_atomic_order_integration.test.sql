@@ -187,8 +187,8 @@ BEGIN
     'deliveryFeeCents',2800,
     'serviceFeeCents',1000,
     'totalCents',p_subtotal_cents+3800,
-    'issuedAt',clock_timestamp(),
-    'expiresAt',clock_timestamp()+interval '5 minutes'
+    'issuedAt',now(),
+    'expiresAt',now()+interval '5 minutes'
   ));
   RETURN v_quote_id;
 END;
