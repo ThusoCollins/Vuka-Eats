@@ -16,7 +16,7 @@ The Vite build treats every root-level HTML page as a separate entry point. Exis
 | --- | --- | --- |
 | `index.html` | `app.js` | Marketplace discovery, delivery-area selection, basket and checkout |
 | `customer-account.html` | `src/modules/customers/customer-account-page.js` | Customer authentication, profile, order history and updates |
-| `track-order.html` | `track-order.js` | Guest order tracking, delivery PIN display and eligible cancellation requests |
+| `track-order.html` | `src/modules/orders/order-tracking-page.js` | Guest order tracking, delivery PIN display and eligible cancellation requests |
 
 ### Merchant pages
 
@@ -48,9 +48,9 @@ These are the current public page paths. They must remain stable during internal
 
 The first shared utility module is `src/shared/utilities/format.js`. It contains the existing HTML-escaping, rand-formatting and date-formatting helpers previously defined inside the customer-account controller.
 
-Customer data access has now been separated into `src/modules/customers/customer-account-service.js`. The customer-account controller calls that service for role verification, profile reads and writes, order history and notifications. The service continues to call the same existing Supabase RPC functions with the same parameters; it does not replace database-side business rules.
+Customer account data access is separated into `src/modules/customers/customer-account-service.js`. The customer-account controller calls that service for role verification, profile reads and writes, order history and notifications. Order tracking is separated into `src/modules/orders/order-tracking-service.js`, which owns the existing status-read and cancellation RPC calls. Both services preserve the existing Supabase RPC names and parameter contracts; neither replaces database-side business rules.
 
-Node's built-in test runner covers both the shared helpers and customer service RPC contracts under `tests/unit/`. This establishes the first reusable domain service and test location without introducing a third-party test framework.
+The customer-account and order-tracking page controllers now live in their respective domain directories under `src/modules/`. Their existing HTML entry points and public URLs are unchanged. Node's built-in test runner covers shared helpers and both service RPC contracts under `tests/unit/`, without introducing a third-party test framework.
 
 ## Current shared and backend boundaries
 
