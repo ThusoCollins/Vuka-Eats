@@ -8,8 +8,10 @@ Dash Express uses Supabase for its database and backend services. The existing h
 - Historical SQL files remain at the repository root and are not a safe migration sequence.
 - A read-only production audit is recorded in [docs/database-audit-2027-01-01.md](../docs/database-audit-2027-01-01.md).
 - Generated public-schema TypeScript definitions are in [src/integrations/supabase/database.types.ts](../src/integrations/supabase/database.types.ts).
-- `config.jsonc` configures a local PostgreSQL 17 stack and deliberately disables seeding until synthetic fixtures and a reconciled schema baseline are ready.
-- The local stack is not yet a faithful copy of production: no baseline migration has been committed. Do not use it for full application workflow tests until that baseline and synthetic seed data exist.
+- `config.jsonc` configures a local PostgreSQL 17 stack, disables seeding, and mirrors the two production Storage bucket definitions.
+- `migrations/20270101000000_production_schema_baseline.sql` is a schema-only baseline generated from live PostgreSQL catalogs. It recreates application tables, constraints, indexes, enums, functions, triggers, grants, default privileges and RLS policies, including the custom Auth trigger and Storage object policies. It contains no production rows or uploaded files.
+- `tests/production_schema_baseline.test.sql` checks the restored object counts and Storage bucket configuration with pgTAP.
+- The baseline is for a fresh local stack only. Never push it to the existing production project, where these objects already exist.
 
 ## Read-only production schema export
 
@@ -18,6 +20,8 @@ A canonical schema export is the next prerequisite. The repository includes a gu
 ```sh
 bash scripts/export-live-schema.sh
 ```
+
+The helper remains available for an independent canonical `pg_dump`-style verification export. The current baseline was generated directly from read-only live catalog queries, so this export is no longer a prerequisite for the local schema.
 
 The helper:
 - Requires Supabase CLI 3.4.0 or later and Node.js.
@@ -70,12 +74,13 @@ Do not copy production customer, address, order, payment, identity, driver-docum
 ## Migration rules
 
 1. Do not run root-level historical SQL files against production as a batch.
-2. Do not create a baseline until a canonical live schema export has been reconciled with historical SQL and current application contracts.
-3. Once reconciled, establish a reviewed baseline migration and synthetic local seed data.
+2. The production-derived baseline is a local reconstruction, not a verified full backup. Validate it by rebuilding a fresh local stack and running the database tests; reconcile managed platform configuration separately.
+3. Do not copy production data. Create only synthetic fixtures after the baseline passes.
 4. All subsequent schema changes must be versioned under `supabase/migrations/`.
-5. Test migrations against the local stack before any production release.
-6. Keep production secrets out of Git and browser bundles.
-7. Review RLS, grants, default privileges, SECURITY DEFINER functions, triggers and RPC contracts in every security-sensitive change.
+5. Never push the baseline migration to the existing production project. Establish production migration history separately after a reviewed schema comparison.
+6. Test migrations against the local stack before any production release.
+7. Keep production secrets out of Git and browser bundles.
+8. Review RLS, grants, default privileges, SECURITY DEFINER functions, triggers and RPC contracts in every security-sensitive change.
 
 ## Audit SQL
 
