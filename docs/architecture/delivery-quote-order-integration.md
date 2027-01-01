@@ -53,7 +53,7 @@ Create a dedicated private.delivery_quotes table in the reconciled migration str
 - route_duration_seconds integer not null check (route_duration_seconds > 0)
 - subtotal_cents integer not null check (subtotal_cents >= 0)
 - delivery_fee_cents integer not null check (delivery_fee_cents >= 0)
-- service_fee_cents integer not null check (service_fee_cents >= 0)
+- service_fee_cents integer not null check (service_fee_cents = 1000) -- existing fixed R10 marketplace service fee
 - total_cents integer not null check (total_cents >= 0)
 - issued_at timestamptz not null
 - expires_at timestamptz not null
@@ -63,7 +63,7 @@ Create a dedicated private.delivery_quotes table in the reconciled migration str
 
 Enforce exactly one owner mode (registered user or guest checkout capability), expires_at > issued_at, and a maximum lifetime of 15 minutes. Add indexes for owner/store lookup and unconsumed expiry cleanup. Enable RLS and keep this table in a non-exposed schema; browser roles must not have direct table access.
 
-The persisted record must include the full quote snapshot, not only the fee, so the order can preserve its pricing provenance.
+The persisted record must include the full quote snapshot, not only the fee, so the order can preserve its pricing provenance. Preserve both routed distance and routed duration, plus provider identity. The service fee remains the existing fixed R10 (1,000 cents); it is separate from the delivery-distance calculation and is not a percentage.
 
 ## Atomic order placement
 
@@ -91,7 +91,7 @@ Add a unique constraint preventing more than one order from consuming the same q
 The order must retain immutable snapshots of:
 - Destination address and coordinates.
 - Store pickup coordinates and their verification reference.
-- Routed distance and provider.
+- Routed distance, routed duration and provider.
 - Pricing policy version and each fee component.
 - Quote issue/expiry timestamps and quote ID.
 - Product name, unit price, quantity and line total.
