@@ -61,3 +61,15 @@ test('calculates great-circle distance and labels it as a geometric estimate', (
   assert.ok(Math.abs(distance - 111.195) < 0.01);
   assert.throws(() => haversineDistanceKm({ latitude: null, longitude: 0 }, { latitude: 0, longitude: 0 }), /Valid origin/);
 });
+
+
+test('uses the configured great-circle radius only as a serviceability guardrail', async () => {
+  const { isWithinDeliveryRadius } = await import('../../src/modules/locations/location-domain.js');
+  const origin = { latitude: -23.0, longitude: 30.0 };
+  const nearby = { latitude: -23.05, longitude: 30.0 };
+  const outside = { latitude: -23.2, longitude: 30.0 };
+  assert.equal(isWithinDeliveryRadius(origin, nearby, 10), true);
+  assert.equal(isWithinDeliveryRadius(origin, outside, 10), false);
+  assert.throws(() => isWithinDeliveryRadius(origin, nearby, 0), /positive number/);
+  assert.throws(() => isWithinDeliveryRadius(origin, nearby, Number.NaN), /positive number/);
+});
