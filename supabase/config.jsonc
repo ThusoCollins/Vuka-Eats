@@ -6,7 +6,8 @@
   "db": {
     "major_version": 17,
     "seed": {
-      "enabled": false
+      "enabled": true,
+      "sql_paths": ["./seed.sql"]
     }
   },
   "auth": {
