@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT plan(30);
+SELECT plan(31);
 
 CREATE TEMP TABLE quote_test_state (
   admin_user_id uuid NOT NULL,
@@ -135,6 +135,14 @@ SELECT is(
 );
 
 SELECT set_config('request.jwt.claim.role','service_role',true);
+
+SELECT is(
+  public.get_verified_store_location(
+    (SELECT store_id FROM pg_temp.quote_test_state)
+  )->>'locationVersion',
+  '1',
+  'the server-only pickup location API returns fields present in the persisted schema'
+);
 
 UPDATE pg_temp.quote_test_state
 SET guest_session_id=public.create_guest_checkout_session(
