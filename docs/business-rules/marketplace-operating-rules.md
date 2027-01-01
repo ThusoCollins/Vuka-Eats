@@ -142,8 +142,8 @@ Do not invent these values in code. They must be approved, configured and tested
 
 ## 14. Implementation and migration guardrails
 
-- Treat legacy area fees, fixed service fees, arbitrary owner store caps, old cancellation windows, legacy coordinates and plaintext PIN behaviour as untrusted legacy policy until each has been reviewed and replaced.
-- Existing coordinates are test data and must not seed production zones, addresses or serviceability decisions.
+- Treat legacy area fees, fixed service fees, arbitrary owner store caps, old cancellation windows and plaintext PIN behaviour as untrusted legacy policy until each has been reviewed and replaced. Existing shop and area coordinates may be used as explicitly approved development/test fixtures for routing, distance and serviceability tests; they are not verified production locations and must never be used to seed production coverage or customer destinations.
+- Existing coordinates are test data. They may be used in isolated development/test fixtures with explicit approval, but must not seed production zones, addresses or live serviceability decisions.
 - Reconcile the live Supabase schema and SQL history before writing executable migrations. Build and test migrations against a trustworthy staging baseline. No production DDL, destructive migration, provider charge or deployment is implied by this policy document.
 - Implement vertical slices with automated tests for role isolation, quote calculation, quote expiry, order state transitions, idempotency, payment reconciliation, refunds, dispatch races, delivery proof and settlement arithmetic.
 - Keep the current customer-facing visual identity unless a separate UX change is approved. Business-rule changes must not be used as justification for unrelated visual redesign.
