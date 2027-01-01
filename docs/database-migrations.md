@@ -41,6 +41,42 @@ Required sequence:
 7. Keep historical SQL files archived or linked as provenance; do not silently rewrite their contents or mark unverified files as applied.
 8. Put all new schema changes in `supabase/migrations/` and require CI checks plus staging validation.
 
+
+### Obtaining the canonical live schema dump
+
+Supabase's supported CLI `db dump` command uses `pg_dump` with Supabase-specific filtering. The default dump is schema-only (no table data and no custom roles) and includes the project's custom schema objects such as public tables, constraints, indexes, functions, triggers and RLS policies.
+
+Do this from a trusted local terminal with the Supabase CLI and Docker available. Retrieve the database connection string from the Supabase Dashboard's **Connect** panel. Do not paste the connection string or database password into chat, GitHub issues, source files or shell commands that will be committed.
+
+macOS/Linux shell:
+
+```sh
+read -s -p "Supabase database connection string: " SUPABASE_DB_URL
+printf '\\n'
+npx supabase db dump --remote="$SUPABASE_DB_URL" -f supabase/audit/live-schema.sql
+unset SUPABASE_DB_URL
+```
+
+PowerShell:
+
+```powershell
+$secure = Read-Host "Supabase database connection string" -AsSecureString
+$ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+try {
+  $env:SUPABASE_DB_URL = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+  npx supabase db dump --remote="$env:SUPABASE_DB_URL" -f supabase/audit/live-schema.sql
+} finally {
+  Remove-Item Env:SUPABASE_DB_URL -ErrorAction SilentlyContinue
+  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
+}
+```
+
+Review the generated file locally for accidental secrets or environment-specific content before sharing it. The dump is sensitive schema/security information even though it contains no application rows. Share it through the private repository branch or upload it directly for review; do not make it public.
+
+The dump excludes Supabase-managed schemas and custom roles by default. Separately inventory customizations on managed schemas (for example, policies on `storage.objects` and triggers on `auth.users`) and compare project grants/default privileges. Do not assume the public-schema dump alone is a complete disaster-recovery backup.
+
+The CLI dump is a schema snapshot, not a migration history. It does not tell us which historical root-level SQL files were applied or when.
+
 ## Production rollout controls
 
 - Production DDL and data migrations require a reviewed migration file and explicit approval.
