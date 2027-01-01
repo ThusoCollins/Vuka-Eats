@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>Distance pricing | Dash Express</title>
+<link rel="stylesheet" href="financial-dashboard.css?v=distance-pricing-admin-20270101">
+<link rel="stylesheet" href="./dash-ui.css?v=admin-primary-nav-20261228">
+<style>
+.distance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.distance-grid .full{grid-column:1/-1}
+.distance-note{padding:12px 14px;background:#fff5df;border:1px solid #f1d99f;border-radius:8px;color:#79520a;font-size:13px;line-height:1.55;margin:12px 0}
+.distance-status{font-size:13px;line-height:1.55;margin-top:12px}
+.distance-status.error{color:#a12b2b}
+.distance-status.success{color:#087c43}
+.location-state{font-size:13px;color:#555;line-height:1.5;margin:8px 0 14px}
+.policy-summary{padding:14px;background:#f7f8f7;border-radius:8px;font-size:13px;line-height:1.65;margin-top:12px}
+button:disabled{opacity:.55;cursor:wait}
+@media(max-width:650px){.distance-grid{grid-template-columns:1fr}.distance-grid .full{grid-column:auto}.page-heading{gap:12px}}
+</style>
+</head>
+<body class="dash-portal">
+<header class="admin-site-header">
+<a href="index.html"><img src="dispatch-logo.webp" alt="Dash Express"></a>
+<div class="admin-header-navigation">
+<nav class="admin-primary-nav" aria-label="Primary administrator navigation">
+<a href="financial-dashboard.html" data-admin-primary="finance"><span class="admin-nav-kicker">PLATFORM CONTROL</span><strong>Financial management</strong></a>
+<a href="merchant-review.html" data-admin-primary="merchants"><span class="admin-nav-kicker">BUSINESS ONBOARDING</span><strong>Merchant applications</strong></a>
+<a href="index.html" data-admin-primary="marketplace"><span class="admin-nav-kicker">CUSTOMER STOREFRONT</span><strong>Marketplace</strong></a>
+</nav>
+<nav class="admin-utility-nav" aria-label="Other administrator tools">
+<a href="delivery-fees.html">Delivery areas &amp; fees</a>
+<a href="distance-pricing.html" aria-current="page">Distance pricing</a>
+<a href="driver-review.html">Driver applications</a>
+<a href="store-review.html">Store verification</a>
+</nav>
+</div>
+</header>
+<main>
+<section id="loginPanel" class="panel login-panel" hidden>
+<span class="eyebrow">PLATFORM ADMINISTRATION</span>
+<h1>Distance pricing</h1>
+<p>Sign in with your administrator account to verify store pickup locations and configure road-distance delivery pricing.</p>
+<form id="loginForm">
+<label>Email address<input name="email" type="email" autocomplete="username" required></label>
+<label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+<button type="submit">Sign in</button>
+</form>
+<p id="loginMessage" role="status"></p>
+</section>
+<section id="dashboard" hidden>
+<div class="page-heading">
+<div><span class="eyebrow">PLATFORM SETTINGS</span><h1>Distance pricing</h1><p>Verify each store's pickup point and configure the fee calculated from the driving route.</p><p id="adminIdentity" class="identity"></p></div>
+<button id="signOut" class="secondary" type="button">Sign out</button>
+</div>
+<div class="distance-note">Legacy store coordinates are shown as reference values only. They are not trusted for distance checkout until an administrator checks them and explicitly verifies the pickup point below. The fixed R10 service fee remains separate from the delivery fee.</div>
+<section class="panel">
+<div class="section-heading"><div><h2>Store pickup verification</h2><p>Verify the actual collection point for each store. The reference should describe how the location was checked (for example, an on-site check or confirmed business address).</p></div></div>
+<form id="locationForm">
+<div class="distance-grid">
+<label class="full">Food business<select name="storeId" id="storeSelect" required><option value="">Loading stores...</option></select></label>
+<div id="locationState" class="location-state full">Select a store to review its coordinates.</div>
+<label>Pickup latitude<input name="latitude" type="number" min="-90" max="90" step="0.0000001" required></label>
+<label>Pickup longitude<input name="longitude" type="number" min="-180" max="180" step="0.0000001" required></label>
+<label class="full">Pickup address / location description<input name="address" type="text" minlength="5" maxlength="500" required placeholder="Verified collection address or location description"></label>
+<label class="full">Verification reference<input name="reference" type="text" minlength="3" maxlength="200" required placeholder="How was this pickup point verified?"></label>
+</div>
+<button id="verifyLocation" type="submit">Verify pickup location</button>
+<p id="locationMessage" class="distance-status" role="status"></p>
+</form>
+</section>
+<section class="panel">
+<div class="section-heading"><div><h2>Road-distance pricing policy</h2><p>The delivery fee is calculated server-side from the driving distance. The service fee is fixed at R10 and cannot be changed here.</p></div></div>
+<div id="activePolicy" class="policy-summary">No active distance-pricing policy is configured.</div>
+<form id="policyForm">
+<div class="distance-grid">
+<label>Policy version<input name="version" type="text" maxlength="80" required placeholder="e.g. v1-2027-01"></label>
+<label>Base delivery fee (R)<input name="baseFee" type="number" min="0" max="100000" step="0.01" value="0" required></label>
+<label>Rate per kilometre (R)<input name="perKmRate" type="number" min="0" max="100000" step="0.01" required></label>
+<label>Minimum delivery fee (R)<input name="minimumFee" type="number" min="0" max="100000" step="0.01" value="0" required></label>
+<label>Maximum delivery fee (R, optional)<input name="maximumFee" type="number" min="0" max="100000" step="0.01" placeholder="No maximum"></label>
+<label>Distance billing increment (metres)<input name="billingIncrement" type="number" min="1" max="100000" step="1" value="1000" required></label>
+</div>
+<p class="location-state">The active policy applies to new delivery quotes. Existing quotes retain their recorded pricing version. Amounts are entered in rand and stored in cents.</p>
+<button id="savePolicy" type="submit">Activate pricing policy</button>
+<p id="policyMessage" class="distance-status" role="status"></p>
+</form>
+</section>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-client.js?v=admin-auth-gate-20261228"></script>
+<script type="module" src="src/modules/administration/distance-pricing-page.js?v=distance-pricing-admin-20270101"></script>
+</body>
+</html>
