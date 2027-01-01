@@ -31,9 +31,9 @@ export function createSupabaseRuntimeConfigPlugin({ mode, env, productionConfig 
     name: 'dash-express-supabase-runtime-config',
     transformIndexHtml: {
       order: 'pre',
-      handler() {
+      handler(html) {
         return {
-          html: '',
+          html,
           tags: [{
             tag: 'script',
             children: `window.DASH_EXPRESS_SUPABASE_CONFIG = Object.freeze(${config});`,
