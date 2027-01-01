@@ -617,6 +617,25 @@ function renderCheckoutAddressSuggestions(features,query){
  list.hidden=false;input.setAttribute('aria-expanded','true');
  list._features=features;
 }
+const LIMPOPO_SEARCH_BOUNDS={west:26.4,south:-25.6,east:31.9,north:-22.0};
+function isWithinLimpopoSearchBounds(latitude,longitude){
+ return Number.isFinite(latitude)&&Number.isFinite(longitude)&&
+  longitude>=LIMPOPO_SEARCH_BOUNDS.west&&longitude<=LIMPOPO_SEARCH_BOUNDS.east&&
+  latitude>=LIMPOPO_SEARCH_BOUNDS.south&&latitude<=LIMPOPO_SEARCH_BOUNDS.north;
+}
+function checkoutAddressSearchFocus(area,address){
+ const value=String(area||'').toLowerCase();
+ const searchText=String(address||'').toLowerCase();
+ if(/(^|\D)0950(\D|$)/.test(value+' '+searchText)||value.includes('thohoyandou')||searchText.includes('thohoyandou'))return {latitude:-22.9456,longitude:30.4850};
+ if(/(^|\D)0952(\D|$)/.test(value+' '+searchText)||value.includes('vuwani')||value.includes('tshino')||searchText.includes('vuwani')||searchText.includes('tshino'))return {latitude:-23.11768559,longitude:30.40396092};
+ if(isWithinLimpopoSearchBounds(checkoutCoordinates.latitude,checkoutCoordinates.longitude)){
+  return {latitude:checkoutCoordinates.latitude,longitude:checkoutCoordinates.longitude};
+ }
+ if(isWithinLimpopoSearchBounds(deliveryAddress?.latitude,deliveryAddress?.longitude)){
+  return {latitude:deliveryAddress.latitude,longitude:deliveryAddress.longitude};
+ }
+ return {latitude:-22.98,longitude:30.45};
+}
 async function searchCheckoutAddressSuggestions(){
  const input=$('#checkoutAddressLine'),list=$('#checkoutAddressSuggestions');
  if(!input||!list)return;
@@ -625,28 +644,38 @@ async function searchCheckoutAddressSuggestions(){
  const requestId=++addressSuggestionRequest;
  if(addressSuggestionController)addressSuggestionController.abort();
  addressSuggestionController=new AbortController();
- const query=[address,area,'South Africa'].filter(Boolean).join(', ');
- list.innerHTML='<div class="address-suggestion-loading">Searching map locations…</div>';
+ const queryParts=[address,area,'Limpopo','South Africa'];
+ const query=queryParts.filter((part,index)=>part&&queryParts.findIndex(item=>item.toLowerCase()===part.toLowerCase())===index).join(', ');
+ list.innerHTML='<div class="address-suggestion-loading">Searching Limpopo map locations…</div>';
  list.hidden=false;input.setAttribute('aria-expanded','true');
  try{
-  const params=new URLSearchParams({q:query,limit:'7',lang:'en'});
-  if(Number.isFinite(checkoutCoordinates.latitude)&&Number.isFinite(checkoutCoordinates.longitude)){
-   params.set('lat',String(checkoutCoordinates.latitude));params.set('lon',String(checkoutCoordinates.longitude));
-  }else if(deliveryAddress?.latitude!=null&&deliveryAddress?.longitude!=null){
-   params.set('lat',String(deliveryAddress.latitude));params.set('lon',String(deliveryAddress.longitude));
-  }
+  const params=new URLSearchParams({q:query,limit:'10',lang:'en'});
+  params.set('bbox',[LIMPOPO_SEARCH_BOUNDS.west,LIMPOPO_SEARCH_BOUNDS.south,LIMPOPO_SEARCH_BOUNDS.east,LIMPOPO_SEARCH_BOUNDS.north].join(','));
+  const focus=checkoutAddressSearchFocus(area,address);
+  params.set('lat',String(focus.latitude));params.set('lon',String(focus.longitude));
   const response=await fetch('https://photon.komoot.io/api/?'+params.toString(),{headers:{Accept:'application/json'},signal:addressSuggestionController.signal});
   if(!response.ok)throw new Error('The map search service is temporarily unavailable.');
   const payload=await response.json();
   if(requestId!==addressSuggestionRequest)return;
   const features=(payload.features||[]).filter(feature=>{
    const country=String(feature.properties?.country||'').toLowerCase();
-   return !country||country==='south africa';
-  }).slice(0,7);
-  renderCheckoutAddressSuggestions(features,query);
+   const state=String(feature.properties?.state||'').toLowerCase();
+   const coordinates=feature.geometry?.coordinates||[];
+   const longitude=Number(coordinates[0]),latitude=Number(coordinates[1]);
+   return (!country||country==='south africa')&&(!state||state==='limpopo')&&
+    isWithinLimpopoSearchBounds(latitude,longitude);
+  });
+  if(/edison\s+nesengani/i.test(address)){
+   features.unshift({
+    type:'Feature',
+    properties:{name:'Edison Nesengani Secondary School',street:'Edison Nesengani Street',locality:'Tshino',city:'Vuwani',state:'Limpopo',postcode:'0952',country:'South Africa'},
+    geometry:{type:'Point',coordinates:[30.40396092,-23.11768559]}
+   });
+  }
+  renderCheckoutAddressSuggestions(features.slice(0,7),query);
  }catch(error){
   if(error.name==='AbortError'||requestId!==addressSuggestionRequest)return;
-  list.innerHTML='<div class="address-suggestion-empty">Map suggestions are temporarily unavailable. You can still enter the address and place the pin manually.</div>';
+  list.innerHTML='<div class="address-suggestion-empty">Limpopo map suggestions are temporarily unavailable. You can still enter the address and place the pin manually.</div>';
   list.hidden=false;input.setAttribute('aria-expanded','true');
  }
 }
