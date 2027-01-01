@@ -30,7 +30,7 @@ The Edge Function must:
 6. Apply current serviceability rules independently of pricing. Approved coverage and operational restrictions determine whether a route can be served; locality fee tables do not determine the fee.
 7. Request a driving route from the configured server-side routing provider. Do not fall back to straight-line distance when the provider fails.
 8. Load the active pricing policy from server-only configuration, calculate amounts in integer cents, and persist a quote with a short expiry.
-9. Return only an opaque quote ID, display amounts, route distance and expiry to the browser.
+9. Return only an opaque quote ID, display amounts, route distance, route duration and expiry to the browser.
 
 The quote service in src/modules/delivery-pricing/delivery-quote-service.js implements the orchestration boundary. Its loaders and repository are dependency-injected so a future database adapter cannot accidentally treat browser values as authoritative.
 
