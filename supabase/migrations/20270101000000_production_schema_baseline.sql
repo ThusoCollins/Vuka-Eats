@@ -20,6 +20,17 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA extensions;
 
 CREATE SCHEMA IF NOT EXISTS private;
 
+-- Supabase local defaults can be broader than the active production project's
+-- postgres defaults. Normalize public/private defaults before creating objects.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON TABLES FROM anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON FUNCTIONS FROM PUBLIC, anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA private
+  REVOKE ALL ON FUNCTIONS FROM PUBLIC, anon, authenticated, service_role;
+
 CREATE TYPE public.account_role AS ENUM ('customer', 'merchant_owner', 'merchant_staff', 'driver', 'admin');
 
 CREATE TYPE public.order_status AS ENUM ('pending_payment', 'placed', 'accepted', 'preparing', 'ready_for_pickup', 'assigned', 'picked_up', 'in_transit', 'delivered', 'cancelled', 'failed');
@@ -4250,6 +4261,16 @@ AS $function$
   CROSS JOIN public.delivery_area_fees daf
   WHERE s.id=p_store_id AND daf.id=p_delivery_area_fee_id;
 $function$;
+
+-- Preserve the eight pre-existing trigger functions that still use PostgreSQL's default PUBLIC EXECUTE ACL.
+GRANT EXECUTE ON FUNCTION private.create_order_financial_ledger() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION private.snapshot_order_financial_allocations() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION private.update_financial_ledger_on_order_status() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.enforce_merchant_store_limit() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.enforce_order_delivery_radius() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.enforce_store_service_area_radius() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.handle_new_auth_user() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.set_store_delivery_area_from_application() TO PUBLIC;
 
 -- Match production's explicit function ACLs; PostgreSQL otherwise grants EXECUTE to PUBLIC by default.
 REVOKE ALL ON FUNCTION private.assigned_driver(p_id uuid) FROM PUBLIC;
