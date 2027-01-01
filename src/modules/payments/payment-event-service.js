@@ -49,7 +49,7 @@ export function createPaymentEventService({ provider: providerInput, repository 
       attemptId: attempt.id,
       provider: provider.id,
       eventId: normalized.eventId,
-      eventType: source,
+      eventType: normalized.state,
       payloadSha256,
       normalizedEvent: normalized,
       source,
