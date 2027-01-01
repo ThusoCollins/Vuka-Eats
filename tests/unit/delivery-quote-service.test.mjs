@@ -192,3 +192,23 @@ test('refuses expired quotes and never reaches transactional order placement', a
   );
   assert.equal(fixture.consumeCount, 0);
 });
+
+
+test('rejects duplicated priced rows and missing products in the server basket response', async () => {
+  const requestedItems = [
+    { productId: 'product-001', quantity: 2 },
+    { productId: 'product-002', quantity: 1 },
+  ];
+  const duplicatedRows = [
+    { productId: 'product-001', storeId: store.id, isAvailable: true, unitPriceCents: 2500, stockQuantity: 20 },
+    { productId: 'product-001', storeId: store.id, isAvailable: true, unitPriceCents: 2500, stockQuantity: 20 },
+  ];
+  const fixture = makeService({ loadPricedBasket: async () => duplicatedRows });
+
+  await assert.rejects(
+    () => fixture.service.quote({ ...request, items: requestedItems }),
+    /unavailable, duplicated/,
+  );
+  assert.equal(fixture.insertCount, 0);
+  assert.equal(fixture.calls.routes, 0);
+});
