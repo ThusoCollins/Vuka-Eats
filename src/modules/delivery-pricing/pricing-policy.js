@@ -32,6 +32,8 @@ export function loadDeliveryPricingPolicy(env) {
 
   const baseFeeCents = requiredInteger(env, 'DELIVERY_BASE_FEE_CENTS');
   const perKmRateCents = requiredInteger(env, 'DELIVERY_PER_KM_RATE_CENTS');
+  // Existing Dash Express business rule: fixed, non-percentage R10 service fee.
+  const serviceFeeCents = 1000;
   const minimumFeeCents = optionalInteger(env, 'DELIVERY_MINIMUM_FEE_CENTS', 0);
   const maximumFeeCents = env.DELIVERY_MAXIMUM_FEE_CENTS === undefined
     || env.DELIVERY_MAXIMUM_FEE_CENTS === ''
@@ -52,6 +54,7 @@ export function loadDeliveryPricingPolicy(env) {
     version: version.trim(),
     baseFeeCents,
     perKmRateCents,
+    serviceFeeCents,
     minimumFeeCents,
     maximumFeeCents,
     billingIncrementMeters,
