@@ -4,7 +4,7 @@
 
 Dash Express is a static multi-page web application. Customer, merchant, driver and administrative pages are separate HTML entry points. Browser-side JavaScript provides page behaviour and calls Supabase through the shared client configuration. Supabase is responsible for authentication, persistent data, database functions and access control.
 
-The repository is being migrated progressively. The customer-account, order-tracking, driver and merchant controllers now live under `src/modules/customers/`, `src/modules/orders/`, `src/modules/drivers/` and `src/modules/merchants/`. Merchant dashboard and onboarding data access is centralised in a tested merchant-domain service. Their existing HTML entry points are preserved. Administrator page controllers remain in their existing locations until their dependencies and runtime behaviour can be migrated safely.
+The repository is being migrated progressively. The customer-account, order-tracking, driver, merchant and financial-administration controllers now live under their respective domain directories in `src/modules/`. Merchant and financial-administration data access is centralised in tested domain services. Their existing HTML entry points are preserved. Other administrative review controllers remain in their existing locations until their dependencies and runtime behaviour can be migrated safely.
 
 ## Architectural boundaries
 
@@ -32,4 +32,4 @@ Order, payment, refund, delivery, store availability and payout state transition
 
 ## Current limitations
 
-Most page controllers still mix DOM rendering, user interaction and workflow coordination. The customer account, order-tracking, driver and merchant pages now delegate their Supabase data access to domain services; the administration portal still needs the same separation. SQL files remain at the repository root until their actual production application history is reconciled.
+Most page controllers still mix DOM rendering, user interaction and workflow coordination. The customer account, order-tracking, driver, merchant and financial-administration pages now delegate their Supabase data access to domain services; the remaining administrative review pages still need the same separation. SQL files remain at the repository root until their actual production application history is reconciled.
