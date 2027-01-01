@@ -3,6 +3,9 @@ import { createDeliveryQuoteService } from "../../../src/modules/delivery-pricin
 import { createOsrmRoutingAdapter } from "../../../src/modules/delivery-pricing/routing-adapter.js";
 
 class HttpError extends Error {
+  readonly status: number;
+  readonly code: string;
+
   constructor(status: number, message: string, code = "DELIVERY_CHECKOUT_FAILED") {
     super(message);
     this.status = status;
@@ -34,7 +37,7 @@ const allowedOrigins = new Set(
     .filter(Boolean),
 );
 
-function corsHeaders(origin: string | null): HeadersInit {
+function corsHeaders(origin: string | null): Record<string, string> {
   const selectedOrigin = origin && allowedOrigins.has(origin)
     ? origin
     : defaultAllowedOrigins[0];
@@ -49,7 +52,7 @@ function corsHeaders(origin: string | null): HeadersInit {
 function jsonResponse(
   body: Record<string, unknown>,
   status: number,
-  headers: HeadersInit,
+  headers: Record<string, string>,
 ): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -324,8 +327,24 @@ async function createService(body: Record<string, any>, actor: any) {
       const province = String(value("province") ?? "").trim();
       const postalCode = String(value("postalCode", "postal_code") ?? "").trim();
       const deliveryArea = String(value("deliveryArea") ?? "").trim();
-      const latitude = Number(value("latitude"));
-      const longitude = Number(value("longitude"));
+      const rawLatitude = value("latitude");
+      const rawLongitude = value("longitude");
+      const latitude = rawLatitude === null || rawLatitude === undefined || rawLatitude === ""
+        ? Number.NaN
+        : Number(rawLatitude);
+      const longitude = rawLongitude === null || rawLongitude === undefined || rawLongitude === ""
+        ? Number.NaN
+        : Number(rawLongitude);
+      if (addressLine.length < 5 || addressLine.length > 300) {
+        throw new HttpError(400, "Enter a complete street or delivery address.");
+      }
+      if (!deliveryArea) {
+        throw new HttpError(400, "Select your delivery area.");
+      }
+      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90
+          || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+        throw new HttpError(400, "Set and confirm a valid delivery map pin.");
+      }
       const canonicalAddress = [addressLine, suburb, city, province, postalCode, deliveryArea]
         .filter(Boolean)
         .join(", ");
