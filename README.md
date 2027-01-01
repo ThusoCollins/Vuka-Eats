@@ -9,32 +9,40 @@ The repository currently uses a static multi-page frontend with Supabase-backed 
 ## Development
 
 Requirements:
-- Node.js 22 or later for repository quality checks.
-- pnpm only where the existing Vite development toolchain is required.
+- Node.js 22 or later.
+- pnpm 10.8.1 or a compatible pnpm 10 release.
 
-Run repository checks:
-
-```sh
-npm run check
-```
-
-Run the existing Vite development server:
+Install the locked dependencies:
 
 ```sh
 pnpm install --frozen-lockfile
+```
+
+Run the repository checks and unit tests:
+
+```sh
+pnpm check
+pnpm test:unit
+```
+
+Run the Vite development server:
+
+```sh
 pnpm dev
 ```
 
-Build with Vite:
+Build and verify all application pages:
 
 ```sh
 pnpm build
+pnpm check:build
 ```
 
 The Vite build and the GitHub Pages publishing mechanism must be treated as separate until the deployment workflow is deliberately standardised. Do not assume that a successful static-site deployment validates the Supabase-backed application.
 
 ## Engineering documentation
 
+- [Application inventory and migration sequence](docs/application-inventory.md)
 - [Architecture and boundaries](docs/architecture.md)
 - [Quality, release and load-testing policy](docs/quality-and-release.md)
 - [Database migration policy](docs/database-migrations.md)
