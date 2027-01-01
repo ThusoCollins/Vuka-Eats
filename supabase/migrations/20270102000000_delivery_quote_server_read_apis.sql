@@ -107,9 +107,7 @@ BEGIN
     'verificationReference',v_location.verification_reference,
     'verifiedBy',v_location.verified_by,
     'verifiedAt',v_location.verified_at,
-    'locationVersion',v_location.location_version,
-    'verificationSource',v_location.verification_source,
-    'accuracyMeters',v_location.accuracy_meters
+    'locationVersion',v_location.location_version
   );
 END;
 $function$;
