@@ -4,7 +4,7 @@
 
 Dash Express is a static multi-page web application. Customer, merchant, driver and administrative pages are separate HTML entry points. Browser-side JavaScript provides page behaviour and calls Supabase through the shared client configuration. Supabase is responsible for authentication, persistent data, database functions and access control.
 
-The repository is being migrated progressively. The customer-account controller is the first page controller to import tested shared utility and customer-domain service modules. Other page controllers remain in their existing locations until their dependencies and runtime behaviour can be migrated safely.
+The repository is being migrated progressively. The customer-account controller now lives under `src/modules/customers/` and imports tested shared utility and customer-domain service modules. Its existing HTML entry point is unchanged. Other page controllers remain in their existing locations until their dependencies and runtime behaviour can be migrated safely.
 
 ## Architectural boundaries
 
