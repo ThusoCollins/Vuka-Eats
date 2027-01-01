@@ -1,5 +1,5 @@
 // Generated from the connected Vuka Eats Supabase project on 2027-01-01.
-// Regenerate after reviewed database migrations; do not hand-edit this snapshot.
+// Includes public API types and private-schema function signatures. Regenerate after reviewed database changes; do not hand-edit.
 
 export type Json =
   | string
@@ -14,6 +14,36 @@ export type Database = {
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "17.2"
+  }
+  private: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      assigned_driver: { Args: { p_id: string }; Returns: boolean }
+      create_order_refund_request: {
+        Args: { p_order_id: string; p_reason: string }
+        Returns: undefined
+      }
+      driver_owns_order: { Args: { p_id: string }; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_customer_account: { Args: { p_user_id: string }; Returns: boolean }
+      manages_order: { Args: { p_id: string }; Returns: boolean }
+      owns_driver: { Args: { p_id: string }; Returns: boolean }
+      owns_merchant: { Args: { p_id: string }; Returns: boolean }
+      owns_order: { Args: { p_id: string }; Returns: boolean }
+      owns_product: { Args: { p_id: string }; Returns: boolean }
+      owns_store: { Args: { p_id: string }; Returns: boolean }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
   }
   public: {
     Tables: {
@@ -2517,6 +2547,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  private: {
+    Enums: {},
+  },
   public: {
     Enums: {
       account_role: [
