@@ -64,7 +64,21 @@ jobs:
           version: 3.8.0
 
       - name: Start isolated local Supabase stack
-        run: supabase start -x studio,edge-runtime,logflare,vector,analytics,realtime,mailpit,imgproxy
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          for attempt in 1 2 3; do
+            supabase stop --no-backup >/dev/null 2>&1 || true
+            if supabase start -x studio,edge-runtime,logflare,vector,analytics,realtime,mailpit,imgproxy; then
+              exit 0
+            fi
+            supabase stop --no-backup >/dev/null 2>&1 || true
+            if [[ "$attempt" -lt 3 ]]; then
+              sleep "$((attempt * 10))"
+            fi
+          done
+          printf '%s\\n' "Could not start the isolated Supabase stack after three attempts." >&2
+          exit 1
 
       - name: Rebuild database from migrations
         run: supabase db reset
