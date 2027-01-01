@@ -31,7 +31,8 @@ export function createSupabaseRuntimeConfigPlugin({ mode, env, productionConfig 
     );
   }
 
-  const config = escapeInlineJson({ url, key: key.trim() });
+  const distanceCheckoutEnabled = env?.VITE_DISTANCE_CHECKOUT_ENABLED === 'true';
+  const config = escapeInlineJson({ url, key: key.trim(), distanceCheckoutEnabled });
 
   return {
     name: 'dash-express-supabase-runtime-config',
