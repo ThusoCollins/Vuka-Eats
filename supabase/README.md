@@ -31,7 +31,7 @@ Copy `.env.example` to `.env.local`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_
 pnpm dev
 ```
 
-The Vite development server refuses to start without explicit local Supabase credentials. This prevents local browser testing from silently connecting to the hosted production database. `.env.local` is ignored by Git.
+The Vite development server refuses to start without explicit localhost Supabase credentials. This prevents local browser testing from silently connecting to the hosted production database. `.env.local` is ignored by Git. A normal production build retains the hosted project configuration unless explicit build environment values override it; do not use `pnpm preview` as a substitute for local Supabase development.
 
 Stop the local stack when finished:
 
