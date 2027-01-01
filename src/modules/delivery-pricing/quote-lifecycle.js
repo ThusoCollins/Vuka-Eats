@@ -95,7 +95,16 @@ export function getUsableDeliveryQuote(record, {
   }
 
   const now = requireTimestamp(nowMs, 'nowMs');
-  if (!Number.isSafeInteger(record.expiresAtMs) || now >= record.expiresAtMs) {
+  if (!Number.isSafeInteger(record.issuedAtMs)
+      || !Number.isSafeInteger(record.expiresAtMs)
+      || record.expiresAtMs <= record.issuedAtMs
+      || record.expiresAtMs - record.issuedAtMs > MAX_QUOTE_TTL_MS) {
+    throw new DeliveryQuoteError('QUOTE_INVALID', 'The stored delivery quote has invalid timestamps.');
+  }
+  if (now < record.issuedAtMs) {
+    throw new DeliveryQuoteError('QUOTE_NOT_ACTIVE', 'The delivery quote is not active yet.');
+  }
+  if (now >= record.expiresAtMs) {
     throw new DeliveryQuoteError('QUOTE_EXPIRED', 'The delivery quote has expired. Request a new quote.');
   }
   if (record.storeId !== storeId
