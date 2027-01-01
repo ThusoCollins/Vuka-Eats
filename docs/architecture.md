@@ -4,13 +4,13 @@
 
 Dash Express is a static multi-page web application. Customer, merchant, driver and administrative pages are separate HTML entry points. Browser-side JavaScript provides page behaviour and calls Supabase through the shared client configuration. Supabase is responsible for authentication, persistent data, database functions and access control.
 
-The repository is being migrated progressively. The customer-account controller is the first page controller to import a tested shared utility module from `src/shared/utilities`. Other page controllers remain in their existing locations until their dependencies and runtime behaviour can be migrated safely.
+The repository is being migrated progressively. The customer-account controller is the first page controller to import tested shared utility and customer-domain service modules. Other page controllers remain in their existing locations until their dependencies and runtime behaviour can be migrated safely.
 
 ## Architectural boundaries
 
 - **Presentation:** HTML and CSS render the experience. Presentation code must not become the authority for permissions, prices, delivery eligibility, order state or financial calculations.
 - **Application layer:** page controllers coordinate user actions and call application services. Keep page-specific behaviour out of unrelated portals.
-- **Service/data layer:** shared modules own Supabase queries and RPC invocation. Centralise error handling, input validation and response mapping where doing so does not change existing behaviour.
+- **Service/data layer:** domain services own Supabase queries and RPC invocation. They should preserve existing RPC contracts and centralise error propagation and response mapping without duplicating database business rules.
 - **Database:** PostgreSQL constraints, functions and Row Level Security enforce business invariants. Never rely on hiding a button or a browser-side check as an authorisation boundary.
 - **External integrations:** payment providers, messaging and maps must be isolated behind explicit service interfaces so they can be replaced without rewriting order workflows.
 
@@ -32,4 +32,4 @@ Order, payment, refund, delivery, store availability and payout state transition
 
 ## Current limitations
 
-Most page controllers still mix DOM rendering, user interaction, Supabase queries and workflow coordination. The next architectural stage is to separate data access and business operations from page rendering, starting with a low-risk domain and retaining the existing pages as compatibility entry points. SQL files remain at the repository root until their actual production application history is reconciled.
+Most page controllers still mix DOM rendering, user interaction and workflow coordination. The customer account page is the first to delegate its Supabase RPC calls to a domain service; the other portals still need the same separation. SQL files remain at the repository root until their actual production application history is reconciled.
