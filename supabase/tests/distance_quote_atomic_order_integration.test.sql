@@ -57,14 +57,17 @@ INSERT INTO public.stores(
   publication_reviewed_at,delivery_radius_km
 )
 SELECT store_id,merchant_id,'Quote Test Store','quote-test-store','restaurant',
-  'Test pickup address, Tshino',23.0000000,30.0000000,true,true,'approved',admin_user_id,now(),10
+  'Test pickup address, Tshino',-23.0000000,30.0000000,true,true,'approved',admin_user_id,now(),10
 FROM pg_temp.quote_test_state;
 
 INSERT INTO public.delivery_area_fees(
   id,area_name,fee_cents,is_active,centre_latitude,centre_longitude,updated_by
 )
-SELECT area_id,'Quote Test Area',2500,true,23.0000000,30.0000000,admin_user_id
+SELECT area_id,'Quote Test Area',2500,true,-23.0000000,30.0000000,admin_user_id
 FROM pg_temp.quote_test_state;
+
+SELECT set_config('request.jwt.claim.sub',(SELECT admin_user_id::text FROM pg_temp.quote_test_state),true);
+SELECT set_config('request.jwt.claim.role','authenticated',true);
 
 INSERT INTO public.store_service_areas(
   store_id,delivery_area_fee_id,status,is_primary,requested_by,reviewed_by,reviewed_at
@@ -77,7 +80,11 @@ SELECT product_id,store_id,'Quote Test Meal',2500,true,5
 FROM pg_temp.quote_test_state;
 
 INSERT INTO public.platform_financial_settings(singleton,service_fee_basis_points,driver_earning_cents,updated_by)
-SELECT true,0,2000,admin_user_id FROM pg_temp.quote_test_state;
+SELECT true,0,2000,admin_user_id FROM pg_temp.quote_test_state
+ON CONFLICT (singleton) DO UPDATE SET
+  service_fee_basis_points=EXCLUDED.service_fee_basis_points,
+  driver_earning_cents=EXCLUDED.driver_earning_cents,
+  updated_by=EXCLUDED.updated_by;
 
 INSERT INTO public.eft_bank_settings(
   singleton,account_holder,bank_name,account_number,account_type,branch_code,
@@ -85,14 +92,23 @@ INSERT INTO public.eft_bank_settings(
 )
 SELECT true,'Dash Express Test','Test Bank','0000000000','Cheque','000000',
   'Use the order number as reference.',true,admin_user_id
-FROM pg_temp.quote_test_state;
+FROM pg_temp.quote_test_state
+ON CONFLICT (singleton) DO UPDATE SET
+  account_holder=EXCLUDED.account_holder,
+  bank_name=EXCLUDED.bank_name,
+  account_number=EXCLUDED.account_number,
+  account_type=EXCLUDED.account_type,
+  branch_code=EXCLUDED.branch_code,
+  payment_instructions=EXCLUDED.payment_instructions,
+  is_configured=EXCLUDED.is_configured,
+  updated_by=EXCLUDED.updated_by;
 
 SELECT set_config('request.jwt.claim.sub',(SELECT admin_user_id::text FROM pg_temp.quote_test_state),true);
 SELECT set_config('request.jwt.claim.role','authenticated',true);
 
 SELECT lives_ok(
   format(
-    'SELECT public.admin_set_verified_store_location(%L::uuid,23.0000000,30.0000000,%L,%L)',
+    'SELECT public.admin_set_verified_store_location(%L::uuid,-23.0000000,30.0000000,%L,%L)',
     (SELECT store_id::text FROM pg_temp.quote_test_state),
     'Verified test pickup address, Tshino',
     'synthetic-test-site-verification'
@@ -152,7 +168,7 @@ BEGIN
 
   v_destination := jsonb_build_object(
     'addressLine','12 Test Street',
-    'latitude',23.0100000,
+    'latitude',-23.0100000,
     'longitude',30.0100000,
     'confirmedAt',clock_timestamp(),
     'suburb','Tshino',
