@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT plan(29);
+SELECT plan(30);
 
 CREATE TEMP TABLE quote_test_state (
   admin_user_id uuid NOT NULL,
@@ -233,6 +233,20 @@ SELECT is(
      AND provider='manual_eft' AND status='pending' AND amount_cents=8800),
   1,
   'one pending EFT payment is created for the exact order total'
+);
+
+SELECT is(
+  (SELECT count(*)::int
+   FROM private.payment_attempts a
+   JOIN public.payments p ON p.id=a.payment_id
+   WHERE p.order_id=(SELECT (order_result->>'order_id')::uuid FROM pg_temp.quote_test_state)
+     AND a.payment_method='manual_eft'
+     AND a.provider='manual_eft'
+     AND a.status='pending'
+     AND a.amount_cents=8800
+     AND a.currency='ZAR'),
+  1,
+  'the existing manual EFT payment is bridged into one provider-neutral payment attempt'
 );
 
 SELECT is(
