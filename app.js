@@ -407,7 +407,9 @@ async function loadCheckoutDeliveryFee(){
       || !Number.isSafeInteger(Number(result.serviceFeeCents))
       || !Number.isSafeInteger(Number(result.totalCents))
       || !Number.isSafeInteger(Number(result.routeDistanceMeters))
-      || !Number.isSafeInteger(Number(result.routeDurationSeconds))){
+      || !Number.isSafeInteger(Number(result.routeDurationSeconds))
+      || !Number.isFinite(Date.parse(result.expiresAt))
+      || Date.parse(result.expiresAt)<=Date.now()){
    throw new Error('The server returned an incomplete delivery quote. Please try again.');
   }
   checkoutQuote=result;
@@ -482,6 +484,9 @@ function invalidateCheckoutQuote(clearPinConfirmation=true){
  }
  const routeLabel=$('#checkoutRouteDistance');
  if(routeLabel)routeLabel.textContent='Confirm the pin to calculate the road distance and delivery fee.';
+ if($('#checkoutServiceFee'))$('#checkoutServiceFee').textContent='Awaiting pin';
+ if($('#checkoutDeliveryFee'))$('#checkoutDeliveryFee').textContent='Awaiting pin';
+ if($('#checkoutTotal'))$('#checkoutTotal').textContent='Awaiting pin';
 }
 function setCheckoutMapCoordinates(lat,lng,pan=true){
  checkoutCoordinates={latitude:Number(lat),longitude:Number(lng)};
@@ -603,7 +608,7 @@ async function placeCustomerOrder(event){
  if(!f.reportValidity())return;
  const fd=new FormData(f);
  const originalButtonText=b.textContent;
- if(!checkoutPinConfirmed||!checkoutQuote||Date.parse(checkoutQuote.expiresAt)<=Date.now()){
+ if(!checkoutPinConfirmed||!checkoutQuote||!Number.isFinite(Date.parse(checkoutQuote.expiresAt))||Date.parse(checkoutQuote.expiresAt)<=Date.now()){
   checkoutFeeReady=false;b.disabled=true;
   checkoutMessage('Your delivery quote is missing or expired. Recalculate the road-distance fee before placing the order.',true);
   if(checkoutPinConfirmed)await loadCheckoutDeliveryFee();
