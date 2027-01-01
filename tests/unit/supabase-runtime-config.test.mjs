@@ -39,6 +39,28 @@ test('injects local Supabase configuration before page scripts', () => {
   assert.doesNotMatch(result.tags[0].children, /production\.example/);
 });
 
+test('distance checkout stays disabled unless explicitly enabled', () => {
+  const baseEnv = {
+    VITE_SUPABASE_URL: 'http://127.0.0.1:54321',
+    VITE_SUPABASE_KEY: 'local-anon-key',
+  };
+  const disabled = createSupabaseRuntimeConfigPlugin({
+    mode: 'development',
+    env: baseEnv,
+    productionConfig,
+  });
+  const disabledResult = disabled.transformIndexHtml.handler('');
+  assert.match(disabledResult.tags[0].children, /distanceCheckoutEnabled":false/);
+
+  const enabled = createSupabaseRuntimeConfigPlugin({
+    mode: 'development',
+    env: { ...baseEnv, VITE_DISTANCE_CHECKOUT_ENABLED: 'true' },
+    productionConfig,
+  });
+  const enabledResult = enabled.transformIndexHtml.handler('');
+  assert.match(enabledResult.tags[0].children, /distanceCheckoutEnabled":true/);
+});
+
 test('uses the existing production project only for production builds', () => {
   const plugin = createSupabaseRuntimeConfigPlugin({
     mode: 'production',
