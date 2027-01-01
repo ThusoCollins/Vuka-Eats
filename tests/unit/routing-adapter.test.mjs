@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { createOsrmRoutingAdapter } from '../../src/modules/delivery-pricing/routing-adapter.js';
+import { testDeliveryAreas, testStores } from '../fixtures/delivery-location-fixtures.mjs';
 
 const origin = { latitude: -26.1, longitude: 28.2 };
 const destination = { latitude: -26.2, longitude: 28.3 };
@@ -65,4 +66,25 @@ test('fails closed on provider errors and invalid payloads', async () => {
 test('requires a secure routing endpoint and bounded timeout', () => {
   assert.throws(() => createOsrmRoutingAdapter({ baseUrl: 'http://routing.example.test' }), /HTTPS/);
   assert.throws(() => createOsrmRoutingAdapter({ baseUrl: 'https://routing.example.test', timeoutMs: 50 }), /timeoutMs/);
+});
+
+
+test('uses real Dash Express development shop and area coordinates in routing requests', async () => {
+  const observed = [];
+  const adapter = createOsrmRoutingAdapter({
+    baseUrl: 'https://routing.example.test',
+    fetchImpl: mockFetch(async url => {
+      observed.push(url.pathname);
+      return new Response(JSON.stringify({
+        code: 'Ok',
+        routes: [{ distance: 6800, duration: 900 }],
+      }), { status: 200 });
+    }),
+  });
+
+  await adapter.getDrivingRoute(testStores.aeCakes.point, testDeliveryAreas.tshino);
+  await adapter.getDrivingRoute(testStores.aeFriedChicken.point, testDeliveryAreas.golgotha);
+
+  assert.match(observed[0], /30\\.4058075,-23\\.1165225;30\\.3646088,-23\\.12931$/);
+  assert.match(observed[1], /30\\.4591656,-22\\.9815477;30\\.45246,-22\\.96785$/);
 });
