@@ -135,6 +135,9 @@ test('rejects a basket when a product price, store, stock or availability is inv
     [{ productId: 'product-001', storeId: 'another-store', isAvailable: true, unitPriceCents: 2500, stockQuantity: 20 }],
     [{ productId: 'product-001', storeId: store.id, isAvailable: true, unitPriceCents: -1, stockQuantity: 20 }],
     [{ productId: 'product-001', storeId: store.id, isAvailable: true, unitPriceCents: 2500, stockQuantity: 1 }],
+    [{ productId: 'product-001', storeId: store.id, isAvailable: true, unitPriceCents: 2500 }],
+    [{ productId: 'product-001', storeId: store.id, isAvailable: true, unitPriceCents: 2500, stockQuantity: Number.NaN }],
+    [{ productId: 'product-001', storeId: store.id, isAvailable: true, unitPriceCents: 2500, stockQuantity: -1 }],
   ]) {
     const fixture = makeService({ loadPricedBasket: async () => invalid });
     await assert.rejects(() => fixture.service.quote(request));
