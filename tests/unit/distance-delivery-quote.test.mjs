@@ -114,3 +114,23 @@ test('rejects totals outside the safe integer range', () => {
     baseFeeCents: 1,
   }), /safe integer range/);
 });
+
+
+test('rounds fractional kilometre charges with exact integer arithmetic', () => {
+  const quote = createDistanceDeliveryQuote({
+    ...baseQuote,
+    routeDistanceMeters: 1001,
+    billingIncrementMeters: 1,
+    perKmRateCents: 1,
+  });
+
+  assert.equal(quote.distanceFeeCents, 2);
+});
+
+test('rejects distance calculations that exceed safe integer money or distance bounds', () => {
+  assert.throws(() => createDistanceDeliveryQuote({
+    ...baseQuote,
+    routeDistanceMeters: Number.MAX_SAFE_INTEGER,
+    billingIncrementMeters: 1,
+  }), /safe integer range/);
+});
