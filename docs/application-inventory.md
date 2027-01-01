@@ -8,14 +8,14 @@ This is the baseline for the gradual architecture migration. It records the curr
 
 Dash Express is a static multi-page web application. Each HTML file is a public entry point, its page-specific JavaScript coordinates the user interface, and the shared browser Supabase client connects to the Supabase backend. The application is not currently a React single-page application.
 
-The Vite build now treats every root-level HTML page as a separate entry point. Existing classic browser scripts are deliberately preserved rather than being converted to ES modules in the same change. The build copies only root-level frontend assets; SQL migrations and engineering documentation are not part of the frontend output.
+The Vite build treats every root-level HTML page as a separate entry point. Existing classic browser scripts are preserved unless a page is deliberately migrated to an ES module. The build copies only root-level frontend assets; SQL migrations and engineering documentation are not part of the frontend output.
 
 ### Customer-facing pages
 
 | Entry point | Current controller | Responsibility |
 | --- | --- | --- |
 | `index.html` | `app.js` | Marketplace discovery, delivery-area selection, basket and checkout |
-| `customer-account.html` | `customer-account.js` | Customer authentication, profile, order history and updates |
+| `customer-account.html` | `customer-account.js` (ES module) | Customer authentication, profile, order history and updates |
 | `track-order.html` | `track-order.js` | Guest order tracking, delivery PIN display and eligible cancellation requests |
 
 ### Merchant pages
@@ -44,10 +44,16 @@ The Vite build now treats every root-level HTML page as a separate entry point. 
 
 These are the current public page paths. They must remain stable during internal refactoring unless a separately reviewed redirect is introduced.
 
+## First extraction completed
+
+The first shared utility module is `src/shared/utilities/format.js`. It contains the existing HTML-escaping, rand-formatting and date-formatting helpers previously defined inside the customer-account controller. `customer-account.js` now imports those helpers as an ES module; its Supabase access, authentication flow, page markup and business rules were not intentionally changed.
+
+Node's built-in test runner covers these shared helpers in `tests/unit/format.test.mjs`. This establishes the first reusable source module and test location without introducing a third-party test framework.
+
 ## Current shared and backend boundaries
 
 - `supabase-client.js` creates the browser Supabase client and exposes `window.vukaSupabase`. It also exposes a shared administrator-access helper.
-- Page controllers call Supabase tables and RPC functions directly. This is the main coupling to reduce during modularisation.
+- Most page controllers still call Supabase tables and RPC functions directly. This is the main coupling to reduce during modularisation.
 - PostgreSQL functions, constraints, grants and Row Level Security are part of the security boundary. Frontend checks are not substitutes for backend authorisation.
 - The Supabase Edge Function for staff account management is under `supabase/functions/manage-staff-auth/`.
 - SQL schema and feature migrations are currently at the repository root. Their execution order and production-applied state must be reconciled before relocating them.
@@ -106,13 +112,13 @@ This is a destination, not a requirement to create empty directories. A module i
 ## Migration sequence
 
 1. Keep the existing pages working and establish static checks plus a multi-page build.
-2. Centralise Supabase client creation and typed/configured access without changing the existing browser contract prematurely.
-3. Extract shared, side-effect-free utilities and validation.
+2. Extract shared, side-effect-free utilities and validation behind tests.
+3. Centralise Supabase client creation and introduce domain data-access services while preserving the current browser contract during transition.
 4. Introduce domain service modules for marketplace, customer, merchant, driver, administration, orders and delivery. Move one call path at a time.
 5. Move page controllers behind the existing HTML entry points; preserve route names and DOM contracts during the transition.
 6. Move static assets into `public/assets` with all paths updated and verified.
 7. Extract inline page scripts into page-specific source modules.
-8. Add unit, integration and end-to-end coverage for critical user journeys.
+8. Add integration and end-to-end coverage for critical user journeys.
 9. Reconcile Supabase migration history, then adopt a versioned migration directory without replaying historical SQL.
 10. Remove obsolete dependencies and files only after reference and build checks prove they are unused.
 
