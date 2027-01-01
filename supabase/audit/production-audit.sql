@@ -78,7 +78,7 @@ WHERE contype = 'f'
       AND idx.indisready
       AND (
         SELECT array_agg(key_col.attnum::smallint ORDER BY key_col.ordinality)
-        FROM unnest(idx.indkey) WITH ORDINALITY AS key_col(attnum, ordinality)
+        FROM unnest(idx.indkey::smallint[]) WITH ORDINALITY AS key_col(attnum, ordinality)
         WHERE key_col.ordinality <= cardinality(fk.conkey)
       ) = fk.conkey
   )
