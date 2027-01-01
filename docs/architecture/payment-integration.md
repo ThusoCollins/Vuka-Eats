@@ -135,7 +135,7 @@ Do not create a production migration or change the existing payment RPCs until t
 
 ## Payment persistence foundation added to the local migration stream
 
-The additive local-only migration `20270103000000_payment_provider_persistence.sql` introduces three private tables:
+The additive local-only migration `20270103100000_payment_provider_persistence.sql` introduces three private tables:
 
 - `private.payment_attempts`: multiple attempts per order, explicit customer method/provider, integer-cent amount, ZAR currency, idempotency key, provider reference, lifecycle status and optional hosted-checkout URL.
 - `private.payment_provider_events`: unique provider/event identity, normalized event metadata and SHA-256 payload hash for webhook deduplication. Raw webhook bodies and secrets are deliberately not retained.
