@@ -176,7 +176,7 @@ test('revalidates store, destination, basket and pricing policy before order pla
   const changedBasket = makeService();
   const secondQuote = await changedBasket.service.quote(request);
   changedBasket.currentBasket = [{
-    productId: 'product-001', storeId: store.id, isAvailable: true, unitPriceCents: 3000, stockQuantity: 20,
+    productId: 'product-001', productName: 'Test Meal', storeId: store.id, isAvailable: true, unitPriceCents: 3000, stockQuantity: 20,
   }];
   await assert.rejects(
     () => changedBasket.service.placeOrder({ ...request, quoteId: secondQuote.quoteId }),
