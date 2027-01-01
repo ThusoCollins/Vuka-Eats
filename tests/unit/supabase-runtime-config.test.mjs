@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { createSupabaseRuntimeConfigPlugin } from '../../scripts/vite-supabase-runtime-config.mjs';
+
+const productionConfig = {
+  url: 'https://production.example.supabase.co',
+  key: 'sb_publishable_production',
+};
+
+test('requires explicit local credentials in development', () => {
+  assert.throws(
+    () => createSupabaseRuntimeConfigPlugin({
+      mode: 'development',
+      env: {},
+      productionConfig,
+    }),
+    /Local Supabase config is required/,
+  );
+});
+
+test('injects local Supabase configuration before page scripts', () => {
+  const plugin = createSupabaseRuntimeConfigPlugin({
+    mode: 'development',
+    env: {
+      VITE_SUPABASE_URL: 'http://127.0.0.1:54321',
+      VITE_SUPABASE_KEY: 'local-anon-key',
+    },
+    productionConfig,
+  });
+
+  const result = plugin.transformIndexHtml.handler('<html><head></head><body></body></html>');
+  assert.equal(result.html, '');
+  assert.equal(result.tags[0].injectTo, 'head-prepend');
+  assert.match(result.tags[0].children, /http:\/\/127\.0\.0\.1:54321/);
+  assert.match(result.tags[0].children, /local-anon-key/);
+  assert.doesNotMatch(result.tags[0].children, /production\.example/);
+});
+
+test('uses the existing production project only for production builds', () => {
+  const plugin = createSupabaseRuntimeConfigPlugin({
+    mode: 'production',
+    env: {},
+    productionConfig,
+  });
+
+  const result = plugin.transformIndexHtml.handler('');
+  assert.match(result.tags[0].children, /production\.example/);
+  assert.match(result.tags[0].children, /sb_publishable_production/);
+});
+
+test('explicit production environment values override the fallback', () => {
+  const plugin = createSupabaseRuntimeConfigPlugin({
+    mode: 'production',
+    env: {
+      VITE_SUPABASE_URL: 'https://staging.example.supabase.co',
+      VITE_SUPABASE_KEY: 'staging-publishable-key',
+    },
+    productionConfig,
+  });
+
+  const result = plugin.transformIndexHtml.handler('');
+  assert.match(result.tags[0].children, /staging\.example/);
+  assert.match(result.tags[0].children, /staging-publishable-key/);
+  assert.doesNotMatch(result.tags[0].children, /production\.example/);
+});
+
+test('escapes script-closing characters in runtime configuration', () => {
+  const plugin = createSupabaseRuntimeConfigPlugin({
+    mode: 'development',
+    env: {
+      VITE_SUPABASE_URL: 'http://localhost:54321',
+      VITE_SUPABASE_KEY: '</script><script>alert(1)</script>',
+    },
+    productionConfig,
+  });
+
+  const result = plugin.transformIndexHtml.handler('');
+  assert.doesNotMatch(result.tags[0].children, /<\/script>/i);
+  assert.match(result.tags[0].children, /\\u003c\/script>/i);
+});
+
+test('rejects non-HTTP endpoints and missing keys', () => {
+  assert.throws(() => createSupabaseRuntimeConfigPlugin({
+    mode: 'development',
+    env: { VITE_SUPABASE_URL: 'javascript:alert(1)', VITE_SUPABASE_KEY: 'key' },
+    productionConfig,
+  }), /configuration is incomplete/);
+
+  assert.throws(() => createSupabaseRuntimeConfigPlugin({
+    mode: 'development',
+    env: { VITE_SUPABASE_URL: 'http://localhost:54321' },
+    productionConfig,
+  }), /Local Supabase config is required/);
+});
