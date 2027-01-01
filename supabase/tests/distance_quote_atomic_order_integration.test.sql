@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT plan(27);
+SELECT plan(29);
 
 CREATE TEMP TABLE quote_test_state (
   admin_user_id uuid NOT NULL,
@@ -215,18 +215,6 @@ SELECT lives_ok(
   'the trusted transaction places an EFT order from the persisted quote'
 );
 
-UPDATE pg_temp.quote_test_state
-SET order_result=order_result,
-    retry_result=NULL;
-
-UPDATE pg_temp.quote_test_state
-SET order_result=order_result
-WHERE order_result IS NOT NULL;
-
-UPDATE pg_temp.quote_test_state
-SET order_result=order_result,
-    retry_result=NULL;
-
 SELECT is(
   (SELECT order_result->>'status' FROM pg_temp.quote_test_state),
   'pending_payment',
@@ -255,6 +243,20 @@ SELECT is(
 );
 
 SELECT is(
+  (SELECT total_cents FROM public.orders
+   WHERE id=(SELECT (order_result->>'order_id')::uuid FROM pg_temp.quote_test_state)),
+  8800,
+  'the persisted order total remains R88 after financial triggers run'
+);
+
+SELECT is(
+  (SELECT line_total_cents FROM public.order_items
+   WHERE order_id=(SELECT (order_result->>'order_id')::uuid FROM pg_temp.quote_test_state)),
+  5000,
+  'the order stores the exact server-priced basket line total'
+);
+
+SELECT is(
   (SELECT stock_quantity FROM public.products
    WHERE id=(SELECT product_id FROM pg_temp.quote_test_state)),
   3,
@@ -273,6 +275,14 @@ SELECT is(
    WHERE order_id=(SELECT (order_result->>'order_id')::uuid FROM pg_temp.quote_test_state)),
   420,
   'the immutable order snapshot preserves routed duration'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM public.order_events
+   WHERE order_id=(SELECT (order_result->>'order_id')::uuid FROM pg_temp.quote_test_state)
+     AND to_status='pending_payment'),
+  1,
+  'the existing customer order timeline records pending EFT payment'
 );
 
 SELECT is(
