@@ -235,7 +235,7 @@ BEGIN
     RAISE EXCEPTION 'The quote destination, pickup or basket snapshot is invalid.';
   END IF;
   IF v_distance IS NULL OR v_distance <= 0 OR v_duration IS NULL OR v_duration <= 0
-     OR v_subtotal IS NULL OR v_subtotal < 0 OR v_service_fee <> 1000
+     OR v_subtotal IS NULL OR v_subtotal < 0 OR v_service_fee IS DISTINCT FROM 1000
      OR v_issued_at IS NULL OR v_expires_at IS NULL
      OR v_expires_at <= v_issued_at
      OR v_expires_at > v_issued_at + interval '15 minutes'
@@ -264,8 +264,8 @@ BEGIN
   v_total := v_subtotal + v_delivery_fee + 1000;
 
   IF v_delivery_fee > 2147483647 OR v_total > 2147483647
-     OR v_total <> (p_record->>'totalCents')::bigint
-     OR v_delivery_fee <> (p_record->>'deliveryFeeCents')::bigint THEN
+     OR v_total IS DISTINCT FROM (p_record->>'totalCents')::bigint
+     OR v_delivery_fee IS DISTINCT FROM (p_record->>'deliveryFeeCents')::bigint THEN
     RAISE EXCEPTION 'The submitted quote does not match the active pricing policy.';
   END IF;
 
@@ -281,7 +281,7 @@ BEGIN
   IF NOT FOUND
      OR (v_pickup->>'latitude')::numeric <> v_location.latitude
      OR (v_pickup->>'longitude')::numeric <> v_location.longitude
-     OR coalesce(v_pickup->>'verifiedAt','') <> v_location.verified_at::text THEN
+     OR nullif(v_pickup->>'verifiedAt','')::timestamptz IS DISTINCT FROM v_location.verified_at THEN
     RAISE EXCEPTION 'The verified store pickup location has changed. Request a new quote.';
   END IF;
 
@@ -360,6 +360,7 @@ DECLARE
   v_product_id uuid;
   v_pin text;
   v_pin_hash text;
+  v_random bytea := extensions.gen_random_bytes(4);
   v_existing_order public.orders%ROWTYPE;
   v_payment_reference text;
   v_route_snapshot jsonb;
@@ -441,7 +442,7 @@ BEGIN
   IF NOT FOUND
      OR (v_quote.pickup_snapshot->>'latitude')::numeric <> v_location.latitude
      OR (v_quote.pickup_snapshot->>'longitude')::numeric <> v_location.longitude
-     OR coalesce(v_quote.pickup_snapshot->>'verifiedAt','') <> v_location.verified_at::text THEN
+     OR nullif(v_quote.pickup_snapshot->>'verifiedAt','')::timestamptz IS DISTINCT FROM v_location.verified_at THEN
     RAISE EXCEPTION 'The verified store pickup location changed. Request a new quote.';
   END IF;
 
@@ -452,7 +453,6 @@ BEGIN
   ) OR NOT EXISTS (
     SELECT 1 FROM public.store_service_areas
     WHERE store_id=v_quote.store_id AND delivery_area_fee_id=v_area_id AND status='active'
-    FOR SHARE
   ) OR EXISTS (
     SELECT 1 FROM public.store_delivery_area_exclusions
     WHERE store_id=v_quote.store_id AND delivery_area_fee_id=v_area_id
@@ -537,10 +537,10 @@ BEGIN
   ) RETURNING id INTO v_address_id;
 
   v_pin := lpad(mod(
-    get_byte(extensions.gen_random_bytes(4),0)::bigint*16777216
-    + get_byte(extensions.gen_random_bytes(4),1)::bigint*65536
-    + get_byte(extensions.gen_random_bytes(4),2)::bigint*256
-    + get_byte(extensions.gen_random_bytes(4),3)::bigint,1000000
+    get_byte(v_random,0)::bigint*16777216
+    + get_byte(v_random,1)::bigint*65536
+    + get_byte(v_random,2)::bigint*256
+    + get_byte(v_random,3)::bigint,1000000
   )::text,6,'0');
   v_pin_hash := extensions.crypt(v_pin,extensions.gen_salt('bf',10));
 
