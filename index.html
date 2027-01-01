@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#fffdf8" />
   <title>Dash Express | Food Delivery</title>
-  <link rel="stylesheet" href="./dispatch.css?v=figma-refresh-20261228" />
+  <link rel="stylesheet" href="./dispatch.css?v=checkout-address-autocomplete-20270101" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body>
@@ -175,7 +175,7 @@
         <label>Mobile number<input name="customerPhone" required type="tel" maxlength="30" autocomplete="tel"></label>
         <details class="checkout-extra"><summary>Email address (optional)</summary><label>Email address<input name="customerEmail" type="email" maxlength="254" autocomplete="email"></label></details>
         <label>Delivery area<input name="deliveryArea" id="checkoutArea" required maxlength="120"></label>
-        <label>Delivery location (street, landmark or directions)<input name="addressLine" id="checkoutAddressLine" required minlength="5" maxlength="300" autocomplete="street-address" placeholder="e.g. Near the clinic, Tshino village"></label>
+        <div class="checkout-address-autocomplete"><label for="checkoutAddressLine">Delivery location (street, landmark or directions)<input name="addressLine" id="checkoutAddressLine" required minlength="5" maxlength="300" autocomplete="street-address" aria-autocomplete="list" aria-controls="checkoutAddressSuggestions" aria-expanded="false" placeholder="Start typing a street, shop, school or landmark"></label><div id="checkoutAddressSuggestions" class="address-suggestions" role="listbox" aria-label="Matching map locations" hidden></div></div>
         <small class="field-hint">No formal street address is needed. Enter at least 5 characters that help the driver find you, such as a nearby shop, school, clinic or other landmark and your village.</small>
         <div class="address-gps" style="display:grid;gap:9px">
           <div class="checkout-map-actions"><button type="button" id="checkoutUseGps" class="gps-pin-button">Use my location</button><button type="button" id="checkoutFindAddress" class="gps-pin-button">Search address or landmark</button></div>
@@ -209,6 +209,6 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-client.js"></script>
-  <script src="app.js?v=customer-delivery-location-20270101"></script>
+  <script src="app.js?v=customer-address-autocomplete-20270101"></script>
 </body>
 </html>

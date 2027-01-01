@@ -19,6 +19,7 @@ let deliveryAddress=null;
 let checkoutCoordinates={latitude:null,longitude:null};
 let checkoutMap=null,checkoutMarker=null;
 let checkoutPinConfirmed=false,checkoutQuote=null,checkoutQuoteRequestVersion=0,guestCheckoutToken=null;
+let addressSuggestionTimer=null,addressSuggestionController=null,addressSuggestionRequest=0;
 function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function normaliseArea(value){return String(value||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('en-ZA');}
 function categoryLabel(value){const key=String(value||'').trim().toLowerCase().replace(/[\s&-]+/g,'_');return CATEGORY_LABELS[key]||CATEGORY_LABELS[String(value||'').trim().toLowerCase()]||String(value||'Other').replaceAll('_',' ');}
@@ -589,23 +590,90 @@ function useCheckoutGps(){
   status.textContent=e.code===1?'Location permission was declined.':'Could not obtain GPS location.';
  },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 }
-async function geocodeCheckoutAddress(){
- const address=$('#checkoutAddressLine').value.trim(),area=$('#checkoutArea').value.trim();
- if(!address&&!area){$('#checkoutMapStatus').textContent='Enter an area, street, village or nearby landmark to search. You can also place the pin directly on the map.';return;}
- const button=$('#checkoutFindAddress');button.disabled=true;$('#checkoutMapStatus').textContent='Searching for a nearby map location…';
+function checkoutPlaceLabel(properties){
+ const street=[properties.housenumber,properties.street].filter(Boolean).join(' ').trim();
+ const primary=properties.name||street||properties.locality||properties.city||properties.district||properties.county||'Map location';
+ const secondary=[street&&street!==primary?street:null,properties.locality,properties.city,properties.district,properties.county,properties.state,properties.postcode,properties.country]
+  .filter((value,index,array)=>value&&value!==primary&&array.indexOf(value)===index);
+ return {primary:String(primary),secondary:secondary.join(', '),full:[primary,...secondary].join(', ')};
+}
+function closeCheckoutAddressSuggestions(){
+ const list=$('#checkoutAddressSuggestions');
+ if(list){list.hidden=true;list.innerHTML='';}
+ $('#checkoutAddressLine')?.setAttribute('aria-expanded','false');
+}
+function renderCheckoutAddressSuggestions(features,query){
+ const list=$('#checkoutAddressSuggestions'),input=$('#checkoutAddressLine');
+ if(!list||!input)return;
+ if(!features.length){
+  list.innerHTML='<div class="address-suggestion-empty">No matching map places found. You can still enter directions and set the pin manually.</div>';
+  list.hidden=false;input.setAttribute('aria-expanded','true');return;
+ }
+ list.innerHTML=features.map((feature,index)=>{
+  const label=checkoutPlaceLabel(feature.properties||{});
+  return '<button type="button" class="address-suggestion" role="option" aria-selected="false" data-address-result="'+index+'">'+
+   '<span class="address-suggestion-marker" aria-hidden="true">⌖</span><span class="address-suggestion-copy"><strong>'+escapeHTML(label.primary)+'</strong><small>'+escapeHTML(label.secondary||'South Africa')+'</small></span></button>';
+ }).join('');
+ list.hidden=false;input.setAttribute('aria-expanded','true');
+ list._features=features;
+}
+async function searchCheckoutAddressSuggestions(){
+ const input=$('#checkoutAddressLine'),list=$('#checkoutAddressSuggestions');
+ if(!input||!list)return;
+ const address=input.value.trim(),area=$('#checkoutArea').value.trim();
+ if(address.length<3){closeCheckoutAddressSuggestions();return;}
+ const requestId=++addressSuggestionRequest;
+ if(addressSuggestionController)addressSuggestionController.abort();
+ addressSuggestionController=new AbortController();
+ const query=[address,area,'South Africa'].filter(Boolean).join(', ');
+ list.innerHTML='<div class="address-suggestion-loading">Searching map locations…</div>';
+ list.hidden=false;input.setAttribute('aria-expanded','true');
  try{
-  const query=[address,area,'South Africa'].filter(Boolean).join(', ');
-  const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&q='+encodeURIComponent(query);
-  const response=await fetch(url,{headers:{'Accept':'application/json'}});
-  if(!response.ok)throw new Error('The map address service is temporarily unavailable.');
-  const results=await response.json();
-  if(!results.length){$('#checkoutMapStatus').textContent='No exact map match. Your written address is still valid — move the map to the delivery point and tap to drop a pin.';return;}
-  const match=results[0];
-  if(!Number.isFinite(Number(match.lat))||!Number.isFinite(Number(match.lon)))throw new Error('The map result did not contain usable coordinates.');
-  setCheckoutMapCoordinates(Number(match.lat),Number(match.lon));
-  $('#checkoutMapStatus').textContent='Approximate map match found. Check the pin position; your written address does not need to match the map label.';
- }catch(error){$('#checkoutMapStatus').textContent=(error.message||'Could not search the map.')+' You can still place the pin manually.';}
- finally{button.disabled=false;}
+  const params=new URLSearchParams({q:query,limit:'7',lang:'en'});
+  if(Number.isFinite(checkoutCoordinates.latitude)&&Number.isFinite(checkoutCoordinates.longitude)){
+   params.set('lat',String(checkoutCoordinates.latitude));params.set('lon',String(checkoutCoordinates.longitude));
+  }else if(deliveryAddress?.latitude!=null&&deliveryAddress?.longitude!=null){
+   params.set('lat',String(deliveryAddress.latitude));params.set('lon',String(deliveryAddress.longitude));
+  }
+  const response=await fetch('https://photon.komoot.io/api/?'+params.toString(),{headers:{Accept:'application/json'},signal:addressSuggestionController.signal});
+  if(!response.ok)throw new Error('The map search service is temporarily unavailable.');
+  const payload=await response.json();
+  if(requestId!==addressSuggestionRequest)return;
+  const features=(payload.features||[]).filter(feature=>{
+   const country=String(feature.properties?.country||'').toLowerCase();
+   return !country||country==='south africa';
+  }).slice(0,7);
+  renderCheckoutAddressSuggestions(features,query);
+ }catch(error){
+  if(error.name==='AbortError'||requestId!==addressSuggestionRequest)return;
+  list.innerHTML='<div class="address-suggestion-empty">Map suggestions are temporarily unavailable. You can still enter the address and place the pin manually.</div>';
+  list.hidden=false;input.setAttribute('aria-expanded','true');
+ }
+}
+function scheduleCheckoutAddressSuggestions(){
+ if(addressSuggestionTimer)clearTimeout(addressSuggestionTimer);
+ addressSuggestionTimer=setTimeout(searchCheckoutAddressSuggestions,450);
+}
+function selectCheckoutAddressSuggestion(index){
+ const list=$('#checkoutAddressSuggestions'),feature=list?._features?.[index];
+ if(!feature)return;
+ const label=checkoutPlaceLabel(feature.properties||{});
+ const coordinates=feature.geometry?.coordinates||[];
+ const longitude=Number(coordinates[0]),latitude=Number(coordinates[1]);
+ if(!Number.isFinite(latitude)||!Number.isFinite(longitude))return;
+ $('#checkoutAddressLine').value=label.full;
+ closeCheckoutAddressSuggestions();
+ setCheckoutMapCoordinates(latitude,longitude);
+ $('#checkoutMapStatus').textContent='Map location selected: '+label.full+'. Check the pin, then confirm it to calculate the driving fee.';
+}
+async function geocodeCheckoutAddress(){
+ const address=$('#checkoutAddressLine').value.trim();
+ if(address.length<3){$('#checkoutMapStatus').textContent='Enter at least 3 characters to search for a map location.';return;}
+ const button=$('#checkoutFindAddress');button.disabled=true;
+ try{
+  await searchCheckoutAddressSuggestions();
+  $('#checkoutMapStatus').textContent='Choose a matching place from the suggestions. If none is correct, place the pin manually on the map.';
+ }finally{button.disabled=false;}
 }
 async function openCheckout(mode='guest'){
  if(!cart.length){showInfo('Your basket is empty','Add food items before continuing to checkout.');return;}
@@ -778,6 +846,17 @@ $('#checkoutAddressLine').addEventListener('input',()=>{
   $('#checkoutConfirmPin').textContent='Calculate delivery fee';
  }
  $('#checkoutMapStatus').textContent=checkoutCoordinates.latitude!=null?'Written delivery location updated. Your map pin is unchanged; calculate the delivery fee again.':'Add a pin using GPS, map search or a tap on the map.';
+ scheduleCheckoutAddressSuggestions();
+});
+$('#checkoutAddressSuggestions').addEventListener('click',event=>{
+ const option=event.target.closest('[data-address-result]');
+ if(option)selectCheckoutAddressSuggestion(Number(option.dataset.addressResult));
+});
+$('#checkoutAddressLine').addEventListener('keydown',event=>{
+ if(event.key==='Escape')closeCheckoutAddressSuggestions();
+});
+document.addEventListener('click',event=>{
+ if(!event.target.closest('.checkout-address-autocomplete'))closeCheckoutAddressSuggestions();
 });
 $('#checkoutArea').addEventListener('input',()=>{
  if(DISTANCE_CHECKOUT_ENABLED)invalidateCheckoutQuote(true);
