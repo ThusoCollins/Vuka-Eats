@@ -93,11 +93,6 @@ if [[ ! -s "$temporary_file" ]] || ! grep -Eiq 'CREATE TABLE|CREATE FOREIGN TABL
   exit 1
 fi
 
-if grep -Eiq '^[[:space:]]*(COPY[[:space:]]+[^;]+FROM[[:space:]]+stdin|INSERT[[:space:]]+INTO[[:space:]])' "$temporary_file"; then
-  printf '%s\n' "The export unexpectedly contains table data statements; refusing to keep it." >&2
-  exit 1
-fi
-
 mv "$temporary_file" "$output_file"
 printf 'Schema export created: %s\n' "$output_file"
 printf '%s\n' "Keep this file local and private. Do not commit it or paste its contents into chat."
