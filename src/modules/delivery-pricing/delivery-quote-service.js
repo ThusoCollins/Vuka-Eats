@@ -50,23 +50,35 @@ function normalizeBasketLines(requestedItems, pricedItems, storeId) {
         || requested.has(productId)) {
       throw new TypeError('Basket items must have unique products and valid quantities.');
     }
-    requested.set(productId, item.quantity);
+    requested.set(productId, item);
   }
 
   const pricedProductIds = new Set();
   const normalized = pricedItems.map(item => {
     const productId = requireString(item.productId, 'priced productId');
-    const quantity = requested.get(productId);
+    const requestedItem = requested.get(productId);
+    const quantity = requestedItem?.quantity;
     const validStock = item.stockQuantity === null
       || (Number.isSafeInteger(item.stockQuantity) && item.stockQuantity >= quantity);
-    if (quantity === undefined || pricedProductIds.has(productId)
+    if (!requestedItem || pricedProductIds.has(productId)
         || item.storeId !== storeId || item.isAvailable !== true
         || !Number.isSafeInteger(item.unitPriceCents) || item.unitPriceCents < 0
         || !validStock) {
       throw new Error('A basket item is unavailable, duplicated, or its price or store has changed.');
     }
+    const productName = requireString(item.productName, 'priced productName');
+    const selectedOptions = requestedItem.selectedOptions ?? item.selectedOptions ?? [];
+    if (!Array.isArray(selectedOptions) || selectedOptions.length > 20) {
+      throw new Error('A basket item contains invalid selected options.');
+    }
     pricedProductIds.add(productId);
-    return Object.freeze({ productId, quantity, unitPriceCents: item.unitPriceCents });
+    return Object.freeze({
+      productId,
+      quantity,
+      unitPriceCents: item.unitPriceCents,
+      productName,
+      selectedOptions: Object.freeze([...selectedOptions]),
+    });
   });
 
   if (normalized.length !== requested.size || pricedProductIds.size !== requested.size
@@ -186,7 +198,7 @@ export function createDeliveryQuoteService({
     }, cryptoImpl);
 
     const issuedAtMs = now();
-    const record = createDeliveryQuoteRecord({
+    const baseRecord = createDeliveryQuoteRecord({
       quoteId: randomUUID(),
       storeId: context.store.id,
       destinationFingerprint,
@@ -196,9 +208,24 @@ export function createDeliveryQuoteService({
       issuedAtMs,
       ttlMs: quoteTtlMs,
     });
+    const record = Object.freeze({
+      ...baseRecord,
+      destinationSnapshot: Object.freeze({
+        addressLine: context.destination.addressLine ?? context.destination.canonicalAddress,
+        latitude: context.destinationPoint.latitude,
+        longitude: context.destinationPoint.longitude,
+        confirmedAt: context.destination.confirmedAt,
+        suburb: context.destination.suburb ?? null,
+        city: context.destination.city ?? null,
+        province: context.destination.province ?? null,
+        postalCode: context.destination.postalCode ?? null,
+      }),
+      basketSnapshot: context.basket.items,
+    });
     await repository.insertQuote({
       record,
       actor: input.actor,
+      context,
     });
 
     return Object.freeze({
@@ -218,7 +245,16 @@ export function createDeliveryQuoteService({
   async function placeOrder(input) {
     const quoteId = requireString(input?.quoteId, 'quoteId');
     const record = await repository.getQuote({ quoteId, actor: input.actor });
-    const context = await resolveContext(input);
+    if (!record) {
+      throw new Error('The delivery quote could not be found for this checkout session.');
+    }
+    const destinationConfirmation = {
+      ...(input.destinationConfirmation ?? {}),
+      confirmed: true,
+      confirmedAt: record.destinationSnapshot?.confirmedAt
+        ?? input.destinationConfirmation?.confirmedAt,
+    };
+    const context = await resolveContext({ ...input, destinationConfirmation });
     const destinationFingerprint = await sha256Fingerprint({
       addressId: context.destination.id ?? null,
       addressText: context.destination.canonicalAddress,
@@ -249,6 +285,8 @@ export function createDeliveryQuoteService({
         addressId: context.destination.id ?? null,
         items: context.basket.items,
         subtotalCents: context.basket.subtotalCents,
+        destination: context.destination,
+        customerNote: input.customerNote ?? null,
         destinationFingerprint,
         basketFingerprint,
         pricingPolicyVersion: pricingPolicy.version,
