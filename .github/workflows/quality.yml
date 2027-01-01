@@ -37,6 +37,14 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check the delivery checkout Edge Function
+        run: deno check supabase/functions/delivery-checkout/index.ts
+
       - name: Check HTML references and JavaScript syntax
         run: pnpm check
 
