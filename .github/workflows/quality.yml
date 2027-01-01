@@ -50,6 +50,7 @@ jobs:
         run: pnpm check:build
 
   local-database-baseline:
+    if: github.event_name == 'pull_request'
     name: Rebuild local Supabase schema and run database tests
     runs-on: ubuntu-latest
     timeout-minutes: 25
