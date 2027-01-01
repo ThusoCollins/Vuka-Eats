@@ -28,6 +28,8 @@ The destination pin is untrusted customer input. The Edge Function validates WGS
 
 The Edge Function authenticates a registered customer using the Supabase JWT. Guest checkout uses a high-entropy capability token; only its SHA-256 hash is persisted in the guest-session table. A guest capability is not a customer account and cannot access staff portals.
 
+When HeiGIT is configured, the server sends only the store and destination coordinate pairs to its Directions API; customer names, phone numbers, email addresses and street-address text are not sent to the routing provider. Precise home coordinates can still be personal information, so review the privacy notice and applicable data-protection requirements before enabling this provider for customers.
+
 ## Quote creation
 
 The `delivery-checkout` Edge Function:
