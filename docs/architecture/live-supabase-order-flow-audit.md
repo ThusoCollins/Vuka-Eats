@@ -183,3 +183,27 @@ Examples of intended public entry points include `place_customer_order`, `place_
 ### Checkout-related indexes
 
 The order and product tables have primary-key and uniqueness indexes, but Supabase advisors still report missing indexes for some foreign keys and unused indexes in the broader schema. Index work should be driven by actual checkout, order-history, merchant workspace and dispatch query plans. Do not bulk-add every advisor suggestion or remove indexes solely because current counters show zero usage.
+
+
+## Additional catalog snapshot: schemas, storage and API table grants
+
+Further read-only catalog queries confirmed:
+
+- `public` is owned by `pg_database_owner`; `private` is owned by `postgres`.
+- The `anon` role does not have USAGE on `private`; `authenticated` does. The project should continue to keep `private` outside the exposed PostgREST schema list.
+- The only public-schema sequence returned by `pg_sequences` is `orders_order_number_seq` (bigint, starts at 1, increments by 1, no cycle, cache 1).
+- No views were returned in `public` or `private`.
+- The application enums are `account_role`, `order_status`, and `payment_status`; the live generated TypeScript types match their labels.
+- The `driver-documents` Storage bucket is private, limited to 10 MiB and PDF/JPEG/PNG. Its five object policies restrict reads to applicants/admins and uploads to an applicant's own pending application.
+- The `merchant-product-images` bucket is public-read, limited to 5 MiB and JPEG/PNG/WebP. Upload/update/delete policies require the authenticated user's path and ownership of the referenced store.
+
+### Confirmed excess API-role table privileges
+
+A targeted query found that both `anon` and `authenticated` have `REFERENCES`, `TRIGGER`, and `TRUNCATE` table privileges on:
+
+- `public.merchant_applications`
+- `public.platform_financial_settings`
+
+Neither role needs these table-level privileges for the current application workflows. This is a concrete least-privilege remediation candidate. It must be removed through a reviewed migration after checking all table grants and default privileges in staging. Do not change it directly in production from this audit, and do not confuse this finding with the ordinary `service_role` privileges.
+
+The public table grant inventory is not yet a complete grant dump: default privileges, column-level grants, sequence grants, schema privileges, function ACLs and grants on platform-managed schemas still need to be included in the canonical export/reconciliation.
