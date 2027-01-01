@@ -228,3 +228,18 @@ The 12 RPC-capable functions are not all equivalent. Guest checkout, guest track
 All 12 RPC-capable functions currently have a configured function-level search path, but the actual paths vary. Every replacement privileged function should use a minimal fixed path and schema-qualify application objects. This classification does not establish that every function is safe; it narrows the review from an undifferentiated advisor count to concrete callable entry points and trigger-only functions.
 
 No grants, function definitions, or database objects were changed during this inspection.
+
+
+## Default privilege reconciliation finding (2027-01-01)
+
+A targeted read-only query of pg_default_acl found a material default-privilege configuration that was not visible from the existing-object ACL inventory:
+
+- For objects created by role supabase_admin in schema public, the recorded default ACL grants anon, authenticated and service_role all table privileges (including SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES and TRIGGER), sequence privileges, and function EXECUTE.
+- For objects created by role postgres in schema public, default privileges for tables grant anon and authenticated TRUNCATE, REFERENCES and TRIGGER (plus service_role's listed privileges); functions and sequences default to postgres only.
+- The separate storage defaults and Supabase-managed schemas have their own ACLs and must not be collapsed into application-schema defaults.
+
+This is a prospective privilege risk: default ACLs affect objects created in the future by the relevant owner role. They do not automatically grant these permissions on every existing public table. Current table ACLs were queried separately and show that the two previously identified tables merchant_applications and platform_financial_settings have anon/authenticated TRUNCATE, REFERENCES and TRIGGER privileges. The effective impact of each privilege is also constrained by RLS and object ownership, but RLS is not a substitute for removing unnecessary table-level capabilities.
+
+Before changing any default ACL, identify which deployment/migration role creates application objects and whether Supabase platform operations rely on these defaults. Reconcile the default ACL entries by creator role and schema in staging, test future table/function creation, and prepare narrowly scoped ALTER DEFAULT PRIVILEGES statements. Do not issue a blanket REVOKE or change production defaults from this read-only finding alone.
+
+This finding raises the priority of migration-baseline reconciliation: the baseline must record not only current object ACLs but also default ACLs and the effective role used by the migration runner. No privileges were modified.
