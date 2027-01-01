@@ -101,14 +101,18 @@ The same domain operation must be used by restaurant availability, basket/checko
 
 ### 3.5 Delivery quote
 
+Delivery pricing is area-based. The selected, canonical delivery area determines the configured delivery fee; the fee is not calculated from GPS distance, straight-line distance, road distance or ETA. Distance and routing may be used for serviceability guardrails and dispatch/ETA, but they must not silently change the delivery charge.
+
+The authoritative delivery fee is read from the server-controlled fee configuration for the resolved area. The browser may display the returned quote but must never submit or determine the authoritative fee. Area aliases may help resolve customer input to a canonical area, but a free-text label alone is not a pricing authority. If an area has no active configured fee, checkout must fail closed with a clear unavailable-quote result rather than inventing or estimating a fee.
+
 Separate three things:
 - Food subtotal (catalogue/order domain).
-- Delivery fee (store-zone policy, potentially route-distance tiered in a later phase).
+- Delivery fee (configured fee for the selected canonical delivery area).
 - Fixed platform service fee (existing R10 rule).
 
-The current configured delivery fees must be migrated without changing amounts. The current R10 service fee remains separate and non-refundable under the existing refund policy. The server creates a quote with a version/expiry and recalculates the final amount atomically during order placement. Never trust a client-supplied fee or total.
+The server creates a quote with a version/expiry and recalculates the final amount atomically during order placement. Never trust a client-supplied fee or total. Preserve existing configured area fee amounts, including explicitly configured zero-fee areas, unless an authorised business decision changes them. The new quote-composition module accepts a canonical area ID and server-resolved fee in integer cents; it intentionally has no distance or ETA input.
 
-A routing engine is for road distance and ETA, not the sole proof of serviceability. A point must first fall inside an approved service zone. Route-provider failure must have a defined fallback (e.g. zone fee remains available, ETA unavailable); it must not accidentally mark an out-of-zone address as serviceable.
+A routing engine is for road distance and ETA, not for calculating the delivery fee or proving serviceability. Route-provider failure must not alter the configured area fee. A point must first fall inside an approved service zone and the store must be approved to serve that zone.
 
 ### 3.6 Immutable order destination
 
