@@ -20,6 +20,11 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA extensions;
 
 CREATE SCHEMA IF NOT EXISTS private;
 
+-- Remove inherited global function defaults as well: schema-level REVOKE cannot
+-- cancel privileges granted by a global default ACL.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres
+  REVOKE ALL ON FUNCTIONS FROM PUBLIC, anon, authenticated, service_role;
+
 -- Supabase local defaults can be broader than the active production project's
 -- postgres defaults. Normalize public/private defaults before creating objects.
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
