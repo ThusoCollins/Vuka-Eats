@@ -164,7 +164,7 @@
   </dialog>
   <dialog id="checkoutDialog" class="checkout-dialog" aria-labelledby="checkoutTitle">
     <form id="checkoutForm">
-      <div class="checkout-head"><div><span class="eyebrow">DASH EXPRESS CHECKOUT</span><h2 id="checkoutTitle">Delivery details</h2><p>Choose how you want to place your order.</p></div><button type="button" class="icon-button" id="closeCheckout" aria-label="Close checkout">×</button></div>
+      <div class="checkout-head"><div><span class="eyebrow">DASH EXPRESS CHECKOUT</span><h2 id="checkoutTitle">Complete your order</h2><p>Contact details, delivery address and payment.</p></div><button type="button" class="icon-button" id="closeCheckout" aria-label="Close checkout">×</button></div>
       <div class="checkout-details">
       <fieldset class="checkout-choice"><legend>Checkout method</legend>
         <label><input type="radio" name="checkoutMode" value="guest" checked> Guest checkout</label>
@@ -173,21 +173,23 @@
       <div class="checkout-fields">
         <label>Recipient name<input name="customerName" required maxlength="120" autocomplete="name"></label>
         <label>Mobile number<input name="customerPhone" required type="tel" maxlength="30" autocomplete="tel"></label>
-        <label>Email address <span>(optional for guests)</span><input name="customerEmail" type="email" maxlength="254" autocomplete="email"></label>
+        <details class="checkout-extra"><summary>Email address (optional)</summary><label>Email address<input name="customerEmail" type="email" maxlength="254" autocomplete="email"></label></details>
         <label>Delivery area<input name="deliveryArea" id="checkoutArea" required maxlength="120"></label>
         <label>Street address / delivery location<input name="addressLine" id="checkoutAddressLine" required maxlength="200" autocomplete="street-address" placeholder="House number, street or clear landmark"></label>
         <div class="address-gps" style="display:grid;gap:9px">
-          <div style="display:flex;gap:9px;flex-wrap:wrap"><button type="button" id="checkoutUseGps" class="gps-pin-button">Use delivery GPS</button><button type="button" id="checkoutFindAddress" class="gps-pin-button">Find address on map</button></div>
-          <small id="checkoutMapStatus" class="gps-pin-status" role="status">Add a GPS pin or find your written address on the map, then verify the marker.</small>
-          <div id="checkoutDeliveryMap" style="height:230px;border-radius:8px;overflow:hidden;background:#eee"></div>
-          <button type="button" id="checkoutConfirmPin" class="gps-pin-button" hidden disabled>Confirm delivery pin</button>
-          <small id="checkoutRouteDistance" class="gps-pin-status" hidden aria-live="polite">Confirm the pin to calculate the road distance and delivery fee.</small>
+          <div class="checkout-map-actions"><button type="button" id="checkoutUseGps" class="gps-pin-button">Use my location</button><button type="button" id="checkoutFindAddress" class="gps-pin-button">Search address or landmark</button></div>
+          <small id="checkoutMapStatus" class="gps-pin-status" role="status">Set an approximate delivery point. Use GPS, search, or tap the map. Your written address does not need to match the map.</small>
+          <div id="checkoutDeliveryMap" class="checkout-map"></div>
+          <button type="button" id="checkoutConfirmPin" class="gps-pin-button checkout-confirm-pin" hidden disabled>Use this delivery point</button>
+          <small id="checkoutRouteDistance" class="gps-pin-status" hidden aria-live="polite">Confirm the delivery point to calculate the driving distance and fee.</small>
         </div>
-        <label>Gate number, unit or access code <span>(optional)</span><input id="checkoutGateNumber" name="gateNumber" type="text" maxlength="80" placeholder="Gate or unit number"></label>
-        <label>Delivery instructions <span>(optional)</span><textarea name="deliveryInstructions" rows="2" maxlength="500" placeholder="Gate, unit number or directions"></textarea></label>
-        <label>Order note <span>(optional)</span><textarea name="customerNote" rows="2" maxlength="500" placeholder="Any additional information for the food business"></textarea></label>
+        <details class="checkout-extra"><summary>Delivery instructions or order note (optional)</summary>
+          <label>Gate, unit or directions<input id="checkoutGateNumber" name="gateNumber" type="text" maxlength="80" placeholder="Gate code, unit number or landmark directions"></label>
+          <label>Note for the kitchen<textarea name="customerNote" rows="2" maxlength="500" placeholder="Optional note about your order"></textarea></label>
+        </details>
+        <textarea name="deliveryInstructions" rows="1" maxlength="500" hidden></textarea>
       </div>
-      <p class="field-hint">Choosing Customer account will take you to the sign-in page. After signing in, you will return here to complete your order.</p>
+      <p class="field-hint">Your written address helps the driver find you. The map pin is used to calculate the driving distance.</p>
       </div>
       <section class="checkout-review" aria-labelledby="checkoutReviewTitle">
       <h3 id="checkoutReviewTitle">Order summary</h3>
