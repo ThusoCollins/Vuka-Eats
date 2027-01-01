@@ -15,5 +15,27 @@
       "http://localhost:5173",
       "http://127.0.0.1:5173"
     ]
+  },
+  "storage": {
+    "buckets": {
+      "driver-documents": {
+        "public": false,
+        "file_size_limit": "10MiB",
+        "allowed_mime_types": [
+          "application/pdf",
+          "image/jpeg",
+          "image/png"
+        ]
+      },
+      "merchant-product-images": {
+        "public": true,
+        "file_size_limit": "5MiB",
+        "allowed_mime_types": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ]
+      }
+    }
   }
 }
