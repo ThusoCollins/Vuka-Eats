@@ -742,3 +742,25 @@ body { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) {
   .floating-nav-item { scroll-behavior: auto; }
 }
+
+
+/* Checkout refinement: shorter form, contained scroll, and clearer delivery-point selection. */
+.checkout-dialog{max-height:min(92dvh,900px);overflow-y:auto;overscroll-behavior:contain;padding:clamp(14px,3vw,24px)}
+.checkout-dialog #checkoutForm{gap:14px}
+.checkout-head{position:sticky;top:calc(-1 * clamp(14px,3vw,24px));z-index:3;background:var(--paper);padding:4px 0 12px}
+.checkout-head p{margin:0}
+.checkout-details{gap:10px}
+.checkout-fields{gap:9px}
+.checkout-fields>label{gap:4px}
+.checkout-map-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.checkout-map-actions .gps-pin-button{justify-content:center;text-align:center}
+.checkout-map{height:180px;border-radius:9px;overflow:hidden;background:#eee}
+.checkout-confirm-pin{border-color:var(--ember);background:#fff3e7}
+.checkout-extra{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface)}
+.checkout-extra summary{cursor:pointer;font-size:14px;font-weight:800;color:var(--ink)}
+.checkout-extra[open]{display:grid;gap:10px}
+.checkout-extra label{display:grid;gap:5px}
+.checkout-review{gap:9px}
+.checkout-review h3{font-size:22px}
+.checkout-payment-note{font-size:13px;line-height:1.4}
+@media(max-width:759px){.checkout-dialog{width:min(100% - 16px,620px);max-height:calc(100dvh - 16px)}#checkoutForm{grid-template-columns:minmax(0,1fr)}.checkout-map{height:165px}.checkout-head{top:-14px}}
