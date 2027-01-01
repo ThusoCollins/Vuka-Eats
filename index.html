@@ -175,7 +175,8 @@
         <label>Mobile number<input name="customerPhone" required type="tel" maxlength="30" autocomplete="tel"></label>
         <details class="checkout-extra"><summary>Email address (optional)</summary><label>Email address<input name="customerEmail" type="email" maxlength="254" autocomplete="email"></label></details>
         <label>Delivery area<input name="deliveryArea" id="checkoutArea" required maxlength="120"></label>
-        <label>Street address / delivery location<input name="addressLine" id="checkoutAddressLine" required maxlength="200" autocomplete="street-address" placeholder="House number, street or clear landmark"></label>
+        <label>Delivery location (street, landmark or directions)<input name="addressLine" id="checkoutAddressLine" required minlength="5" maxlength="300" autocomplete="street-address" placeholder="e.g. Near the clinic, Tshino village"></label>
+        <small class="field-hint">No formal street address is needed. Enter at least 5 characters that help the driver find you, such as a nearby shop, school, clinic or other landmark and your village.</small>
         <div class="address-gps" style="display:grid;gap:9px">
           <div class="checkout-map-actions"><button type="button" id="checkoutUseGps" class="gps-pin-button">Use my location</button><button type="button" id="checkoutFindAddress" class="gps-pin-button">Search address or landmark</button></div>
           <small id="checkoutMapStatus" class="gps-pin-status" role="status">Set an approximate delivery point. Use GPS, search, or tap the map. Your written address does not need to match the map.</small>
@@ -189,7 +190,7 @@
         </details>
         <textarea name="deliveryInstructions" rows="1" maxlength="500" hidden></textarea>
       </div>
-      <p class="field-hint">Your written address helps the driver find you. The map pin is used to calculate the driving distance.</p>
+      <p class="field-hint">The written location guides the driver. Your confirmed map pin is used to check serviceability and calculate the road-driving distance.</p>
       </div>
       <section class="checkout-review" aria-labelledby="checkoutReviewTitle">
       <h3 id="checkoutReviewTitle">Order summary</h3>
