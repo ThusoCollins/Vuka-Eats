@@ -1,3 +1,5 @@
+import { escapeHtml, formatCurrencyFromCents, formatDateTime } from './src/shared/utilities/format.js';
+
 (function(){
 const db=window.vukaSupabase;
 const $=id=>document.getElementById(id);
@@ -26,9 +28,9 @@ function setAuthMode(mode){
  }
  setMessage('loginMessage','');
 }
-function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function money(cents){return 'R'+(Number(cents||0)/100).toFixed(2);}
-function date(value){const d=new Date(value);return Number.isNaN(d.getTime())?'Date unavailable':d.toLocaleString();}
+const esc = escapeHtml;
+const money = formatCurrencyFromCents;
+const date = formatDateTime;
 function setMessage(id,message,isError=false){const el=$(id);el.textContent=message||'';el.classList.toggle('error',isError);}
 function showAccount(user){currentUser=user;$('loginPanel').hidden=true;$('accountPanel').hidden=false;$('accountEmail').textContent=user.email||'Signed-in customer';showSection('details');startAutoRefresh();loadProfile();}
 function returnToCheckout(){return new URLSearchParams(window.location.search).get('return')==='checkout';}
