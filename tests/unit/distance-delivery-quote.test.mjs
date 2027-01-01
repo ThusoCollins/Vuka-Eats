@@ -5,6 +5,7 @@ import { createDistanceDeliveryQuote } from '../../src/modules/delivery-pricing/
 
 const baseQuote = {
   routeDistanceMeters: 2400,
+  routeDurationSeconds: 360,
   routeProvider: 'routing-provider-test',
   pricingPolicyVersion: 'v1',
   baseFeeCents: 1200,
@@ -20,6 +21,7 @@ test('calculates delivery price from billable routed road distance', () => {
     routeProvider: 'routing-provider-test',
     pricingPolicyVersion: 'v1',
     routeDistanceMeters: 2400,
+    routeDurationSeconds: 360,
     billableDistanceMeters: 3000,
     baseFeeCents: 1200,
     perKmRateCents: 500,
@@ -72,6 +74,10 @@ test('keeps optional platform/service fee separate and defaults it to zero', () 
 });
 
 test('rejects missing route provenance or pricing policy version', () => {
+  assert.throws(() => createDistanceDeliveryQuote({
+    ...baseQuote,
+    routeDurationSeconds: 0,
+  }), /routeDurationSeconds/);
   assert.throws(() => createDistanceDeliveryQuote({
     ...baseQuote,
     routeProvider: '',
