@@ -184,7 +184,6 @@ $('#merchantSettlementRows').addEventListener('submit',async event=>{
  const button=form.querySelector('button');button.disabled=true;
  try{
   const data=await financialAdminService.markMerchantPayoutPaid(form.dataset.merchantPayout,form.elements.reference.value.trim());
-  if(error)throw error;
   await refreshAll();
   note($('#notice'),'Merchant transfer recorded: '+data.orders_paid+' orders, '+money(data.total_paid_cents)+'. Reference: '+data.payout_reference+'.');
  }catch(e){note($('#notice'),e.message,true);button.disabled=false;}
@@ -194,7 +193,6 @@ $('#driverSummaryRows').addEventListener('submit',async event=>{
  const button=form.querySelector('button');button.disabled=true;
  try{
   const data=await financialAdminService.markDriverPayoutPaid(form.dataset.driverPayout,form.elements.reference.value.trim());
-  if(error)throw error;
   await refreshAll();
   note($('#notice'),'Payout recorded: '+data.deliveries_paid+' deliveries, '+money(data.total_paid_cents)+'. Reference: '+data.payout_reference+'.');
  }catch(e){note($('#notice'),e.message,true);button.disabled=false;}
