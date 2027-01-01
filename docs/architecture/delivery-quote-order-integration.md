@@ -1,125 +1,102 @@
-# Distance delivery quote and order-placement contract
+# Distance delivery quote and atomic EFT order placement
 
-## Status
+## Implementation status
 
-The server-side quote orchestration, Supabase persistence migration, server-only read RPCs, trusted `delivery-checkout` Edge Function and browser quote/order integration are implemented in the working branch. The Edge Function and migrations have not been deployed to the live Supabase project.
+The feature is implemented in the working branch:
 
-The checkout cutover is protected by the explicit build-time flag `VITE_DISTANCE_CHECKOUT_ENABLED`, which defaults to `false`. With the flag disabled, the existing area-fee quote and manual-EFT order RPC remain active. The flag must not be enabled in a release until the reviewed production schema migration, verified pickup locations, active pricing policy, routing endpoint, Edge Function secrets/deployment and integration tests are complete.
+- Server-side quote orchestration in `src/modules/delivery-pricing/delivery-quote-service.js`.
+- Local migrations for private quote persistence, versioned pricing policy, verified pickup locations, atomic EFT order placement and server-only read APIs.
+- `delivery-checkout` Supabase Edge Function for guest/account quote creation and order placement.
+- Browser checkout integration with explicit delivery-pin confirmation, server-calculated road distance and an atomic order request.
+- A build-time feature flag, `VITE_DISTANCE_CHECKOUT_ENABLED`, which defaults to `false`. With the flag disabled, the existing area-fee/EFT path remains active. The new path does not fall back to area fees when enabled and unavailable.
 
-This is a controlled migration path. The legacy checkout remains available until the new server-side route is proven operational; the new path does not silently fall back to area-based fees if distance pricing is enabled and fails.
+The local migration set has been applied to a fresh local Supabase stack. The database suite currently passes 91 pgTAP assertions, including a synthetic guest EFT checkout, idempotent retry, stock decrement, fee/ledger snapshots, pickup-location version enforcement, stale menu price, wrong guest session, expiry and stale policy rejection. The JavaScript unit suite, Vite production build and Edge Function type-check are also part of CI.
+
+**Nothing in this implementation has been deployed to or written to the live Supabase project.** The production feature flag must remain off until the release gates below are complete.
 
 ## Trust boundaries
 
-The browser may submit only:
+The browser may submit:
 - Store ID.
-- A saved address ID for an authenticated customer, or a complete guest delivery address and an explicitly confirmed map pin.
-- Product IDs and quantities.
-- An opaque quote ID when placing the order.
+- An owned saved address ID, or a customer-entered address and customer-selected destination pin.
+- Product IDs, quantities and selected options.
+- An opaque quote ID for order placement.
+- Customer contact and delivery-instruction fields.
+- A guest checkout capability token, held in session storage.
 
-The browser must not submit authoritative pickup or delivery coordinates, product prices or subtotal, route distance or duration, delivery/service/total fee, quote expiry, pricing policy version or context fingerprints.
+The destination pin is untrusted customer input. The Edge Function validates WGS84 coordinate ranges, requires an explicit confirmation state, and checks serviceability against the verified pickup point and approved radius. The browser must never submit authoritative store pickup coordinates, product prices, subtotal, route distance or duration, delivery/service/total fee, quote expiry, pricing-policy version or context fingerprints.
 
-The Edge Function must derive caller identity from the verified Supabase JWT. Guest access must use a high-entropy guest checkout capability with a narrowly scoped lifetime and no customer account privileges.
+The Edge Function authenticates a registered customer using the Supabase JWT. Guest checkout uses a high-entropy capability token; only its SHA-256 hash is persisted in the guest-session table. A guest capability is not a customer account and cannot access staff portals.
 
 ## Quote creation
 
-The Edge Function must:
+The `delivery-checkout` Edge Function:
 
-1. Authenticate the customer session or validate the guest checkout capability.
-2. Load the requested store and verify publication, approval, opening status and current orderability.
-3. Load the store pickup point from a dedicated verified-location record. Do not trust legacy stores.latitude / stores.longitude fields until explicitly verified by an authorised administrator. Test fixtures are never production location records.
-4. Resolve the customer destination from an owned saved address or a newly submitted guest address and pin. Require an explicit confirmation event and validate WGS84 ranges.
-5. Load all product prices, stock and availability from the database. Reject mixed-store baskets and stale/unavailable products. The adapter must return an explicit non-negative integer stock quantity for finite-stock products, or explicit `null` for products that are not stock-tracked; an omitted or malformed stock value fails closed.
-6. Apply current serviceability rules independently of pricing. Approved coverage and operational restrictions determine whether a route can be served; locality fee tables do not determine the fee.
-7. Request a driving route from the configured server-side routing provider. Do not fall back to straight-line distance when the provider fails.
-8. Load the active pricing policy from server-only configuration, calculate amounts in integer cents, and persist a quote with a short expiry.
-9. Return only an opaque quote ID, display amounts, route distance, route duration and expiry to the browser.
+1. Authenticates the customer or resolves the guest checkout capability.
+2. Loads the store and verifies merchant approval, publication review, publication and open status.
+3. Loads the pickup point from `private.verified_store_locations`; it does not use unverified legacy store coordinates as the authoritative pickup point.
+4. Loads an owned saved address or validates the submitted delivery address and explicitly confirmed destination pin.
+5. Loads product names, prices, stock and availability from the database. The basket must contain unique products from one store. Missing, duplicated, stale or unavailable product rows fail closed.
+6. Resolves the delivery area and checks its active status, approved store-area relationship and administrative exclusions. It checks the actual customer pin against the store's approved straight-line service radius. This serviceability check is separate from pricing; area-centre fee values do not determine the delivery price.
+7. Requests a driving route through the configured server-side OSRM-compatible routing adapter. There is no straight-line fallback for fee calculation.
+8. Loads the active versioned policy through a service-role-only RPC and calculates delivery, service and total amounts in integer cents.
+9. Persists a short-lived private quote containing its complete snapshots and fingerprints.
+10. Returns the opaque quote ID, amounts, routed distance, route duration and expiry to the browser.
 
-The quote service in src/modules/delivery-pricing/delivery-quote-service.js implements the orchestration boundary. Its loaders and repository are dependency-injected so a future database adapter cannot accidentally treat browser values as authoritative.
+The fixed marketplace service fee remains R10 (1,000 cents). It is separate from the road-distance delivery fee and is not a percentage. The current driver-earnings snapshot remains R20 per completed delivery; the order ledger test checks the corresponding delivery margin.
 
-## Persistence model
+## Local persistence and server APIs
 
-Create a dedicated private.delivery_quotes table in the reconciled migration stream. It should include:
+The working migration set contains these core objects:
 
-- id uuid primary key
-- quote_owner_user_id uuid null references auth.users(id)
-- guest_checkout_id uuid null (reference a dedicated guest checkout capability table; never store a raw bearer secret)
-- store_id uuid not null references public.stores(id)
-- address_id uuid null references public.customer_addresses(id)
-- destination_snapshot jsonb not null (normalised address and confirmed pin snapshot)
-- basket_snapshot jsonb not null (product IDs, quantities and server-read unit prices)
-- destination_fingerprint text not null
-- basket_fingerprint text not null
-- pricing_policy_version text not null
-- route_provider text not null
-- route_distance_meters integer not null check (route_distance_meters > 0)
-- route_duration_seconds integer not null check (route_duration_seconds > 0)
-- subtotal_cents integer not null check (subtotal_cents >= 0)
-- delivery_fee_cents integer not null check (delivery_fee_cents >= 0)
-- service_fee_cents integer not null check (service_fee_cents = 1000) -- existing fixed R10 marketplace service fee
-- total_cents integer not null check (total_cents >= 0)
-- issued_at timestamptz not null
-- expires_at timestamptz not null
-- consumed_at timestamptz null
-- order_id uuid null references public.orders(id)
-- created_at timestamptz not null default now()
+- `private.delivery_quotes`: quote ownership (registered user or guest session), store, delivery area, destination/pickup/basket snapshots, fingerprints, policy version, route provider/distance/duration, fee components, issue/expiry/consumption timestamps and associated order.
+- `private.verified_store_locations`: administrator-verified pickup coordinates, verification reference, verifier, timestamp and monotonically increasing location version.
+- `private.delivery_pricing_policies`: versioned base fee, per-kilometre rate, minimum/maximum fee, billing increment and fixed service fee.
+- `private.order_delivery_snapshots`: immutable order-level pickup/destination and route/pricing provenance.
+- `public.get_active_delivery_pricing_policy()`, `public.get_verified_store_location(uuid)` and `public.get_distance_delivery_quote(uuid,uuid,uuid)`: service-role-only read APIs.
+- `public.persist_distance_delivery_quote(jsonb)`: service-role-only quote persistence.
+- `public.place_distance_priced_eft_order(...)`: service-role-only atomic EFT order transaction.
 
-Enforce exactly one owner mode (registered user or guest checkout capability), expires_at > issued_at, and a maximum lifetime of 15 minutes. Add indexes for owner/store lookup and unconsumed expiry cleanup. Enable RLS and keep this table in a non-exposed schema; browser roles must not have direct table access.
-
-The persisted record must include the full quote snapshot, not only the fee, so the order can preserve its pricing provenance. Preserve both routed distance and routed duration, plus provider identity. The service fee remains the existing fixed R10 (1,000 cents); it is separate from the delivery-distance calculation and is not a percentage.
+Private quote tables are not directly exposed to browser roles. The new quote read APIs are explicitly restricted to `service_role`. A database trigger checks that the pickup-location version in the quote snapshot still matches the active verified location both when a quote is inserted and when it is consumed.
 
 ## Atomic order placement
 
-Implement a private transactional database function called only by the trusted Edge Function's server-side database client. The function must:
+The Edge Function calls `public.place_distance_priced_eft_order`. That transaction:
 
-1. Lock the quote row with FOR UPDATE.
-2. Verify the quote exists, is unconsumed and unexpired using database time.
-3. Verify the quote owner matches the authenticated user or guest capability.
-4. Re-check store orderability and verified pickup location.
-5. Re-check the address owner / guest destination capability and current confirmation state.
-6. Re-read product prices, availability and stock; verify the basket snapshot and subtotal fingerprint.
-7. Re-check serviceability against current approved coverage and restrictions.
-8. Verify the quote's policy version remains active. If the policy changed, reject and require a new quote rather than silently charging the old policy.
-9. Recalculate the total from persisted quote components and re-check integer arithmetic.
-10. Create the order, immutable delivery destination snapshot, order items, payment row and financial ledger records.
-11. Consume the quote and associate it with the new order in the same transaction.
-12. Return the order ID, order number, tracking capability and EFT payment reference.
+1. Locks the quote row and checks ownership, expiry and consumption state.
+2. Checks the active pricing-policy version.
+3. Rechecks store orderability, verified pickup location, approved delivery-area relationship and exclusions.
+4. Rechecks the actual destination against the approved service radius and the quote's pickup-location version.
+5. Locks/re-reads products, prices, availability and finite stock; rejects stale basket contents.
+6. Reconciles the quote's subtotal, delivery fee, fixed R10 service fee and total.
+7. Creates the customer address snapshot, order, order items, pending manual-EFT payment, order event, financial ledger and immutable delivery snapshot.
+8. Consumes the quote and associates it with the order in the same transaction.
 
-The existing place_customer_order_eft RPC is not safe to wrap with a separate quote-consumption call: that would create a race between validation and order creation. Do not call the old RPC from the new quote service. Port order creation logic into a new versioned transaction after reconciling all existing triggers, constraints, ledger calculations, status transitions and grants.
+A retry of the same consumed quote returns the original order rather than decrementing stock or creating a second payment/order. The integration test exercises this behaviour.
 
-Add a unique constraint preventing more than one order from consuming the same quote. Idempotency keys must also prevent duplicate orders when the client retries after a network timeout.
+The existing `place_customer_order_eft` RPC remains the active legacy path while the feature flag is off. It is not called from the new distance-quote service.
 
-## Order snapshots
+## Local testing
 
-The order must retain immutable snapshots of:
-- Destination address and coordinates.
-- Store pickup coordinates and their verification reference.
-- Routed distance, routed duration and provider.
-- Pricing policy version and each fee component.
-- Quote issue/expiry timestamps and quote ID.
-- Product name, unit price, quantity and line total.
+1. Start the local Supabase stack and configure the local frontend URL/key as described in [supabase/README.md](../../supabase/README.md).
+2. Configure a local OSRM-compatible routing endpoint in the Edge Function environment. Do not assume the public OSRM demo endpoint is suitable for production.
+3. Serve the function locally with `supabase functions serve delivery-checkout --env-file supabase/functions/.env.local`.
+4. Set `VITE_DISTANCE_CHECKOUT_ENABLED=true` in local `.env.local`, restart Vite and test the guest/account checkout flows against synthetic data only.
+5. Keep the flag false in all production builds until the production cutover is explicitly approved.
 
-The order must remain auditable even if a customer edits a saved address, a merchant changes a pickup point, a routing provider changes its road graph, or the platform changes pricing.
+The function requires `OSRM_ROUTING_BASE_URL` and `DASH_EXPRESS_ALLOWED_ORIGINS`. The Supabase CLI provides the local Supabase URL and service credentials when serving functions. Do not commit function environment files or service-role credentials.
 
-## Migration and release gate
+## Production release gates
 
-The active Supabase project currently reports an empty migration ledger. A Supabase development branch created from that ledger would not contain the current live schema. Do not create a blank branch and mistake it for a staging copy.
+Before enabling the feature in production:
 
-Before any DDL or order-function cutover:
-1. Produce a canonical schema-only dump of the active project, including schemas, extensions, enum types, tables, constraints, indexes, triggers, functions, grants, RLS policies, storage policies and sequences.
-2. Reconcile the dump against all root-level SQL files and generated database types. Root SQL files are historical artefacts, not a migration sequence.
-3. Create a reviewed baseline migration using the supported Supabase CLI workflow, then establish a staging database from that baseline.
-4. Verify that staging schema and behaviour match the active project before applying the quote migration.
-5. Test quote creation, stale basket rejection, changed destination rejection, policy changes, route-provider outage, quote expiry, concurrent duplicate order attempts, stock contention, EFT pending state, ledger snapshots, tracking and refunds.
-6. Only after staging tests and explicit release approval should production migration and checkout cutover be considered.
+1. Complete a canonical schema-only export of the live project and reconcile it with the catalog-derived local baseline, historical SQL and generated types. The repository's export helper is read-only and stores its output in a Git-ignored local directory.
+2. Restore/test the reconciled baseline in an isolated local database and review all DDL, RLS, grants, default privileges, triggers and function dependencies. The live migration ledger is empty; historical root-level SQL files are not a safe migration sequence.
+3. Review and approve actual commercial distance-pricing values. The integration-test policy values are synthetic and must never be copied to production.
+4. Verify the pickup coordinates and radius for every production store. Existing store coordinates and customer test coordinates are not evidence of verified locations.
+5. Select and configure a routing provider after checking its terms, limits, reliability and expected cost. No paid provider or subscription is authorised by this implementation.
+6. Deploy the reviewed migrations and Edge Function, configure the service-role environment, CORS origins and routing endpoint, and verify function permissions.
+7. Run production-safe smoke tests covering guest/account quote creation, stock contention, stale prices, policy changes, quote expiry, concurrent retries, EFT pending state, tracking, cancellation, refunds and driver earnings.
+8. Enable `VITE_DISTANCE_CHECKOUT_ENABLED` only in a release after all preceding gates pass.
 
-## Current blockers
-
-- No migration history is recorded in the active project.
-- No canonical schema-only dump or verified staging baseline exists.
-- Existing store coordinate columns have no verification metadata.
-- Existing customer coordinates are not a reliable source of confirmed production pins.
-- Production routing provider and commercial pricing policy are not configured.
-- Existing checkout calls get_checkout_fee_quote and place_customer_order_eft, both of which retain area-fee behaviour.
-- No quote persistence adapter or atomic order RPC has been deployed.
-
-Do not mark distance pricing as live until every release gate above has passed.
+No paid Supabase branch, project, upgrade or third-party service is required for the current local engineering work. Do not apply the new migrations directly to production or enable the feature flag merely because local CI passes.
