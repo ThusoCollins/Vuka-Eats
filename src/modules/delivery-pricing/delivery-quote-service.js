@@ -53,20 +53,24 @@ function normalizeBasketLines(requestedItems, pricedItems, storeId) {
     requested.set(productId, item.quantity);
   }
 
+  const pricedProductIds = new Set();
   const normalized = pricedItems.map(item => {
     const productId = requireString(item.productId, 'priced productId');
     const quantity = requested.get(productId);
     const validStock = item.stockQuantity === null
       || (Number.isSafeInteger(item.stockQuantity) && item.stockQuantity >= quantity);
-    if (quantity === undefined || item.storeId !== storeId || item.isAvailable !== true
+    if (quantity === undefined || pricedProductIds.has(productId)
+        || item.storeId !== storeId || item.isAvailable !== true
         || !Number.isSafeInteger(item.unitPriceCents) || item.unitPriceCents < 0
         || !validStock) {
-      throw new Error('A basket item is unavailable or its price or store has changed.');
+      throw new Error('A basket item is unavailable, duplicated, or its price or store has changed.');
     }
+    pricedProductIds.add(productId);
     return Object.freeze({ productId, quantity, unitPriceCents: item.unitPriceCents });
   });
 
-  if (normalized.length !== requested.size) {
+  if (normalized.length !== requested.size || pricedProductIds.size !== requested.size
+      || [...requested.keys()].some(productId => !pricedProductIds.has(productId))) {
     throw new Error('The server could not validate every basket item.');
   }
   normalized.sort((a, b) => a.productId.localeCompare(b.productId));
