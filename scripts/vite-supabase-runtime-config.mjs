@@ -16,7 +16,13 @@ export function createSupabaseRuntimeConfigPlugin({ mode, env, productionConfig 
   const url = env?.VITE_SUPABASE_URL || fallback?.url;
   const key = env?.VITE_SUPABASE_KEY || fallback?.key;
 
+  const isLocalDevelopmentUrl = typeof url === 'string'
+    && /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$)/.test(url);
+  const isSecureProductionUrl = typeof url === 'string' && /^https:\/\//.test(url);
+
   if (typeof url !== 'string' || !/^https?:\/\//.test(url)
+      || (mode === 'development' && !isLocalDevelopmentUrl)
+      || (mode === 'production' && !isSecureProductionUrl)
       || typeof key !== 'string' || !key.trim()) {
     throw new Error(
       mode === 'development'
