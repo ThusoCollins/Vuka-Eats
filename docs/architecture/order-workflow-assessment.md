@@ -1,14 +1,14 @@
 # Dash Express order workflow: initial architecture assessment
 
-**Status:** Repository/source assessment only  
+**Status:** Repository assessment plus read-only live-function verification  
 **Date:** 2027-01-01  
-**Scope:** Marketplace checkout, EFT payment verification, merchant order transitions, driver assignment and delivery completion. This is not a certification of the live database implementation.
+**Scope:** Marketplace checkout, EFT payment verification, merchant order transitions, driver assignment and delivery completion. Live function definitions, ACLs, settings and selected indexes were queried read-only on the active Supabase project on 2027-01-01. No production objects were changed.
 
 ## 1. Executive finding
 
 Dash Express already has meaningful database-side workflow controls. It is not accurate to describe the order system as entirely browser-driven: the repository contains PostgreSQL functions that validate checkout, lock rows, enforce state transitions, create payment records and record order events.
 
-However, the browser still orchestrates checkout and directly calls multiple RPCs and table endpoints. The repository also contains several historical files that redefine the same critical function. There is no reliable production migration ledger to establish which definition is live. This means we must not assume that the newest-looking SQL file is deployed.
+However, the browser still orchestrates checkout and directly calls multiple RPCs and table endpoints. The repository also contains several historical files that redefine the same critical function. A read-only query of the active database confirmed the live EFT wrapper currently matches the timeline-correction variant, not the later total-correction variant. There is no reliable production migration ledger to explain how that definition was applied. This means we must not assume that the newest-looking SQL file is deployed.
 
 The first vertical slice should therefore consolidate and verify the **order command contract** while preserving the existing database invariants—not replace the order workflow wholesale.
 
@@ -114,9 +114,51 @@ Do not put the raw tracking token or other secrets in application logs.
 7. Only after parity is demonstrated, route the existing checkout UI through the new contract.
 8. Retire the old call path after staging verification and monitored rollout.
 
-## 7. Explicitly not done
+
+## 8. Read-only verification against the active Supabase database
+
+The following live definitions were retrieved with `pg_get_functiondef`, together with identity arguments, return types, SECURITY DEFINER flags, configured search paths and function ACLs. This is a point-in-time observation; it does not replace a canonical schema dump.
+
+| Live function | Verified live signature / access | Verified behaviour |
+|---|---|---|
+| `place_customer_order_eft` | 10 parameters; `SECURITY DEFINER`; search path `public, pg_temp`; EXECUTE for `anon` and `authenticated` | Calls base order creation, reads persisted final total, moves order to `pending_payment`, rewrites the initial timeline event and creates the EFT payment/ledger state |
+| `place_customer_order` | 10 parameters; `SECURITY DEFINER`; search path `public, extensions, pg_temp`; EXECUTE for `anon` and `authenticated` | Uses active delivery-area configuration and store-specific active service-area records; locks products and store; validates stock, store status and same-store basket; creates order/item snapshots, tracking token and delivery PIN |
+| `admin_mark_eft_payment_received` | `(uuid,text)`; `SECURITY DEFINER`; EXECUTE for `authenticated` | Calls `private.is_admin()`; locks payment and order; requires both to be pending; updates payment, order, ledger and event together |
+| `cancel_customer_order` | Live signature is `(uuid,text)`, with optional reason; `SECURITY DEFINER`; EXECUTE for `anon` and `authenticated` | Allows cancellation while awaiting EFT; for a paid `placed` order, requires verified payment and at least 15 minutes since order creation, records a reason and creates a refund request; rejects other states |
+| `merchant_update_order_status` | `(uuid,text,text)`; `SECURITY DEFINER`; EXECUTE for `authenticated` | Checks merchant ownership and permitted transition under an order row lock |
+| `driver_accept_delivery` | `(uuid)`; `SECURITY DEFINER`; EXECUTE for `authenticated` | Checks approved/active/available driver; locks driver and order; uses unique delivery order constraint and conflict handling |
+| `driver_update_delivery_status` | `(uuid,text,text)`; `SECURITY DEFINER`; EXECUTE for `authenticated` | Requires the assigned driver; allows pickup and in-transit transitions; explicitly rejects direct transition to delivered |
+| `driver_verify_delivery_pin` | `(uuid,text)`; `SECURITY DEFINER`; EXECUTE for `authenticated` | Requires assigned driver and in-transit state; limits attempts to five; records verification and delivery completion atomically |
+| `get_customer_order_status` | `(uuid)`; `SECURITY DEFINER`; EXECUTE for `anon` and `authenticated` | Resolves an order using the unguessable tracking token and returns the intended tracking/payment/refund/event data, with delivery PIN shown only during eligible delivery states |
+| `get_checkout_fee_quote` | `(text,integer)`; `SECURITY DEFINER`; EXECUTE for `anon` and `authenticated` | Returns the fixed R10 service fee and configured area delivery fee for display; the order creation function remains authoritative |
+
+The live cancellation function confirms the 15-minute and verified-EFT checks are implemented in the database. Do not duplicate or weaken these rules in the browser.
+
+The live `place_customer_order_eft` body currently updates the initial `order_events` row from `placed` to `pending_payment`. This matches the inspected `eft-initial-timeline-correction-migration.sql` version. The `eft-order-total-correction-migration.sql` version instead inserts another transition event. The live function's persisted total is read from `orders.total_cents`, and the R10 fee is included through the live order calculation/trigger path. This confirms the importance of preserving the live definition rather than replaying a guessed sequence.
+
+### Live index observations
+
+A read-only catalog query of indexes on the order-related tables found:
+
+- `orders` has indexes for customer history, store/status, dispatch queue, unique tracking token and order number.
+- `order_events` has an `(order_id, created_at)` index.
+- `deliveries` has unique `order_id` and a driver/created-time index.
+- `order_financial_ledger` and `order_refunds` have status/merchant/order indexes and unique order/payment constraints.
+- `order_items` currently has only its primary-key index in the inspected catalog; no `order_id` index was listed.
+- `payments` currently has primary-key, provider-reference unique and status/created-time indexes; no `order_id` index was listed.
+
+The missing `order_items.order_id` and `payments.order_id` indexes are workload-based candidates because tracking, refund and financial workflows filter by order. Do not create them solely from this observation: confirm foreign-key definitions, query plans and write overhead in staging first. The orders customer-history indexes also overlap and should be evaluated with usage statistics before considering any removal.
+
+### Remaining unknowns
+
+- The full live schema still needs a canonical schema-only dump and reconciliation.
+- Query plans and production query volume have not been measured.
+- No idempotency key or equivalent replay record is present in the live checkout function signature/body inspected. The exact idempotency design needs a staging migration and concurrency tests.
+- The security-advisor findings still require a broader function-by-function and policy-by-policy review.
+
+## 9. Explicitly not done
 
 - No production SQL, function, grant, RLS policy, Auth setting or Edge Function was changed.
 - No order or financial data was modified.
-- No claim is made that the inspected repository SQL exactly matches the deployed function definitions.
+- Live definitions for the listed order/driver/EFT functions were read from the active project; this does not constitute a full schema dump or proof that every repository migration matches production.
 - No change was made to the existing R10 service-fee rule, EFT-only payment workflow, refund exclusions, driver earnings or delivery rules.
