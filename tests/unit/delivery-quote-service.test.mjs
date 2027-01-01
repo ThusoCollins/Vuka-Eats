@@ -60,6 +60,9 @@ function makeService(overrides = {}) {
       async consumeQuoteAndPlaceOrder(args) {
         consumeCount += 1;
         assert.equal(args.context.deliveryFeeCents, quoteRecord.quote.deliveryFeeCents);
+        assert.equal(args.context.serviceFeeCents, 1000);
+        assert.equal(args.context.quoteSnapshot.routeDurationSeconds, 900);
+        assert.equal(args.context.quoteSnapshot.quoteId, quoteRecord.quoteId);
         return { orderId: 'order-test-001', totalCents: quoteRecord.quote.totalCents };
       },
     },
@@ -111,6 +114,7 @@ test('creates and persists a server-priced quote using confirmed, verified locat
   assert.equal(result.totalCents, 10700);
   assert.equal(fixture.quoteRecord.quote.routeDurationSeconds, 900);
   assert.equal(result.routeDistanceMeters, 6100);
+  assert.equal(result.routeDurationSeconds, 900);
   assert.ok(result.quoteId);
   assert.equal(fixture.calls.routes, 1);
   assert.equal(fixture.calls.coverage, 1);
