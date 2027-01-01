@@ -4,12 +4,12 @@
 
 The repository quality workflow:
 - checks local HTML references and JavaScript syntax;
-- runs the Node.js built-in unit test suite;
+- runs Node.js unit tests for shared utilities and customer-domain RPC contracts;
 - builds all root-level HTML pages as separate Vite entry points;
 - verifies that expected frontend assets are present in the build output; and
 - rejects SQL and documentation files in the frontend build output.
 
-These checks catch missing local assets and syntax errors, exercise the shared utilities and verify the multi-page build. They do not prove that Supabase operations, authentication, payments or delivery workflows work.
+These checks catch missing local assets and syntax errors, exercise the shared helpers and service contracts, and verify the multi-page build. They do not prove that Supabase operations, authentication, payments or delivery workflows work against a real backend.
 
 ## Required pre-release checks
 
