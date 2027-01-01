@@ -1,10 +1,12 @@
-const SUPABASE_URL = "https://agcsxakvhsxwftrmemyz.supabase.co";
+const supabaseConfig = window.DASH_EXPRESS_SUPABASE_CONFIG;
 
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_bJztX0nP_DCN3GUqDHX9OA_aL856V68";
+if (!supabaseConfig?.url || !supabaseConfig?.key) {
+    throw new Error('Dash Express Supabase configuration was not injected by the application build.');
+}
 
 window.vukaSupabase = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_PUBLISHABLE_KEY,
+    supabaseConfig.url,
+    supabaseConfig.key,
     {
         auth: {
             autoRefreshToken: true,
