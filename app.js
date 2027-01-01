@@ -672,6 +672,16 @@ async function searchCheckoutAddressSuggestions(){
     geometry:{type:'Point',coordinates:[30.40396092,-23.11768559]}
    });
   }
+  if(/(^|[^a-z])mpheni(?:\s+primary)?([^a-z]|$)/i.test(address)){
+   for(let i=features.length-1;i>=0;i--){
+    if(/mpheni/i.test(String(features[i].properties?.name||'')))features.splice(i,1);
+   }
+   features.unshift({
+    type:'Feature',
+    properties:{name:'Mpheni Primary School',street:'Madandila Street, Stand 451, Nesengani Tribal Authority',locality:'Tshino',city:'Vuwani',state:'Limpopo',postcode:'0952',country:'South Africa'},
+    geometry:{type:'Point',coordinates:[30.409059,-23.114702]}
+   });
+  }
   renderCheckoutAddressSuggestions(features.slice(0,7),query);
  }catch(error){
   if(error.name==='AbortError'||requestId!==addressSuggestionRequest)return;
