@@ -1,0 +1,120 @@
+# Live Supabase order-flow audit
+
+**Project inspected:** Vuka Eats Supabase project `agcsxakvhsxwftrmemyz`  
+**Inspection type:** Read-only catalog and function-definition review  
+**Database:** PostgreSQL 17.12  
+**Status:** Findings only. No production DDL, data writes, grants, policy changes, or function replacements were performed.
+
+## Scope and catalog baseline
+
+The live project currently reports:
+
+- 38 public tables.
+- RLS enabled on all 38 public tables (from the table inventory).
+- 67 public RLS policies.
+- 14 non-internal public-table triggers.
+- 76 public-schema functions.
+- Installed extensions: `pgcrypto` 1.3 and `uuid-ossp` 1.1 in the `extensions` schema, `pg_stat_statements` 1.11 in `extensions`, `supabase_vault` 0.3.2 in `vault`, and `plpgsql` 1.0 in `pg_catalog`.
+- The Supabase migration ledger was previously inspected and found empty. This is not evidence that the live database is empty; it means migration history is not represented by an established Supabase migration chain.
+
+A generated schema baseline must not be inferred from a list of table definitions or from historical root-level SQL files. Before creating a baseline migration, obtain and verify a complete schema-only dump or an equivalent exhaustive catalog representation, including object ownership, sequences, enums, constraints, indexes, triggers, functions, grants, RLS policies, storage policies, and extension configuration.
+
+## Existing checkout and order placement
+
+### Current quote RPC
+
+`public.get_checkout_fee_quote(text, integer)`:
+
+- Resolves the customer-entered area through `delivery_area_fees`.
+- Uses the area's configured `fee_cents` as the delivery fee.
+- Hardcodes the service fee to 1,000 cents (R10).
+- Returns the subtotal, fees, and total.
+- Does not calculate road distance or accept a route quote identifier.
+
+This RPC is not suitable as the authoritative quote endpoint for the new distance-based model.
+
+### Current order RPC
+
+`public.place_customer_order(...)` currently:
+
+1. Validates recipient details, address text, area text, and basket size.
+2. Resolves an active `delivery_area_fees` row.
+3. For authenticated users, upserts the `public.users` customer profile.
+4. Locks each product row, validates availability and stock, enforces a single-store basket, and snapshots product name and price into order items.
+5. Requires an active `store_service_areas` relationship for the selected area.
+6. Uses the area's configured fee as the delivery fee.
+7. Inserts a customer address and links the order to it.
+8. Inserts the order, item snapshots, stock decrements, and initial order event.
+9. Generates a delivery PIN, stores a bcrypt hash and also stores the plaintext PIN in `orders.delivery_pin`.
+10. Returns the guest tracking token and delivery PIN.
+
+The current RPC does not accept a server-issued quote ID and independently calculates the delivery fee from area configuration. The order trigger `enforce_order_delivery_radius` also resolves the delivery area, checks area exclusions and approved area eligibility, and applies a straight-line store-to-customer radius check when coordinates exist. This is a separate serviceability gate from routed road-distance pricing and must be deliberately redesigned rather than accidentally bypassed.
+
+### EFT wrapper
+
+`public.place_customer_order_eft(...)` calls `public.place_customer_order(...)`, then changes the new order to `pending_payment`, updates the initial order event, inserts a `manual_eft` payment row, and updates the order financial ledger with the EFT reference and pending state.
+
+The replacement order-placement path must preserve the EFT reference, payment row, payment status, initial timeline event, and ledger state in the same database transaction as quote consumption and order creation. A failure at any step must roll back the entire operation.
+
+## Financial allocation and ledger triggers
+
+The order-insert financial snapshot trigger is implemented by `private.snapshot_order_financial_allocations()`. It currently:
+
+- Reads the configured driver earning from `platform_financial_settings`.
+- Forces `service_fee_rate_basis_points = 0`.
+- Forces `service_fee_cents = 1000` (R10).
+- Sets the driver earning snapshot.
+- Recalculates `total_cents` as subtotal + service fee + delivery fee.
+
+The order-insert ledger trigger `private.create_order_financial_ledger()` snapshots the merchant, food subtotal, service fee, delivery fee, driver earning, and delivery margin.
+
+The order-status ledger trigger updates fulfilment and driver payout states and creates driver earning rows on delivery completion. Any new order function must account for these triggers rather than duplicating their effects.
+
+The server quote service currently requires an explicit pricing policy and does not invent base/per-kilometre rates. Before wiring it to production, the commercial fee policy must be deliberately configured and reconciled with the existing R10 service fee and driver-earning snapshot rules. The database trigger must not silently overwrite a quoted amount with a different policy.
+
+## Pickup and destination trust boundaries
+
+The live `stores` table has latitude and longitude but does not have a pickup-location verification timestamp. The current server-side quote orchestration deliberately requires verified pickup metadata; therefore it cannot treat existing coordinates as verified without a documented review process.
+
+The live `customer_addresses` table has optional latitude and longitude. Existing coordinate rows have previously been classified as test data and must not be promoted to verified customer destinations. User-approved shop and area coordinates may be used in isolated development fixtures only.
+
+A production design needs explicit evidence that the store pickup pin has been checked, plus a customer destination confirmation record bound to the quote. Serviceability (approved zone, exclusions, operating radius) must remain distinct from price calculation (routed road distance).
+
+## Delivery PIN security finding
+
+`public.driver_verify_delivery_pin(uuid, text)` currently compares the submitted PIN against `orders.delivery_pin` in plaintext, even though `delivery_pin_hash` is also populated. It locks the order row, requires the assigned approved driver and `in_transit` state, and caps failed attempts at five.
+
+`public.get_customer_order_status(uuid)` returns the plaintext PIN while the order is in `assigned`, `picked_up`, or `in_transit`.
+
+Do not simply null the plaintext field: the current driver verification function depends on it, and active deliveries could become unverifiable. A safe migration needs a transition design that supports existing active orders while moving new orders to a secure customer-retrievable representation (for example, authenticated encryption with a key held outside the database) and retaining a one-way verifier for driver PIN checks. Update both the driver verifier and customer tracking RPC together, with explicit compatibility and retirement conditions for legacy rows.
+
+## RLS and function-security observations
+
+- RLS is enabled on all 38 public tables, but this does not by itself prove the policies are correct.
+- The order and payment tables use participant/admin policies and several `SECURITY DEFINER` RPCs. Every replacement privileged function needs explicit actor checks, a fixed safe `search_path`, and least-privilege execute grants.
+- The product and store tables contain overlapping legacy and newer policy names with potentially broader predicates. In particular, multiple permissive SELECT policies are OR-combined by PostgreSQL. Policy cleanup should be a separately reviewed change after a full access matrix is documented; it must not be bundled casually into the checkout migration.
+- The public checkout functions are security-definer entry points. The new quote/order entry points must validate the authenticated customer or guest context inside the trusted server boundary and must not trust browser-supplied prices, fees, merchant IDs, or order totals.
+
+## Required implementation sequence
+
+1. **Finish the schema baseline.** Obtain a complete schema-only dump or equivalent verified export; reconcile all objects against the live catalogs and historical SQL without replaying old scripts.
+2. **Prepare a real staging database.** Do not use a blank Supabase branch as a substitute for production schema. Restore a sanitized schema and only the minimum non-sensitive fixtures required for tests.
+3. **Decide and document pricing configuration.** Configure explicit base fee, per-kilometre rate, billing increment, min/max bounds, pricing version, service fee, and driver earning. Confirm how the existing fixed R10 service fee is retained or intentionally changed.
+4. **Add trusted pickup and quote persistence.** Store pickup verification evidence and private, expiring, actor-bound quote records. Bind each quote to store, customer/guest identity, destination, basket, price snapshot, route provider/distance, and policy version.
+5. **Implement one atomic quote-consuming order transaction.** Lock and consume a valid unexpired quote once; re-read and validate product/store/stock/availability and serviceability; insert immutable destination and item snapshots; create order, event, payment, and ledger state; and roll back all changes on any failure.
+6. **Preserve EFT semantics.** Create the pending EFT payment and payment reference as part of the same transaction, not as a later client-side sequence.
+7. **Integrate the server quote and order endpoints with checkout.** Remove the client as an authority for delivery price and order total. Keep area eligibility separate from routed-distance fee calculation.
+8. **Resolve delivery PIN compatibility and policy overlaps.** Treat these as security workstreams with their own tests and rollout plans.
+9. **Verify before release.** Run unit, integration, concurrency, RLS/role, rollback, replay/idempotency, and end-to-end checkout tests in staging; run Supabase advisors; review the migration; then request explicit approval before production migration or deployment.
+
+## Current blockers
+
+- No verified complete schema-only export has yet been obtained.
+- No established migration chain exists in the Supabase migration ledger.
+- No staging database with a faithful schema has been created.
+- No pickup verification evidence exists in the current store schema.
+- No production pricing policy values have been approved/configured for the new road-distance model.
+- The live checkout and EFT RPCs still use the legacy area-based calculation.
+- The delivery PIN plaintext dependency requires a compatibility migration.
+
+**No production database change is authorised by this audit document.**
