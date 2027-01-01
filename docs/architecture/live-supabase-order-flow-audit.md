@@ -118,3 +118,29 @@ Do not simply null the plaintext field: the current driver verification function
 - The delivery PIN plaintext dependency requires a compatibility migration.
 
 **No production database change is authorised by this audit document.**
+
+
+## Current Supabase advisor snapshot
+
+A fresh read-only `get_issues` check on 2027-01-01 reported these findings:
+
+| Check | Affected count | Interpretation |
+|---|---:|---|
+| Public role can execute SECURITY DEFINER functions | 17 | Review each exposed function's intended public access and actor validation; do not revoke indiscriminately because guest checkout/tracking may intentionally be public. |
+| Authenticated role can execute SECURITY DEFINER functions | 73 | Review each function's authorization boundary and execute grants. |
+| Leaked-password protection disabled | 1 | Auth configuration hardening item; no setting was changed. |
+| Auth RLS init-plan findings | 5 | Replace row-by-row auth calls with scalar subqueries where semantically correct. |
+| Mutable function search path | 1 | Inspect the exact function and pin a safe search path. |
+| Multiple permissive policies | 41 | PostgreSQL OR-combines permissive policies; reconcile intended access before removing duplicates. |
+| RLS enabled with no policy | 18 | These tables are fail-closed for ordinary roles; confirm whether access is intentionally mediated by privileged RPCs or service-role code. |
+| Unindexed foreign keys | 44 | Review workload and existing indexes before adding indexes; do not blindly index every reported key. |
+| Unused indexes | 11 | Treat as candidates only; counters may be reset and indexes may serve infrequent critical workloads. |
+
+All three advisor categories (security, performance, and health) returned complete check status. The findings are advisory signals, not proof that each listed object is exploitable or that every recommended change is safe without application-level review.
+
+Relevant Supabase guidance:
+- [Database linter: SECURITY DEFINER functions callable by anon](https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable)
+- [Database linter: SECURITY DEFINER functions callable by authenticated](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable)
+- [Database linter: multiple permissive policies](https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies)
+- [Database linter: unindexed foreign keys](https://supabase.com/docs/guides/database/database-linter?lint=0001_unindexed_foreign_keys)
+- [Auth password security and leaked-password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)
