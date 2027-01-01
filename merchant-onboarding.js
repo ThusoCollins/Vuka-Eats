@@ -59,6 +59,7 @@ message($('applicationMessage'),'You currently manage '+ownedStoreCount+' of 3 p
 $('applicationMessage').hidden=true;
 }
 }
+}
 async function updateSession(session){
 if(session){await loadApplication(session.user);}
 else{applicationArea.hidden=true;authArea.hidden=false;$('authMessage').hidden=false;message(authMessage,'Sign in or create an account to start your application.');}
