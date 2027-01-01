@@ -49,7 +49,15 @@ pnpm build
 pnpm check:build
 ```
 
-The Vite build and the GitHub Pages publishing mechanism must be treated as separate until the deployment workflow is deliberately standardised. Do not assume that a successful static-site deployment validates the Supabase-backed application.
+## GitHub Pages deployment
+
+The production build uses the `/Vuka-Eats/` base path required by the project-site URL. The `Deploy Dash Express to GitHub Pages` workflow validates the repository, builds every HTML entry point, verifies the output, and publishes the `dist/` artifact when changes are pushed to `main`. It can also be started manually from the Actions tab.
+
+In repository settings, **Settings → Pages → Build and deployment → Source** must be set to **GitHub Actions**. The workflow requires the repository's Pages feature to be enabled. The deployed site is available at:
+
+`https://thusocollins.github.io/Vuka-Eats/`
+
+A successful static-site deployment does not validate the Supabase-backed application, production database permissions, payment flows or external service configuration.
 
 ## Engineering documentation
 
