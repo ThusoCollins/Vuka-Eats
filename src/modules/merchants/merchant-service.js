@@ -134,5 +134,33 @@ export function createMerchantService(client) {
         p_note: note,
       }));
     },
+
+    async getMerchantApplications(userId) {
+      return unwrap(await client.from('merchants')
+        .select('id,verification_status')
+        .eq('owner_user_id', userId)) || [];
+    },
+
+    async getOwnedStoreCount(merchantIds) {
+      const result = await client.from('stores')
+        .select('id', { count: 'exact', head: true })
+        .in('merchant_id', merchantIds);
+      if (result.error) throw result.error;
+      return result.count || 0;
+    },
+
+    async getPendingMerchantApplication(userId) {
+      const rows = unwrap(await client.from('merchant_applications')
+        .select('id,business_name,application_status,review_notes,submitted_at,merchant_id,store_id')
+        .eq('user_id', userId)
+        .in('application_status', ['pending', 'under_review'])
+        .order('submitted_at', { ascending: false })
+        .limit(1));
+      return rows && rows[0] ? rows[0] : null;
+    },
+
+    async submitMerchantApplication(payload) {
+      unwrap(await client.from('merchant_applications').insert(payload));
+    },
   };
 }
