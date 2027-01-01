@@ -11,7 +11,7 @@ Dash Express uses Supabase for its database and backend services. The existing h
 - `config.jsonc` configures a local PostgreSQL 17 stack, loads only the synthetic local `seed.sql` fixtures, mirrors the two production Storage bucket definitions and disables JWT gateway verification for the manually authenticated guest-capable checkout Edge Function.
 - `migrations/20270101000000_production_schema_baseline.sql` is a schema-only baseline generated from live PostgreSQL catalogs. It recreates application tables, constraints, indexes, enums, functions, triggers, grants, default privileges and RLS policies, including the custom Auth trigger and Storage object policies. It contains no production rows or uploaded files.
 - `tests/production_schema_baseline.test.sql` checks the restored object counts and Storage bucket configuration with pgTAP.
-- The quote schema and atomic-order integration tests bring the current local database suite to 111 pgTAP assertions. CI also runs the JavaScript unit suite, Vite production build and Deno type-check for the checkout Edge Function.
+- The quote schema and atomic-order integration tests bring the current local database suite to 112 pgTAP assertions. CI also runs the JavaScript unit suite, Vite production build and Deno type-check for the checkout Edge Function.
 - `migrations/20270101170000_distance_quote_atomic_eft_orders.sql` adds private versioned delivery pricing, separately verified store pickup locations, hashed guest checkout capabilities, short-lived quote persistence, immutable order delivery snapshots and a quote-locked EFT order transaction.
 - `migrations/20270102000000_delivery_quote_server_read_apis.sql` adds service-role-only read APIs and enforces pickup-location version consistency when quotes are created and consumed.
 - `functions/delivery-checkout/index.ts` implements the server-side quote and atomic order adapter. The marketplace checkout is connected to it behind `VITE_DISTANCE_CHECKOUT_ENABLED`, which defaults to `false`; the legacy area-fee/EFT path remains active until a production cutover is approved.
@@ -82,11 +82,14 @@ For a local-only test:
 
 1. Start the local stack and complete the baseline migrations.
 2. The local stack automatically loads the synthetic `seed.sql` marketplace fixtures. They contain no production customer, merchant or order data. The pgTAP integration test creates additional isolated fixtures inside its transaction; those fixtures are rolled back.
-3. Configure an OSRM-compatible routing endpoint in an ignored local file at `supabase/functions/.env.local`:
+3. Configure the HeiGIT provider in the ignored local file `supabase/functions/.env.local` (or use an OSRM-compatible endpoint you control):
 
 ```dotenv
-OSRM_ROUTING_BASE_URL=https://your-approved-osrm-compatible-endpoint
+ROUTING_PROVIDER=heigit
+HEIGIT_API_KEY=your-server-side-heigit-key
+HEIGIT_ROUTING_URL=https://api.heigit.org/openrouteservice/v2/directions/driving-car
 DASH_EXPRESS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+DASH_EXPRESS_RATE_LIMIT_SECRET=your-random-32-byte-secret
 ```
 
 4. Serve the Edge Function locally:
@@ -97,7 +100,7 @@ supabase functions serve delivery-checkout --env-file supabase/functions/.env.lo
 
 5. In the root `.env.local`, set `VITE_DISTANCE_CHECKOUT_ENABLED=true`, restart Vite and test the explicit pin-confirmation and quote/order flow. Remove or set the flag to `false` when finished.
 
-The Supabase CLI supplies the local Supabase URL and service credentials to the local function runtime. The function requires `OSRM_ROUTING_BASE_URL`; it deliberately has no default public routing endpoint. Check provider terms, rate limits and reliability before choosing an endpoint. Do not use a public demo router as an assumed production service. Never commit `.env.local`, `supabase/functions/.env.local`, service-role credentials or guest capability tokens.
+The Supabase CLI supplies the local Supabase URL and service credentials to the local function runtime. For HeiGIT, the function uses the documented `api.heigit.org` Directions endpoint and requires a server-side `HEIGIT_API_KEY`; the key must never be placed in the browser. Its free Standard API permits commercial usage within published quotas but has no SLA, and its routing results are subject to CC-BY-SA 4.0. Review attribution and data-handling requirements before production use. Alternatively, use an OSRM-compatible endpoint you control. Do not use a public demo router as an assumed production service. Never commit `.env.local`, `supabase/functions/.env.local`, service-role credentials or guest capability tokens.
 
 ## Remote safety
 
