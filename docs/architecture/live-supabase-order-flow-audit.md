@@ -207,3 +207,24 @@ A targeted query found that both `anon` and `authenticated` have `REFERENCES`, `
 Neither role needs these table-level privileges for the current application workflows. This is a concrete least-privilege remediation candidate. It must be removed through a reviewed migration after checking all table grants and default privileges in staging. Do not change it directly in production from this audit, and do not confuse this finding with the ordinary `service_role` privileges.
 
 The public table grant inventory is not yet a complete grant dump: default privileges, column-level grants, sequence grants, schema privileges, function ACLs and grants on platform-managed schemas still need to be included in the canonical export/reconciliation.
+
+
+## Fresh function exposure classification (2027-01-01)
+
+A second read-only catalog query classified all public SECURITY DEFINER functions for which the anon role has effective EXECUTE privilege by PostgreSQL return type.
+
+The advisor's 17-function count separates into:
+
+- **12 RPC-capable functions:** cancel_customer_order(uuid,text), get_checkout_fee_quote(text,integer), get_customer_order_status(uuid), get_daily_best_sellers(text,integer), get_delivery_fee_for_area(text), get_public_eft_bank_details(), get_store_service_area_availability(text), merchant_is_approved(uuid), place_customer_order_eft(...), place_customer_order(...), resolve_delivery_area_fee_id(text), and store_can_deliver_to_area(uuid,text).
+- **5 trigger-returning functions:** enforce_merchant_store_limit(), enforce_order_delivery_radius(), enforce_store_service_area_radius(), handle_new_auth_user(), and set_store_delivery_area_from_application(). These are trigger entry points, not ordinary PostgREST RPC endpoints. Their default/effective execute privilege should still be reconciled in the baseline, but the advisor count must not be described as 17 independently callable REST APIs.
+
+The 12 RPC-capable functions are not all equivalent. Guest checkout, guest tracking and cancellation endpoints use a UUID guest-access token as a bearer capability; other endpoints expose public catalog, bank-detail or service-area information. Their public access may be intentional, but the token lifecycle, output fields, abuse controls and function body must be reviewed individually. In particular:
+
+- get_customer_order_status(uuid) returns delivery PIN data for active delivery states. This is consistent with the current customer tracking design but remains coupled to the plaintext PIN field described above.
+- cancel_customer_order(uuid,text) locks the order row and checks the guest token. It permits cancellation before EFT verification and applies the existing 15-minute and verified-payment conditions before a refund request for eligible paid orders. Preserve these rules when replacing the endpoint.
+- place_customer_order_eft(...) delegates to the legacy order RPC, then updates order status, payment and ledger state. Its multi-step logic is transactionally executed within the function call, but it still calculates delivery fees through the legacy area-based order path.
+- The public fee and availability functions expose legacy area-based behaviour. They should be retired or adapted only alongside the new distance-quote API so checkout and marketplace availability do not break.
+
+All 12 RPC-capable functions currently have a configured function-level search path, but the actual paths vary. Every replacement privileged function should use a minimal fixed path and schema-qualify application objects. This classification does not establish that every function is safe; it narrows the review from an undifferentiated advisor count to concrete callable entry points and trigger-only functions.
+
+No grants, function definitions, or database objects were changed during this inspection.
