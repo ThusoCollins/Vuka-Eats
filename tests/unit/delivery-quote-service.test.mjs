@@ -33,7 +33,7 @@ function makeService(overrides = {}) {
   let currentTime = 1_000_000;
   let quoteRecord = null;
   let currentDestination = destination;
-  let currentBasket = [{ productId: 'product-001', storeId: store.id, isAvailable: true, unitPriceCents: 2500, stockQuantity: 20 }];
+  let currentBasket = [{ productId: 'product-001', productName: 'Test meal', selectedOptions: [], storeId: store.id, isAvailable: true, unitPriceCents: 2500, stockQuantity: 20 }];
   let insertCount = 0;
   let consumeCount = 0;
   const calls = { routes: 0, coverage: 0 };
@@ -48,9 +48,12 @@ function makeService(overrides = {}) {
     },
     pricingPolicy: policy,
     repository: {
-      async insertQuote({ record, actor: owner }) {
+      async insertQuote({ record, actor: owner, context }) {
         assert.deepEqual(owner, actor);
         quoteRecord = record;
+        assert.equal(context.basket.items[0].productName, 'Test meal');
+        assert.equal(record.destinationSnapshot.confirmedAt, destination.confirmedAt);
+        assert.equal(record.basketSnapshot[0].productName, 'Test meal');
         insertCount += 1;
       },
       async getQuote({ quoteId, actor: owner }) {
@@ -69,8 +72,8 @@ function makeService(overrides = {}) {
     async loadStore({ storeId }) {
       return storeId === store.id ? store : null;
     },
-    async loadDestination() {
-      return currentDestination;
+    async loadDestination({ confirmation }) {
+      return { ...currentDestination, confirmedAt: confirmation?.confirmedAt ?? currentDestination.confirmedAt };
     },
     async loadPricedBasket() {
       return currentBasket;
@@ -200,8 +203,8 @@ test('rejects duplicated priced rows and missing products in the server basket r
     { productId: 'product-002', quantity: 1 },
   ];
   const duplicatedRows = [
-    { productId: 'product-001', storeId: store.id, isAvailable: true, unitPriceCents: 2500, stockQuantity: 20 },
-    { productId: 'product-001', storeId: store.id, isAvailable: true, unitPriceCents: 2500, stockQuantity: 20 },
+    { productId: 'product-001', productName: 'Test meal', selectedOptions: [], storeId: store.id, isAvailable: true, unitPriceCents: 2500, stockQuantity: 20 },
+    { productId: 'product-001', productName: 'Test meal', selectedOptions: [], storeId: store.id, isAvailable: true, unitPriceCents: 2500, stockQuantity: 20 },
   ];
   const fixture = makeService({ loadPricedBasket: async () => duplicatedRows });
 
