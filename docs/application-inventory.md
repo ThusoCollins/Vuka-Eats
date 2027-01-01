@@ -44,16 +44,18 @@ The Vite build treats every root-level HTML page as a separate entry point. Exis
 
 These are the current public page paths. They must remain stable during internal refactoring unless a separately reviewed redirect is introduced.
 
-## First extraction completed
+## First customer-domain extraction
 
-The first shared utility module is `src/shared/utilities/format.js`. It contains the existing HTML-escaping, rand-formatting and date-formatting helpers previously defined inside the customer-account controller. `customer-account.js` now imports those helpers as an ES module; its Supabase access, authentication flow, page markup and business rules were not intentionally changed.
+The first shared utility module is `src/shared/utilities/format.js`. It contains the existing HTML-escaping, rand-formatting and date-formatting helpers previously defined inside the customer-account controller.
 
-Node's built-in test runner covers these shared helpers in `tests/unit/format.test.mjs`. This establishes the first reusable source module and test location without introducing a third-party test framework.
+Customer data access has now been separated into `src/modules/customers/customer-account-service.js`. The customer-account controller calls that service for role verification, profile reads and writes, order history and notifications. The service continues to call the same existing Supabase RPC functions with the same parameters; it does not replace database-side business rules.
+
+Node's built-in test runner covers both the shared helpers and customer service RPC contracts under `tests/unit/`. This establishes the first reusable domain service and test location without introducing a third-party test framework.
 
 ## Current shared and backend boundaries
 
 - `supabase-client.js` creates the browser Supabase client and exposes `window.vukaSupabase`. It also exposes a shared administrator-access helper.
-- Most page controllers still call Supabase tables and RPC functions directly. This is the main coupling to reduce during modularisation.
+- The customer-account page is the first page whose RPC data access is routed through a domain service. Other page controllers still call Supabase tables and RPC functions directly.
 - PostgreSQL functions, constraints, grants and Row Level Security are part of the security boundary. Frontend checks are not substitutes for backend authorisation.
 - The Supabase Edge Function for staff account management is under `supabase/functions/manage-staff-auth/`.
 - SQL schema and feature migrations are currently at the repository root. Their execution order and production-applied state must be reconciled before relocating them.
