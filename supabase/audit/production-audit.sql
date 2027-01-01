@@ -40,6 +40,11 @@ SELECT
   pg_get_function_identity_arguments(p.oid) AS arguments,
   pg_get_userbyid(p.proowner) AS owner_name,
   p.prosecdef AS security_definer,
+  p.prorettype::regtype AS return_type,
+  CASE
+    WHEN p.prorettype = 'trigger'::regtype THEN 'trigger-only'
+    ELSE 'rpc-capable'
+  END AS invocation_class,
   p.proconfig AS function_settings,
   has_function_privilege('anon', p.oid, 'EXECUTE') AS anon_can_execute,
   has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated_can_execute,
