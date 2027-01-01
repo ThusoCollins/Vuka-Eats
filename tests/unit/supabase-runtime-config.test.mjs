@@ -119,3 +119,29 @@ test('local Supabase config is isolated and matches the live PostgreSQL major ve
   assert.equal(config.auth.site_url, 'http://localhost:5173');
   assert.ok(config.auth.additional_redirect_urls.includes('http://127.0.0.1:5173'));
 });
+
+
+test('distance checkout is disabled by default and only enabled by an explicit build flag', () => {
+  const disabled = createSupabaseRuntimeConfigPlugin({
+    mode: 'production',
+    env: {},
+    productionConfig,
+  });
+  const disabledScript = disabled.transformIndexHtml.handler('').tags[0].children;
+  assert.match(disabledScript, /"distanceCheckoutEnabled":false/);
+
+  const enabled = createSupabaseRuntimeConfigPlugin({
+    mode: 'production',
+    env: { VITE_DISTANCE_CHECKOUT_ENABLED: 'true' },
+    productionConfig,
+  });
+  const enabledScript = enabled.transformIndexHtml.handler('').tags[0].children;
+  assert.match(enabledScript, /"distanceCheckoutEnabled":true/);
+
+  const invalidValue = createSupabaseRuntimeConfigPlugin({
+    mode: 'production',
+    env: { VITE_DISTANCE_CHECKOUT_ENABLED: '1' },
+    productionConfig,
+  });
+  assert.match(invalidValue.transformIndexHtml.handler('').tags[0].children, /"distanceCheckoutEnabled":false/);
+});
