@@ -13,15 +13,13 @@ Dash Express uses Supabase for its database and backend services. The existing h
 - `tests/production_schema_baseline.test.sql` checks the restored object counts and Storage bucket configuration with pgTAP.
 - The baseline is for a fresh local stack only. Never push it to the existing production project, where these objects already exist.
 
-## Read-only production schema export
+## Production-derived local schema baseline
 
-A canonical schema export is the next prerequisite. The repository includes a guarded helper:
+The local baseline was generated from read-only PostgreSQL catalog queries against the active project. It captures the application schemas plus the custom Auth trigger and Storage object policies. It is not a complete platform backup or a byte-for-byte `pg_dump` replacement. The optional guarded export helper remains available for independent canonical verification:
 
 ```sh
 bash scripts/export-live-schema.sh
 ```
-
-The helper remains available for an independent canonical `pg_dump`-style verification export. The current baseline was generated directly from read-only live catalog queries, so this export is no longer a prerequisite for the local schema.
 
 The helper:
 - Requires Supabase CLI 3.4.0 or later and Node.js.
@@ -32,7 +30,7 @@ The helper:
 
 Do not paste the connection string, database password or raw export into chat. Keep the file on your computer and inspect/reconcile it locally. The export is deliberately limited to the application `public` and `private` schemas.
 
-**Important coverage limitation:** Supabase CLI excludes managed schemas such as `auth`, `storage`, and extension-created schemas; the default dump also excludes custom roles. The export is therefore not a complete backup or a complete platform configuration snapshot. Storage bucket configuration and `storage.objects` policies, Auth settings, database roles/default privileges, extension state and other platform-managed settings must be reconciled separately from read-only catalog inventories. Never restore this export into production or treat it as a migration without review.
+**Important coverage limitation:** Supabase CLI excludes managed schemas such as `auth`, `storage`, and extension-created schemas; the default dump also excludes custom roles. The export is therefore not a complete backup or a complete platform configuration snapshot. Auth settings, database roles, Storage service internals and other platform-managed settings must be reconciled separately. The local baseline separately recreates the two bucket definitions and six application Storage policies. The `supabase_admin` default ACLs are platform-specific and are documented but not replayed; local migrations execute as `postgres`, whose public-schema defaults are recreated. Never restore this export into production or treat it as a migration without review.
 
 ## Local development
 
@@ -56,7 +54,13 @@ pnpm dev
 
 The Vite development server refuses to start without explicit localhost Supabase credentials. This prevents local browser testing from silently connecting to the hosted production database. `.env.local` is ignored by Git. A normal production build retains the current hosted project configuration by default, with explicit build environment values taking precedence; do not use `pnpm preview` as a substitute for local Supabase development.
 
-Stop the local stack when finished:
+Run the database regression tests after rebuilding:
+
+```sh
+supabase test db
+```
+
+The same rebuild and test sequence runs in GitHub Actions. Stop the local stack when finished:
 
 ```sh
 supabase stop
@@ -74,7 +78,7 @@ Do not copy production customer, address, order, payment, identity, driver-docum
 ## Migration rules
 
 1. Do not run root-level historical SQL files against production as a batch.
-2. The production-derived baseline is a local reconstruction, not a verified full backup. Validate it by rebuilding a fresh local stack and running the database tests; reconcile managed platform configuration separately.
+2. The production-derived baseline is a catalog reconstruction, not a verified full backup or a canonical pg_dump. Validate it by rebuilding a fresh local stack and running the database tests; reconcile managed platform configuration separately.
 3. Do not copy production data. Create only synthetic fixtures after the baseline passes.
 4. All subsequent schema changes must be versioned under `supabase/migrations/`.
 5. Never push the baseline migration to the existing production project. Establish production migration history separately after a reviewed schema comparison.
