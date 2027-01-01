@@ -31,7 +31,7 @@ export function createDistanceDeliveryQuote({
   maximumFeeCents = null,
   billingIncrementMeters = 1000,
   subtotalCents,
-  serviceFeeCents = 0,
+  serviceFeeCents,
 }) {
   requirePositiveInteger(routeDistanceMeters, 'routeDistanceMeters');
   requirePositiveInteger(routeDurationSeconds, 'routeDurationSeconds');
