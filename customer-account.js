@@ -1,4 +1,5 @@
 import { escapeHtml, formatCurrencyFromCents, formatDateTime } from './src/shared/utilities/format.js';
+import { getMyCustomerNotifications, getMyCustomerOrders, getMyCustomerProfile, isCustomerAccount, saveMyCustomerProfile } from './src/modules/customers/customer-account-service.js';
 
 (function(){
 const db=window.vukaSupabase;
@@ -99,9 +100,7 @@ async function loadProfile(){
  const button=$('saveProfile');
  button.disabled=true;
  try{
-  const {data,error}=await db.rpc('get_my_customer_profile');
-  if(error)throw error;
-  const profile=data||{};
+  const profile=(await getMyCustomerProfile(db))||{};
   $('profileFullName').value=profile.full_name||currentUser.user_metadata?.full_name||'';
   $('profilePhone').value=profile.phone||currentUser.user_metadata?.phone||'';
   $('profileEmail').value=profile.email||currentUser.email||'';
@@ -125,7 +124,7 @@ $('profileForm').addEventListener('submit',async event=>{
  button.disabled=true;button.textContent='Saving details…';
  setMessage('profileMessage','');
  try{
-  const {data,error}=await db.rpc('save_my_customer_profile',{
+  await saveMyCustomerProfile(db,{
    p_full_name:$('profileFullName').value.trim(),
    p_phone:$('profilePhone').value.trim(),
    p_address_line:$('profileAddress').value.trim()||null,
@@ -133,8 +132,7 @@ $('profileForm').addEventListener('submit',async event=>{
    p_delivery_area:$('profileArea').value.trim()||null,
    p_latitude:($('profileAddress').value.trim()!==profileAddressOriginal||$('profileArea').value.trim()!==profileAreaOriginal)?null:profileLatitude,
    p_longitude:($('profileAddress').value.trim()!==profileAddressOriginal||$('profileArea').value.trim()!==profileAreaOriginal)?null:profileLongitude
-  });
-  if(error)throw error;
+  }));
   const locationChanged=$('profileAddress').value.trim()!==profileAddressOriginal||$('profileArea').value.trim()!==profileAreaOriginal;
   if(locationChanged){profileLatitude=null;profileLongitude=null;}
   profileAddressOriginal=$('profileAddress').value.trim();
@@ -159,9 +157,7 @@ $('profileForm').addEventListener('submit',async event=>{
 async function loadNotifications(){
  if(!db||!currentUser)return;
  try{
-  const {data,error}=await db.rpc('get_my_customer_notifications');
-  if(error)throw error;
-  renderNotifications(data||[]);
+  renderNotifications((await getMyCustomerNotifications(db))||[]);
  }catch(error){
   console.error('Customer order updates failed:',error);
   $('notificationList').innerHTML='<p class="empty-state compact">Order updates could not be loaded. Use Refresh to try again.</p>';
@@ -173,9 +169,7 @@ async function loadOrders(){
  $('orderList').innerHTML='<p class="empty-state">Loading your orders…</p>';
  setMessage('accountMessage','');
  try{
-  const {data,error}=await db.rpc('get_my_customer_orders');
-  if(error)throw error;
-  renderOrders(data||[]);
+  renderOrders((await getMyCustomerOrders(db))||[]);
  }catch(error){
   console.error('Customer order history failed:',error);
   $('orderList').innerHTML='<p class="empty-state">Your order history could not be loaded. Please refresh and try again.</p>';
@@ -202,8 +196,7 @@ $('loginForm').addEventListener('submit',async event=>{
    setMessage('loginMessage','Your account has been created. Check your email to confirm it, then return here to sign in.');
    return;
   }
-  const {data:isCustomer, error:roleError}=await db.rpc('is_customer_account');
-  if(roleError)throw roleError;
+  const isCustomer=await isCustomerAccount(db);
   if(isCustomer!==true){
    showLogin();
    setMessage('loginMessage','This account is registered for a Dash Express staff portal and cannot be used as a customer account. Use a separate customer account to access My Account or customer checkout.',true);
@@ -232,8 +225,7 @@ $('signOut').addEventListener('click',async()=>{
  const {data:{session}}=await db.auth.getSession();
  if(session?.user){
   try{
-   const {data:isCustomer,error}=await db.rpc('is_customer_account');
-   if(error)throw error;
+   const isCustomer=await isCustomerAccount(db);
    if(isCustomer!==true){
     setMessage('loginMessage','This account is registered for a Dash Express staff portal and cannot be used as a customer account. Use a separate customer account to access My Account or customer checkout.',true);
     return;
