@@ -57,13 +57,13 @@ INSERT INTO public.stores(
   publication_reviewed_at,delivery_radius_km
 )
 SELECT store_id,merchant_id,'Quote Test Store','quote-test-store','restaurant',
-  'Test pickup address, Tshino',NULL,NULL,true,true,'approved',admin_user_id,now(),10
+  'Test pickup address, Tshino',23.0000000,30.0000000,true,true,'approved',admin_user_id,now(),10
 FROM pg_temp.quote_test_state;
 
 INSERT INTO public.delivery_area_fees(
   id,area_name,fee_cents,is_active,centre_latitude,centre_longitude,updated_by
 )
-SELECT area_id,'Quote Test Area',2500,true,NULL,NULL,admin_user_id
+SELECT area_id,'Quote Test Area',2500,true,23.0000000,30.0000000,admin_user_id
 FROM pg_temp.quote_test_state;
 
 INSERT INTO public.store_service_areas(
