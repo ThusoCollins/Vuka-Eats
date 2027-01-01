@@ -111,3 +111,16 @@ export function haversineDistanceKm(origin, destination) {
     + Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLng / 2) ** 2;
   return 6371.0088 * 2 * Math.asin(Math.sqrt(Math.min(1, a)));
 }
+
+
+/**
+ * Store serviceability guardrail using the configured great-circle radius.
+ * This is a coverage check only; delivery pricing and ETA always use a
+ * server-routed road distance.
+ */
+export function isWithinDeliveryRadius(origin, destination, radiusKm) {
+  if (!Number.isFinite(radiusKm) || radiusKm <= 0) {
+    throw new RangeError('The store delivery radius must be a positive number of kilometres.');
+  }
+  return haversineDistanceKm(origin, destination) <= radiusKm;
+}
