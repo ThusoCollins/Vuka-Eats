@@ -2,7 +2,14 @@
 
 ## Automated checks
 
-The repository quality workflow runs on pull requests and pushes to the default branch. It checks local references used by HTML pages and parses JavaScript files with Node.js. These checks catch missing local assets and syntax errors; they do not prove that Supabase operations, authentication, payments or delivery workflows work.
+The repository quality workflow:
+- checks local HTML references and JavaScript syntax;
+- runs the Node.js built-in unit test suite;
+- builds all root-level HTML pages as separate Vite entry points;
+- verifies that expected frontend assets are present in the build output; and
+- rejects SQL and documentation files in the frontend build output.
+
+These checks catch missing local assets and syntax errors, exercise the shared utilities and verify the multi-page build. They do not prove that Supabase operations, authentication, payments or delivery workflows work.
 
 ## Required pre-release checks
 
