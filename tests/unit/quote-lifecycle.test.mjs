@@ -60,6 +60,19 @@ test('rejects a quote after its expiry instant', () => {
   );
 });
 
+test('rejects a quote before its issue time and rejects corrupted expiry metadata', () => {
+  const record = createRecord();
+
+  assert.throws(
+    () => validate(record, { nowMs: record.issuedAtMs - 1 }),
+    error => error instanceof DeliveryQuoteError && error.code === 'QUOTE_NOT_ACTIVE',
+  );
+  assert.throws(
+    () => validate({ ...record, expiresAtMs: record.issuedAtMs + DELIVERY_QUOTE_MAX_TTL_MS + 1 }),
+    error => error instanceof DeliveryQuoteError && error.code === 'QUOTE_INVALID',
+  );
+});
+
 test('rejects a quote when store, destination, basket or policy changes', () => {
   const record = createRecord();
 
