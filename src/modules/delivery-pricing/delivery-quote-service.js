@@ -56,10 +56,11 @@ function normalizeBasketLines(requestedItems, pricedItems, storeId) {
   const normalized = pricedItems.map(item => {
     const productId = requireString(item.productId, 'priced productId');
     const quantity = requested.get(productId);
+    const validStock = item.stockQuantity === null
+      || (Number.isSafeInteger(item.stockQuantity) && item.stockQuantity >= quantity);
     if (quantity === undefined || item.storeId !== storeId || item.isAvailable !== true
         || !Number.isSafeInteger(item.unitPriceCents) || item.unitPriceCents < 0
-        || (item.stockQuantity !== null && item.stockQuantity !== undefined
-          && item.stockQuantity < quantity)) {
+        || !validStock) {
       throw new Error('A basket item is unavailable or its price or store has changed.');
     }
     return Object.freeze({ productId, quantity, unitPriceCents: item.unitPriceCents });
@@ -111,9 +112,11 @@ export function createDeliveryQuoteService({
   }
 
   async function resolveContext({ actor, storeId, addressId, destinationConfirmation, items }) {
-    if (!actor || typeof actor !== 'object'
-        || (typeof actor.userId !== 'string' && typeof actor.guestSessionId !== 'string')) {
-      throw new TypeError('A verified customer or guest checkout identity is required.');
+    const hasUserIdentity = typeof actor?.userId === 'string' && actor.userId.trim() !== '';
+    const hasGuestIdentity = typeof actor?.guestSessionId === 'string'
+      && actor.guestSessionId.trim() !== '';
+    if (hasUserIdentity === hasGuestIdentity) {
+      throw new TypeError('Exactly one verified customer or guest checkout identity is required.');
     }
     const storeKey = requireString(storeId, 'storeId');
     const store = await loadStore({ storeId: storeKey, actor });
@@ -153,6 +156,7 @@ export function createDeliveryQuoteService({
     );
     const calculated = createDistanceDeliveryQuote({
       routeDistanceMeters: route.distanceMeters,
+      routeDurationSeconds: route.durationSeconds,
       routeProvider: route.provider || routingAdapter.provider,
       pricingPolicyVersion: pricingPolicy.version,
       baseFeeCents: pricingPolicy.baseFeeCents,
@@ -161,7 +165,7 @@ export function createDeliveryQuoteService({
       maximumFeeCents: pricingPolicy.maximumFeeCents,
       billingIncrementMeters: pricingPolicy.billingIncrementMeters,
       subtotalCents: context.basket.subtotalCents,
-      serviceFeeCents: 0,
+      serviceFeeCents: pricingPolicy.serviceFeeCents,
     });
 
     const destinationFingerprint = await sha256Fingerprint({
@@ -245,6 +249,7 @@ export function createDeliveryQuoteService({
         pricingPolicyVersion: pricingPolicy.version,
         deliveryFeeCents: validQuote.deliveryFeeCents,
         routeDistanceMeters: validQuote.routeDistanceMeters,
+        routeDurationSeconds: validQuote.routeDurationSeconds,
         routeProvider: validQuote.routeProvider,
       },
       nowMs: now(),
