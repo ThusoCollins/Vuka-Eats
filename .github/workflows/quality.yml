@@ -64,7 +64,7 @@ jobs:
           version: 3.8.0
 
       - name: Start isolated local Supabase stack
-        run: supabase start
+        run: supabase start -x studio,edge-runtime,logflare,vector,analytics,realtime,mailpit,imgproxy
 
       - name: Rebuild database from migrations
         run: supabase db reset
