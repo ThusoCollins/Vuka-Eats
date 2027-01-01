@@ -1,0 +1,19 @@
+{
+  "project_id": "dash-express-local",
+  "api": {
+    "max_rows": 1000
+  },
+  "db": {
+    "major_version": 17,
+    "seed": {
+      "enabled": false
+    }
+  },
+  "auth": {
+    "site_url": "http://localhost:5173",
+    "additional_redirect_urls": [
+      "http://localhost:5173",
+      "http://127.0.0.1:5173"
+    ]
+  }
+}
