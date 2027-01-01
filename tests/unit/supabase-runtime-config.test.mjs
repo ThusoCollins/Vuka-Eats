@@ -92,7 +92,7 @@ test('rejects non-HTTP endpoints and missing keys', () => {
     mode: 'development',
     env: { VITE_SUPABASE_URL: 'https://agcsxakvhsxwftrmemyz.supabase.co', VITE_SUPABASE_KEY: 'production-key' },
     productionConfig,
-  }), /configuration is incomplete/);
+  }), /Local Supabase config is required/);
 
   assert.throws(() => createSupabaseRuntimeConfigPlugin({
     mode: 'production',
