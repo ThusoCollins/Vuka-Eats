@@ -772,8 +772,12 @@ function openCart(){$('#overlay').hidden=false;$('#cartDrawer').classList.add('o
 function closeCart(){$('#overlay').hidden=true;$('#cartDrawer').classList.remove('open');$('#cartDrawer').setAttribute('aria-hidden','true');document.body.classList.remove('cart-open');const focusTarget=$('#floatingBasketButton')||$('#openCart');focusTarget.focus();}
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('#cartDrawer').classList.contains('open'))closeCart();});
 $('#checkoutAddressLine').addEventListener('input',()=>{
- if(DISTANCE_CHECKOUT_ENABLED)invalidateCheckoutQuote(false);
- $('#checkoutMapStatus').textContent=checkoutCoordinates.latitude!=null?'Written delivery location updated. Your map pin is unchanged; recalculate the delivery fee.':'Add a pin using GPS, map search or a tap on the map.';
+ if(DISTANCE_CHECKOUT_ENABLED){
+  invalidateCheckoutQuote(false);
+  $('#checkoutConfirmPin').disabled=false;
+  $('#checkoutConfirmPin').textContent='Calculate delivery fee';
+ }
+ $('#checkoutMapStatus').textContent=checkoutCoordinates.latitude!=null?'Written delivery location updated. Your map pin is unchanged; calculate the delivery fee again.':'Add a pin using GPS, map search or a tap on the map.';
 });
 $('#checkoutArea').addEventListener('input',()=>{
  if(DISTANCE_CHECKOUT_ENABLED)invalidateCheckoutQuote(true);
