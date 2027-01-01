@@ -48,6 +48,7 @@ test('normalises coordinate pairs as WGS84 decimal degrees', () => {
 test('validates complete coordinate pairs without coercing absent values to zero', () => {
   assert.equal(isValidCoordinatePair({ latitude: -23.1, longitude: 30.4 }), true);
   assert.equal(isValidCoordinatePair({ latitude: null, longitude: 0 }), false);
+  assert.equal(isValidCoordinatePair({ latitude: '', longitude: 0 }), false);
   assert.equal(isValidCoordinatePair({ latitude: 0, longitude: 181 }), false);
 });
 
