@@ -2,7 +2,9 @@ name: Repository quality checks
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - "engineering/**"
   pull_request:
     branches: [main]
 
