@@ -131,3 +131,16 @@ Do not create a production migration or change the existing payment RPCs until t
 - PayFast developer documentation: https://developers.payfast.co.za/documentation/
 - PayFast payment methods and fees: https://payfast.io/fees/
 - Netcash payment methods: https://netcash.co.za/services/payment-gateway/payment-methods/
+
+
+## Payment persistence foundation added to the local migration stream
+
+The additive local-only migration `20270103000000_payment_provider_persistence.sql` introduces three private tables:
+
+- `private.payment_attempts`: multiple attempts per order, explicit customer method/provider, integer-cent amount, ZAR currency, idempotency key, provider reference, lifecycle status and optional hosted-checkout URL.
+- `private.payment_provider_events`: unique provider/event identity, normalized event metadata and SHA-256 payload hash for webhook deduplication. Raw webhook bodies and secrets are deliberately not retained.
+- `private.payment_refund_attempts`: refund attempts linked to the original payment attempt, with their own idempotency keys, provider references and lifecycle.
+
+All three tables have RLS enabled. Browser roles have no table privileges. The trusted server role has only the access required to manage these private records. The migration is covered by `supabase/tests/payment_provider_persistence.test.sql`.
+
+This is persistence groundwork, not a live provider integration. The trusted server endpoints and transactional RPCs that create attempts, process authenticated events, update the existing public payment/order lifecycle, initiate refunds and reconcile settlements remain to be implemented. The existing `public.payments` records and manual-EFT workflow remain unchanged. No production schema has been modified.
