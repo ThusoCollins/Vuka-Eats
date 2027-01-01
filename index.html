@@ -180,6 +180,8 @@
           <div style="display:flex;gap:9px;flex-wrap:wrap"><button type="button" id="checkoutUseGps" class="gps-pin-button">Use delivery GPS</button><button type="button" id="checkoutFindAddress" class="gps-pin-button">Find address on map</button></div>
           <small id="checkoutMapStatus" class="gps-pin-status" role="status">Add a GPS pin or find your written address on the map, then verify the marker.</small>
           <div id="checkoutDeliveryMap" style="height:230px;border-radius:8px;overflow:hidden;background:#eee"></div>
+          <button type="button" id="checkoutConfirmPin" class="gps-pin-button" disabled>Confirm delivery pin</button>
+          <small id="checkoutRouteDistance" class="gps-pin-status" aria-live="polite">Confirm the pin to calculate the road distance and delivery fee.</small>
         </div>
         <label>Gate number, unit or access code <span>(optional)</span><input name="gateNumber" type="text" maxlength="80" placeholder="Gate or unit number"></label>
         <label>Delivery instructions <span>(optional)</span><textarea name="deliveryInstructions" rows="2" maxlength="500" placeholder="Gate, unit number or directions"></textarea></label>
