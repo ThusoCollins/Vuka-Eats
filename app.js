@@ -13,9 +13,11 @@ const money=n=>'R'+Number(n||0).toFixed(2);
 const db=window.vukaSupabase;
 const DELIVERY_ADDRESS_KEY='dashExpressDeliveryAddress';
 const CART_KEY='dashExpressCart';
+const GUEST_CHECKOUT_TOKEN_KEY='dashExpressGuestCheckoutToken';
 let deliveryAddress=null;
 let checkoutCoordinates={latitude:null,longitude:null};
 let checkoutMap=null,checkoutMarker=null;
+let checkoutPinConfirmed=false,checkoutQuote=null,checkoutQuoteRequestVersion=0,guestCheckoutToken=null;
 function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function normaliseArea(value){return String(value||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('en-ZA');}
 function categoryLabel(value){const key=String(value||'').trim().toLowerCase().replace(/[\s&-]+/g,'_');return CATEGORY_LABELS[key]||CATEGORY_LABELS[String(value||'').trim().toLowerCase()]||String(value||'Other').replaceAll('_',' ');}
@@ -329,46 +331,110 @@ async function loadMarketplaceData(){
 }
 
 function checkoutMessage(text,error=false){const node=$('#checkoutMessage');node.textContent=text;node.hidden=false;node.classList.toggle('error',error);node.setAttribute('role',error?'alert':'status');}
-async function loadCheckoutDeliveryFee(subtotal=cart.reduce((sum,item)=>sum+item.qty*item.price,0)){
+function buildCheckoutDestination(form=$('#checkoutForm')){
+ const fd=new FormData(form);
+ const gateNumber=String(fd.get('gateNumber')||'').trim();
+ const instructions=String(fd.get('deliveryInstructions')||'').trim();
+ const deliveryInstructions=[gateNumber?'Gate/Unit: '+gateNumber:null,instructions||null].filter(Boolean).join(' | ')||null;
+ return {
+  recipientName:String(fd.get('customerName')||'').trim(),
+  phone:String(fd.get('customerPhone')||'').trim(),
+  email:String(fd.get('customerEmail')||'').trim()||null,
+  addressLine:String(fd.get('addressLine')||'').trim(),
+  deliveryArea:String(fd.get('deliveryArea')||'').trim(),
+  latitude:checkoutCoordinates.latitude,
+  longitude:checkoutCoordinates.longitude,
+  deliveryInstructions
+ };
+}
+async function invokeDeliveryCheckout(body){
+ const {data,error}=await db.functions.invoke('delivery-checkout',{body});
+ if(error){
+  let message=error.message||'The delivery checkout service is unavailable.';
+  const response=error.context;
+  if(response&&typeof response.json==='function'){
+   try{const payload=await response.json();if(payload?.error)message=payload.error;}catch(e){}
+  }
+  throw new Error(message);
+ }
+ return data;
+}
+async function loadCheckoutDeliveryFee(){
  const button=$('#placeOrderButton');
+ const confirmButton=$('#checkoutConfirmPin');
+ const requestVersion=++checkoutQuoteRequestVersion;
+ const hasPin=Number.isFinite(checkoutCoordinates.latitude)&&Number.isFinite(checkoutCoordinates.longitude);
+ if(!checkoutPinConfirmed||!hasPin){
+  checkoutQuote=null;checkoutFeeReady=false;button.disabled=true;
+  $('#checkoutServiceFee').textContent='Awaiting pin';
+  $('#checkoutDeliveryFee').textContent='Awaiting pin';
+  $('#checkoutTotal').textContent='Awaiting pin';
+  $('#checkoutRouteDistance').textContent='Confirm the delivery pin to calculate the road distance and delivery fee.';
+  return;
+ }
+ const selectedStore=stores.find(store=>String(store.id)===String(cart[0]?.store_id));
+ if(!selectedStore){
+  checkoutQuote=null;checkoutFeeReady=false;button.disabled=true;
+  checkoutMessage('The restaurant for this basket could not be verified. Reopen your basket and try again.',true);
+  return;
+ }
+ const destination=buildCheckoutDestination();
+ const items=cart.map(item=>({
+  productId:String(item.id),
+  quantity:item.qty,
+  selectedOptions:Array.isArray(item.selectedOptions)?item.selectedOptions:[]
+ }));
+ button.disabled=true;checkoutFeeReady=false;
+ confirmButton.disabled=true;confirmButton.textContent='Calculating road distance…';
+ $('#checkoutServiceFee').textContent='Awaiting pin…';
+ $('#checkoutDeliveryFee').textContent='Calculating road distance…';
+ $('#checkoutTotal').textContent='Awaiting pin…';
+ $('#checkoutRouteDistance').textContent='Calculating the driving route and delivery fee…';
  try{
-  const area=String($('#checkoutArea').value||deliveryAddress?.area||'').trim();
-  const selectedStore=stores.find(store=>String(store.id)===String(cart[0]?.store_id));
-  let servesArea=false;
-  if(selectedStore&&area){
-   const {data:availability,error:availabilityError}=await db.rpc('store_can_deliver_to_area',{
-    p_store_id:selectedStore.id,
-    p_area:area
-   });
-   if(availabilityError)throw availabilityError;
-   servesArea=availability===true;
-  }
-  if(!servesArea){
-   $('#checkoutServiceFee').textContent='Unavailable';
-   $('#checkoutDeliveryFee').textContent='Unavailable';
-   $('#checkoutTotal').textContent='Unavailable';
-   checkoutFeeReady=false;button.disabled=true;
-   checkoutMessage('Delivery unavailable. '+(selectedStore?selectedStore.name+' does not deliver to '+(area||'the selected area')+'.':'The restaurant delivery area could not be verified.')+' Change your delivery area or choose another restaurant.',true);
-   return;
-  }
-  const {data,error}=await db.rpc('get_checkout_fee_quote',{
-   p_area:area,
-   p_subtotal_cents:Math.round(subtotal*100)
+  const result=await invokeDeliveryCheckout({
+   action:'quote',
+   storeId:selectedStore.id,
+   addressId:null,
+   destination,
+   destinationConfirmation:{confirmed:true},
+   items,
+   guestCheckoutToken:currentCheckoutMode()==='account'?null:guestCheckoutToken
   });
-  if(error)throw error;
-  if(!data||!Number.isInteger(Number(data.delivery_fee_cents))||!Number.isInteger(Number(data.service_fee_cents)))throw new Error('The order fees could not be calculated. Please try again.');
-  const serviceFee=Number(data.service_fee_cents)/100;
-  const deliveryFee=Number(data.delivery_fee_cents)/100;
-  $('#checkoutServiceFee').textContent=money(serviceFee);
-  $('#checkoutDeliveryFee').textContent=money(deliveryFee);
-  $('#checkoutTotal').textContent=money(Number(data.total_cents)/100);
-  checkoutFeeReady=true;button.disabled=!(checkoutFeeReady&&checkoutBankReady);
+  if(requestVersion!==checkoutQuoteRequestVersion)return;
+  if(!result?.quoteId
+      || !Number.isSafeInteger(Number(result.subtotalCents))
+      || !Number.isSafeInteger(Number(result.deliveryFeeCents))
+      || !Number.isSafeInteger(Number(result.serviceFeeCents))
+      || !Number.isSafeInteger(Number(result.totalCents))
+      || !Number.isSafeInteger(Number(result.routeDistanceMeters))
+      || !Number.isSafeInteger(Number(result.routeDurationSeconds))){
+   throw new Error('The server returned an incomplete delivery quote. Please try again.');
+  }
+  checkoutQuote=result;
+  if(result.guestCheckoutToken){
+   guestCheckoutToken=result.guestCheckoutToken;
+   try{sessionStorage.setItem(GUEST_CHECKOUT_TOKEN_KEY,guestCheckoutToken);}catch(e){}
+  }
+  $('#checkoutSubtotal').textContent=money(Number(result.subtotalCents)/100);
+  $('#checkoutServiceFee').textContent=money(Number(result.serviceFeeCents)/100);
+  $('#checkoutDeliveryFee').textContent=money(Number(result.deliveryFeeCents)/100);
+  $('#checkoutTotal').textContent=money(Number(result.totalCents)/100);
+  const distanceKm=(Number(result.routeDistanceMeters)/1000).toFixed(1);
+  const routeMinutes=Math.max(1,Math.round(Number(result.routeDurationSeconds)/60));
+  $('#checkoutRouteDistance').textContent='Road route: '+distanceKm+' km · approximately '+routeMinutes+' minutes';
+  checkoutFeeReady=true;
+  confirmButton.disabled=false;confirmButton.textContent='Recalculate road-distance fee';
+  button.disabled=!(checkoutFeeReady&&checkoutBankReady);
+  checkoutMessage('Delivery fee calculated from the driving route. Review the total before placing your order.');
  }catch(error){
+  if(requestVersion!==checkoutQuoteRequestVersion)return;
+  checkoutQuote=null;checkoutFeeReady=false;button.disabled=true;
   $('#checkoutServiceFee').textContent='Unavailable';
   $('#checkoutDeliveryFee').textContent='Unavailable';
   $('#checkoutTotal').textContent='Unavailable';
-  checkoutFeeReady=false;button.disabled=true;
-  checkoutMessage(error.message||'Could not calculate the order fees.',true);
+  $('#checkoutRouteDistance').textContent=error.message||'Could not calculate the driving route.';
+  confirmButton.disabled=false;confirmButton.textContent='Retry distance quote';
+  checkoutMessage(error.message||'Could not calculate the distance delivery fee.',true);
  }
 }
 async function loadEftBankDetails(){
@@ -402,8 +468,24 @@ function updateCheckoutMode(){
  }
  $('#placeOrderButton').textContent='Place order';
 }
+function invalidateCheckoutQuote(clearPinConfirmation=true){
+ checkoutQuoteRequestVersion+=1;
+ checkoutQuote=null;
+ checkoutFeeReady=false;
+ if(clearPinConfirmation)checkoutPinConfirmed=false;
+ const placeButton=$('#placeOrderButton');
+ if(placeButton)placeButton.disabled=true;
+ const confirmButton=$('#checkoutConfirmPin');
+ if(confirmButton){
+  confirmButton.disabled=checkoutCoordinates.latitude==null||checkoutCoordinates.longitude==null;
+  confirmButton.textContent='Confirm delivery pin';
+ }
+ const routeLabel=$('#checkoutRouteDistance');
+ if(routeLabel)routeLabel.textContent='Confirm the pin to calculate the road distance and delivery fee.';
+}
 function setCheckoutMapCoordinates(lat,lng,pan=true){
  checkoutCoordinates={latitude:Number(lat),longitude:Number(lng)};
+ invalidateCheckoutQuote(true);
  $('#checkoutMapStatus').textContent='Delivery pin: '+Number(lat).toFixed(6)+', '+Number(lng).toFixed(6)+'. You can drag the marker or tap the map to adjust it.';
  if(window.L){
   const point=[Number(lat),Number(lng)];
@@ -432,6 +514,7 @@ function initCheckoutMap(){
 }
 function clearCheckoutMapPin(){
  checkoutCoordinates={latitude:null,longitude:null};
+ invalidateCheckoutQuote(true);
  if(checkoutMap&&checkoutMarker){checkoutMap.removeLayer(checkoutMarker);checkoutMarker=null;}
 }
 function useCheckoutGps(){
@@ -479,6 +562,8 @@ async function openCheckout(mode='guest'){
   history.replaceState({},'',window.location.pathname);
  }
  const f=$('#checkoutForm');
+ checkoutPinConfirmed=false;checkoutQuote=null;checkoutQuoteRequestVersion+=1;
+ guestCheckoutToken=mode==='account'?null:(()=>{try{return sessionStorage.getItem(GUEST_CHECKOUT_TOKEN_KEY);}catch(e){return null;}})();
  const savedAddressReady=!!(accountProfile?.address_line&&accountProfile?.delivery_area);
  checkoutCoordinates={latitude:accountProfile?.latitude??deliveryAddress?.latitude??null,longitude:accountProfile?.longitude??deliveryAddress?.longitude??null};
  f.elements.deliveryArea.value=accountProfile?.delivery_area||deliveryAddress.area;
@@ -498,7 +583,7 @@ async function openCheckout(mode='guest'){
  const subtotal=cart.reduce((sum,item)=>sum+item.qty*item.price,0);
  $('#checkoutSubtotal').textContent=money(subtotal);
  $('#checkoutServiceFee').textContent='Calculating…';
- $('#checkoutDeliveryFee').textContent='Checking area fee…';
+ $('#checkoutDeliveryFee').textContent='Awaiting confirmed pin…';
  $('#checkoutTotal').textContent='Calculating…';
  checkoutFeeReady=false;checkoutBankReady=false;
  $('#placeOrderButton').disabled=true;
@@ -517,43 +602,54 @@ async function placeCustomerOrder(event){
  if(!f.reportValidity())return;
  const fd=new FormData(f);
  const originalButtonText=b.textContent;
- b.disabled=true;b.textContent='Placing order…';checkoutMessage('Submitting your order securely. Please keep this page open.');
+ if(!checkoutPinConfirmed||!checkoutQuote||Date.parse(checkoutQuote.expiresAt)<=Date.now()){
+  checkoutFeeReady=false;b.disabled=true;
+  checkoutMessage('Your delivery quote is missing or expired. Recalculate the road-distance fee before placing the order.',true);
+  if(checkoutPinConfirmed)await loadCheckoutDeliveryFee();
+  return;
+ }
+ b.disabled=true;b.textContent='Placing order…';
+ checkoutMessage('Submitting your order securely. Please keep this page open.');
  try{
   if(!db)throw new Error('The ordering service is unavailable. Refresh the page and try again.');
   if(currentCheckoutMode()==='account'){
    const {data:{session}}=await db.auth.getSession();
    if(!session?.user){window.location.href='customer-account.html?return=checkout';return;}
   }
-  const items=cart.map(item=>({product_id:item.id,quantity:item.qty}));
-  const customerName=String(fd.get('customerName')).trim();
-  const customerPhone=String(fd.get('customerPhone')).trim();
-  const customerEmail=String(fd.get('customerEmail')||'').trim()||null;
-  const streetAddress=String(fd.get('addressLine')).trim();
+  const destination=buildCheckoutDestination(f);
+  const customerName=destination.recipientName;
+  const customerPhone=destination.phone;
+  const customerEmail=destination.email;
+  const streetAddress=destination.addressLine;
   const gateNumber=String(fd.get('gateNumber')||'').trim();
-  const fullAddress=streetAddress+(gateNumber?', Gate/Unit: '+gateNumber:'');
   if(currentCheckoutMode()==='account'){
    const {error:profileSaveError}=await db.rpc('save_my_customer_profile',{
     p_full_name:customerName,p_phone:customerPhone,p_address_line:streetAddress,
-    p_gate_number:gateNumber||null,p_delivery_area:String(fd.get('deliveryArea')).trim(),
+    p_gate_number:gateNumber||null,p_delivery_area:destination.deliveryArea,
     p_latitude:checkoutCoordinates.latitude,p_longitude:checkoutCoordinates.longitude
    });
    if(profileSaveError)throw profileSaveError;
   }
-  const {data,error}=await db.rpc('place_customer_order_eft',{
-   p_customer_name:customerName,
-   p_customer_phone:customerPhone,
-   p_customer_email:customerEmail,
-   p_address_line:fullAddress,
-   p_delivery_area:String(fd.get('deliveryArea')).trim(),
-   p_delivery_instructions:String(fd.get('deliveryInstructions')||'').trim()||null,
-   p_latitude:checkoutCoordinates.latitude,
-   p_longitude:checkoutCoordinates.longitude,
-   p_items:items,
-   p_customer_note:String(fd.get('customerNote')||'').trim()||null
+  const items=cart.map(item=>({
+   productId:String(item.id),
+   quantity:item.qty,
+   selectedOptions:Array.isArray(item.selectedOptions)?item.selectedOptions:[]
+  }));
+  const data=await invokeDeliveryCheckout({
+   action:'place_order',
+   quoteId:checkoutQuote.quoteId,
+   storeId:cart[0].store_id,
+   addressId:null,
+   destination,
+   destinationConfirmation:{confirmed:true},
+   items,
+   guestCheckoutToken:currentCheckoutMode()==='account'?null:guestCheckoutToken,
+   customerNote:String(fd.get('customerNote')||'').trim()||null
   });
-  if(error)throw error;
   if(!data?.order_id||!data?.tracking_token)throw new Error('The order response was incomplete. Contact support before submitting again.');
   try{sessionStorage.setItem('dashExpressLastOrder',JSON.stringify({token:data.tracking_token,orderNumber:data.order_number}));}catch(e){}
+  try{sessionStorage.removeItem(GUEST_CHECKOUT_TOKEN_KEY);}catch(e){}
+  guestCheckoutToken=null;checkoutQuote=null;checkoutPinConfirmed=false;checkoutFeeReady=false;
   cart=[];saveCart();renderCart();
   $('#checkoutDialog').close();
   showInfo('Order #'+data.order_number+' awaiting payment','Transfer '+money(Number(data.total_cents||0)/100)+' to the Dash Express account using reference '+(data.payment_reference||('DASH-'+data.order_number))+'. Your order will only be sent to the food business after the payment has cleared and Dash Express verifies it. Bank details and the payment reference are available on your tracking page.','AWAITING EFT PAYMENT');
@@ -569,10 +665,18 @@ async function placeCustomerOrder(event){
    checkoutMessage('This account is registered for a Dash Express staff portal and cannot be used as a customer account. Your basket has been kept. Refresh the marketplace to continue as a guest, or sign in with a separate customer account.',true);
   }else{
    checkoutMessage(err.message||'We could not submit your order. Please try again.',true);
+   if(/quote|price|stock|availability|service area|pricing policy|pickup location|expired|changed/i.test(String(err?.message||''))){
+    checkoutQuote=null;checkoutFeeReady=false;b.disabled=true;
+    const confirmButton=$('#checkoutConfirmPin');
+    confirmButton.disabled=false;confirmButton.textContent='Recalculate road-distance fee';
+    $('#checkoutRouteDistance').textContent='The previous quote is no longer valid. Recalculate the fee and review the updated total.';
+   }
   }
  }finally{
-  b.disabled=false;
-  if($('#checkoutDialog').open)b.textContent=originalButtonText;
+  if($('#checkoutDialog').open){
+   b.textContent=originalButtonText;
+   b.disabled=!(checkoutFeeReady&&checkoutBankReady);
+  }
  }
 }
 function updateCartLocation(){const label=$('#cartLocation');if(label)label.textContent=deliveryAddress?'Delivery area: '+formatDeliveryAddress(deliveryAddress):'Delivery area not selected';}
@@ -611,6 +715,19 @@ $('#changeLocation').addEventListener('click',openDeliveryAddressDialog);
 $('#checkoutButton').addEventListener('click',openCheckout);
 $('#checkoutForm').addEventListener('submit',placeCustomerOrder);
 $('#checkoutArea').addEventListener('change',()=>loadCheckoutDeliveryFee());
+$('#checkoutGateNumber').addEventListener('input',()=>{
+ clearCheckoutMapPin();
+ $('#checkoutMapStatus').textContent='Gate or unit details changed. Confirm the delivery pin again.';
+});
+$('#checkoutConfirmPin').addEventListener('click',()=>{
+ if(!Number.isFinite(checkoutCoordinates.latitude)||!Number.isFinite(checkoutCoordinates.longitude)){
+  checkoutMessage('Set a valid delivery pin on the map before confirming it.',true);
+  return;
+ }
+ checkoutPinConfirmed=true;
+ $('#checkoutMapStatus').textContent='Delivery pin confirmed. Calculating the driving route…';
+ loadCheckoutDeliveryFee();
+});
 $('#closeCheckout').addEventListener('click',()=>$('#checkoutDialog').close());
 document.querySelectorAll('input[name="checkoutMode"]').forEach(input=>input.addEventListener('change',updateCheckoutMode));
 renderCategories();
