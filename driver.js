@@ -62,7 +62,7 @@ async function enterWorkspace(currentSession){
   return;
  }
  if(refreshTimer)clearInterval(refreshTimer);
- refreshTimer=setInterval(()=>loadWorkspace(true),15000);
+ refreshTimer=setInterval(()=>{if(!document.hidden)loadWorkspace(true);},15000);
 }
 async function leaveWorkspace(text=''){
  if(refreshTimer)clearInterval(refreshTimer);

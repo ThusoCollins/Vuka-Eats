@@ -133,7 +133,7 @@ $('trackForm').addEventListener('submit',async e=>{
  try{
   await check(currentToken);
   if(trackingTimer)clearInterval(trackingTimer);
-  trackingTimer=setInterval(()=>{if(currentToken)check(currentToken).catch(showError);},15000);
+  trackingTimer=setInterval(()=>{if(currentToken&&!document.hidden)check(currentToken).catch(showError);},15000);
  }catch(error){showError(error);}
 });
 function showError(error){$('trackMessage').textContent=error.message||'Could not retrieve order status.';$('trackMessage').hidden=false;}

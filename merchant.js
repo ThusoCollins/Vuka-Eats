@@ -254,7 +254,7 @@ function showSection(name){
 document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{showSection(b.dataset.section);if(b.dataset.section==='orders')loadOrders();});
 $('refreshOrders').onclick=()=>loadOrders();
 setInterval(()=>{
- if(user&&store)loadOrders(true);
+ if(user&&store&&!document.hidden)loadOrders(true);
 },12000);
 db?.auth.onAuthStateChange((_event,session)=>{if(!session&&user){user=null;store=null;showLogin('Your session has ended. Please sign in again.');}});
 if(!db)showLogin('The database connection could not be initialised. Reload and try again.',true);else db.auth.getSession().then(({data,error})=>{if(error)showLogin(error.message,true);else if(data.session)loadMerchant(data.session.user).catch(err=>showLogin(err.message,true));});
