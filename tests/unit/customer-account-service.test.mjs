@@ -14,8 +14,8 @@ function fakeClient(data, error = null) {
   return {
     calls,
     client: {
-      async rpc(name, parameters) {
-        calls.push({ name, parameters });
+      async rpc(...argumentsList) {
+        calls.push(argumentsList);
         return { data, error };
       },
     },
@@ -28,7 +28,7 @@ test('customer role verification returns a strict boolean', async () => {
 
   assert.equal(await isCustomerAccount(allowed.client), true);
   assert.equal(await isCustomerAccount(denied.client), false);
-  assert.deepEqual(allowed.calls, [{ name: 'is_customer_account', parameters: undefined }]);
+  assert.deepEqual(allowed.calls, [['is_customer_account']]);
 });
 
 test('customer profile service calls the existing profile RPC', async () => {
@@ -36,7 +36,7 @@ test('customer profile service calls the existing profile RPC', async () => {
   const fake = fakeClient(profile);
 
   assert.deepEqual(await getMyCustomerProfile(fake.client), profile);
-  assert.deepEqual(fake.calls, [{ name: 'get_my_customer_profile', parameters: undefined }]);
+  assert.deepEqual(fake.calls, [['get_my_customer_profile']]);
 });
 
 test('customer profile save forwards the supplied profile fields', async () => {
@@ -52,7 +52,7 @@ test('customer profile save forwards the supplied profile fields', async () => {
   const fake = fakeClient({ saved: true });
 
   assert.deepEqual(await saveMyCustomerProfile(fake.client, payload), { saved: true });
-  assert.deepEqual(fake.calls, [{ name: 'save_my_customer_profile', parameters: payload }]);
+  assert.deepEqual(fake.calls, [['save_my_customer_profile', payload]]);
 });
 
 test('customer order and notification services call their existing RPCs', async () => {
@@ -62,8 +62,8 @@ test('customer order and notification services call their existing RPCs', async 
   assert.deepEqual(await getMyCustomerNotifications(fake.client), rows);
   assert.deepEqual(await getMyCustomerOrders(fake.client), rows);
   assert.deepEqual(fake.calls, [
-    { name: 'get_my_customer_notifications', parameters: undefined },
-    { name: 'get_my_customer_orders', parameters: undefined },
+    ['get_my_customer_notifications'],
+    ['get_my_customer_orders'],
   ]);
 });
 
