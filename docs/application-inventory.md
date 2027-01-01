@@ -8,6 +8,8 @@ This is the baseline for the gradual architecture migration. It records the curr
 
 Dash Express is a static multi-page web application. Each HTML file is a public entry point, its page-specific JavaScript coordinates the user interface, and the shared browser Supabase client connects to the Supabase backend. The application is not currently a React single-page application.
 
+The Vite build now treats every root-level HTML page as a separate entry point. Existing classic browser scripts are deliberately preserved rather than being converted to ES modules in the same change. The build copies only root-level frontend assets; SQL migrations and engineering documentation are not part of the frontend output.
+
 ### Customer-facing pages
 
 | Entry point | Current controller | Responsibility |
