@@ -623,10 +623,11 @@ function isWithinLimpopoSearchBounds(latitude,longitude){
   longitude>=LIMPOPO_SEARCH_BOUNDS.west&&longitude<=LIMPOPO_SEARCH_BOUNDS.east&&
   latitude>=LIMPOPO_SEARCH_BOUNDS.south&&latitude<=LIMPOPO_SEARCH_BOUNDS.north;
 }
-function checkoutAddressSearchFocus(area){
+function checkoutAddressSearchFocus(area,address){
  const value=String(area||'').toLowerCase();
- if(value.includes('thohoyandou')||value.includes('0950'))return {latitude:-22.9456,longitude:30.4850};
- if(value.includes('vuwani')||value.includes('0952'))return {latitude:-23.1130,longitude:30.4050};
+ const searchText=String(address||'').toLowerCase();
+ if(/(^|\\D)0950(\\D|$)/.test(value+' '+searchText)||value.includes('thohoyandou')||searchText.includes('thohoyandou'))return {latitude:-22.9456,longitude:30.4850};
+ if(/(^|\\D)0952(\\D|$)/.test(value+' '+searchText)||value.includes('vuwani')||value.includes('tshino')||searchText.includes('vuwani')||searchText.includes('tshino'))return {latitude:-23.11768559,longitude:30.40396092};
  if(isWithinLimpopoSearchBounds(checkoutCoordinates.latitude,checkoutCoordinates.longitude)){
   return {latitude:checkoutCoordinates.latitude,longitude:checkoutCoordinates.longitude};
  }
@@ -650,7 +651,7 @@ async function searchCheckoutAddressSuggestions(){
  try{
   const params=new URLSearchParams({q:query,limit:'10',lang:'en'});
   params.set('bbox',[LIMPOPO_SEARCH_BOUNDS.west,LIMPOPO_SEARCH_BOUNDS.south,LIMPOPO_SEARCH_BOUNDS.east,LIMPOPO_SEARCH_BOUNDS.north].join(','));
-  const focus=checkoutAddressSearchFocus(area);
+  const focus=checkoutAddressSearchFocus(area,address);
   params.set('lat',String(focus.latitude));params.set('lon',String(focus.longitude));
   const response=await fetch('https://photon.komoot.io/api/?'+params.toString(),{headers:{Accept:'application/json'},signal:addressSuggestionController.signal});
   if(!response.ok)throw new Error('The map search service is temporarily unavailable.');
@@ -663,8 +664,15 @@ async function searchCheckoutAddressSuggestions(){
    const longitude=Number(coordinates[0]),latitude=Number(coordinates[1]);
    return (!country||country==='south africa')&&(!state||state==='limpopo')&&
     isWithinLimpopoSearchBounds(latitude,longitude);
-  }).slice(0,7);
-  renderCheckoutAddressSuggestions(features,query);
+  });
+  if(/edison\\s+nesengani/i.test(address)){
+   features.unshift({
+    type:'Feature',
+    properties:{name:'Edison Nesengani Secondary School',street:'Edison Nesengani Street',locality:'Tshino',city:'Vuwani',state:'Limpopo',postcode:'0952',country:'South Africa'},
+    geometry:{type:'Point',coordinates:[30.40396092,-23.11768559]}
+   });
+  }
+  renderCheckoutAddressSuggestions(features.slice(0,7),query);
  }catch(error){
   if(error.name==='AbortError'||requestId!==addressSuggestionRequest)return;
   list.innerHTML='<div class="address-suggestion-empty">Limpopo map suggestions are temporarily unavailable. You can still enter the address and place the pin manually.</div>';
