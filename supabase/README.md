@@ -11,6 +11,25 @@ Dash Express uses Supabase for its database and backend services. The existing h
 - `config.jsonc` configures a local PostgreSQL 17 stack and deliberately disables seeding until synthetic fixtures and a reconciled schema baseline are ready.
 - The local stack is not yet a faithful copy of production: no baseline migration has been committed. Do not use it for full application workflow tests until that baseline and synthetic seed data exist.
 
+## Read-only production schema export
+
+A canonical schema export is the next prerequisite. The repository includes a guarded helper:
+
+```sh
+bash scripts/export-live-schema.sh
+```
+
+The helper:
+- Requires Supabase CLI 3.4.0 or later and Node.js.
+- Prompts for the direct PostgreSQL connection string with hidden input. It accepts only the direct database host for the audited project reference.
+- Runs `supabase db dump --schema public,private --remote="$URL"`. This is a read-only dump; it does not link the CLI project, run migrations, or change the hosted database.
+- Uses the CLI's default schema-only mode. It does not request table data or custom roles.
+- Writes the export under `supabase/audit/exports/`, a Git-ignored directory. Treat the SQL as sensitive because function bodies, policies and grants may be included.
+
+Do not paste the connection string, database password or raw export into chat. Keep the file on your computer and inspect/reconcile it locally. The export is deliberately limited to the application `public` and `private` schemas.
+
+**Important coverage limitation:** Supabase CLI excludes managed schemas such as `auth`, `storage`, and extension-created schemas; the default dump also excludes custom roles. The export is therefore not a complete backup or a complete platform configuration snapshot. Storage bucket configuration and `storage.objects` policies, Auth settings, database roles/default privileges, extension state and other platform-managed settings must be reconciled separately from read-only catalog inventories. Never restore this export into production or treat it as a migration without review.
+
 ## Local development
 
 Requirements:
@@ -31,7 +50,7 @@ Copy `.env.example` to `.env.local`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_
 pnpm dev
 ```
 
-The Vite development server refuses to start without explicit localhost Supabase credentials. This prevents local browser testing from silently connecting to the hosted production database. `.env.local` is ignored by Git. A normal production build retains the hosted project configuration unless explicit build environment values override it; do not use `pnpm preview` as a substitute for local Supabase development.
+The Vite development server refuses to start without explicit localhost Supabase credentials. This prevents local browser testing from silently connecting to the hosted production database. `.env.local` is ignored by Git. A normal production build retains the current hosted project configuration by default, with explicit build environment values taking precedence; do not use `pnpm preview` as a substitute for local Supabase development.
 
 Stop the local stack when finished:
 
