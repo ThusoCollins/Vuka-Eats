@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { createDeliveryQuoteService } from "../../../src/modules/delivery-pricing/delivery-quote-service.js";
 import { createOsrmRoutingAdapter } from "../../../src/modules/delivery-pricing/routing-adapter.js";
+import { createHeiGITRoutingAdapter } from "../../../src/modules/delivery-pricing/heigit-routing-adapter.js";
 import { isWithinDeliveryRadius } from "../../../src/modules/locations/location-domain.js";
 
 class HttpError extends Error {
@@ -18,6 +19,11 @@ const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const routingBaseUrl = Deno.env.get("OSRM_ROUTING_BASE_URL") ?? "";
+const heigitApiKey = Deno.env.get("HEIGIT_API_KEY") ?? "";
+const heigitRoutingUrl = Deno.env.get("HEIGIT_ROUTING_URL")
+  ?? "https://api.heigit.org/openrouteservice/v2/directions/driving-car";
+const routingProvider = (Deno.env.get("ROUTING_PROVIDER")
+  ?? (heigitApiKey ? "heigit" : routingBaseUrl ? "osrm" : "")).toLowerCase();
 const rateLimitSecret = Deno.env.get("DASH_EXPRESS_RATE_LIMIT_SECRET") ?? "";
 
 if (!supabaseUrl || !serviceRoleKey || !rateLimitSecret) {
@@ -296,19 +302,31 @@ function createRepository() {
   };
 }
 
+function createConfiguredRoutingAdapter() {
+  if (routingProvider === "heigit" && heigitApiKey) {
+    return createHeiGITRoutingAdapter({
+      apiKey: heigitApiKey,
+      baseUrl: heigitRoutingUrl,
+    });
+  }
+  if (routingProvider === "osrm" && routingBaseUrl) {
+    return createOsrmRoutingAdapter({ baseUrl: routingBaseUrl });
+  }
+  return null;
+}
+
 async function createService(body: Record<string, any>, actor: any, action: "quote" | "place_order") {
-  if (action === "quote" && !routingBaseUrl) {
+  const configuredRoutingAdapter = createConfiguredRoutingAdapter();
+  if (action === "quote" && !configuredRoutingAdapter) {
     throw new HttpError(503, "Road-distance routing is not configured. Please try again later.", "ROUTING_UNAVAILABLE");
   }
 
-  const routingAdapter = routingBaseUrl
-    ? createOsrmRoutingAdapter({ baseUrl: routingBaseUrl })
-    : {
-      provider: "unavailable",
-      async getDrivingRoute() {
-        throw new HttpError(503, "Road-distance routing is unavailable. Request a new quote later.", "ROUTING_UNAVAILABLE");
-      },
-    };
+  const routingAdapter = configuredRoutingAdapter ?? {
+    provider: "unavailable",
+    async getDrivingRoute() {
+      throw new HttpError(503, "Road-distance routing is unavailable. Request a new quote later.", "ROUTING_UNAVAILABLE");
+    },
+  };
 
   const { data: policyData, error: policyError } = await admin.rpc("get_active_delivery_pricing_policy");
   if (policyError) throw policyError;
