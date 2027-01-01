@@ -5,7 +5,7 @@ import { createMerchantService } from '../../src/modules/merchants/merchant-serv
 
 function queryBuilder(result, calls) {
   const builder = {};
-  for (const method of ['select', 'eq', 'in', 'order', 'update', 'insert', 'delete', 'single']) {
+  for (const method of ['select', 'eq', 'in', 'order', 'limit', 'update', 'insert', 'delete', 'single']) {
     builder[method] = (...args) => {
       calls.push([method, ...args]);
       return method === 'single' ? Promise.resolve(result) : builder;
