@@ -83,6 +83,19 @@ The existing order creation supports both authenticated and guest callers, and t
 
 **Required change:** retain guest checkout as an explicit use case. Test token entropy/handling, rate limits, ownership, replay behaviour and data minimisation. Do not blanket-revoke anonymous execution or expose order records through direct table reads.
 
+
+### 4.6 Unbounded operational list functions
+
+A read-only inspection of the live definitions found no `LIMIT`, `OFFSET` or cursor/page handling in the following list/workspace functions: `merchant_get_store_orders`, `driver_get_workspace`, `admin_list_order_financial_ledger`, `admin_list_driver_earnings`, `admin_list_merchant_settlements`, `admin_list_pending_eft_payments`, `admin_list_pending_order_refunds`, `admin_list_staff_accounts`, `admin_list_store_service_area_requests`, `admin_list_stores_for_review` and `admin_list_delivery_area_fees`. This is a source-level observation, not a measured latency result.
+
+As transaction history grows, returning full operational histories on each refresh can increase database work, response sizes and browser memory. Some pending lists may remain small by design, but historical ledger, earnings, settlement and order lists need bounded query contracts.
+
+**Required change:** define stable pagination (prefer keyset/cursor pagination for large time-ordered datasets), explicit sort order, maximum page size, filters and response metadata. Preserve summary totals separately from page rows where needed. Add indexes only after query-plan review.
+
+### 4.7 Order child-table indexes need review
+
+The live index catalog query did not list an index beginning with `order_id` on `order_items` or `payments`. Tracking, refund and finance functions join/filter those tables by order. This is a credible index candidate, but before DDL we must confirm the actual foreign keys, inspect query plans and assess write overhead in staging. Existing overlapping customer-history indexes also need usage analysis before any removal.
+
 ## 5. Proposed target command contract
 
 The exact implementation contract should be finalised only after the live function and schema have been reconciled. The logical request should contain:
