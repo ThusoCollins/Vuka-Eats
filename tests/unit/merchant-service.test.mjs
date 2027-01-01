@@ -49,7 +49,7 @@ function fakeClient({ data = null, error = null } = {}) {
 
 test('merchant role and store discovery use existing table contracts', async () => {
   const account = fakeClient({ data: { role: 'merchant_owner', is_active: true } });
-  assert.deepEqual(await createMerchantService(account).getUserAccount('user-1'), account.calls && { role: 'merchant_owner', is_active: true });
+  assert.deepEqual(await createMerchantService(account).getUserAccount('user-1'), { role: 'merchant_owner', is_active: true });
   assert.deepEqual(account.calls, [
     ['from', 'users'],
     ['select', 'role,is_active'],
