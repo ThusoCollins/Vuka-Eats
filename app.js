@@ -658,9 +658,11 @@ async function searchCheckoutAddressSuggestions(){
   if(requestId!==addressSuggestionRequest)return;
   const features=(payload.features||[]).filter(feature=>{
    const country=String(feature.properties?.country||'').toLowerCase();
+   const state=String(feature.properties?.state||'').toLowerCase();
    const coordinates=feature.geometry?.coordinates||[];
    const longitude=Number(coordinates[0]),latitude=Number(coordinates[1]);
-   return (!country||country==='south africa')&&isWithinLimpopoSearchBounds(latitude,longitude);
+   return (!country||country==='south africa')&&(!state||state==='limpopo')&&
+    isWithinLimpopoSearchBounds(latitude,longitude);
   }).slice(0,7);
   renderCheckoutAddressSuggestions(features,query);
  }catch(error){
