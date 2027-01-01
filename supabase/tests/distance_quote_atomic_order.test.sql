@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT plan(27);
+SELECT plan(37);
 
 SELECT ok(to_regclass('private.delivery_pricing_policies') IS NOT NULL, 'server-owned pricing policy table exists');
 SELECT ok(to_regclass('private.verified_store_locations') IS NOT NULL, 'verified pickup locations are stored separately from legacy store coordinates');
@@ -30,6 +30,22 @@ SELECT ok(has_function_privilege('authenticated','public.admin_revoke_verified_s
 SELECT ok(has_function_privilege('authenticated','public.admin_set_delivery_pricing_policy(text,integer,integer,integer,integer,integer)','EXECUTE'), 'authenticated administrators can configure a versioned pricing policy');
 SELECT ok(NOT has_function_privilege('anon','public.admin_set_delivery_pricing_policy(text,integer,integer,integer,integer,integer)','EXECUTE'), 'anonymous users cannot configure delivery pricing');
 SELECT ok((SELECT count(*)=0 FROM private.verified_store_locations WHERE is_active), 'no legacy store coordinates are silently promoted to verified pickup locations');
+
+SELECT ok((SELECT relrowsecurity FROM pg_class WHERE oid='private.delivery_pricing_policies'::regclass), 'pricing policy row-level security is enabled');
+SELECT ok((SELECT relrowsecurity FROM pg_class WHERE oid='private.verified_store_locations'::regclass), 'verified pickup location row-level security is enabled');
+SELECT ok(has_function_privilege('service_role','public.get_active_delivery_pricing_policy()','EXECUTE'), 'trusted server can read the active delivery pricing policy');
+SELECT ok(NOT has_function_privilege('anon','public.get_active_delivery_pricing_policy()','EXECUTE'), 'anonymous clients cannot read the internal pricing policy');
+SELECT ok(has_function_privilege('service_role','public.get_verified_store_location(uuid)','EXECUTE'), 'trusted server can read verified pickup coordinates');
+SELECT ok(NOT has_function_privilege('anon','public.get_verified_store_location(uuid)','EXECUTE'), 'anonymous clients cannot read verified pickup coordinates');
+SELECT ok(has_function_privilege('service_role','public.get_distance_delivery_quote(uuid,uuid,uuid)','EXECUTE'), 'trusted server can retrieve a quote for its checkout owner');
+SELECT ok(NOT has_function_privilege('authenticated','public.get_distance_delivery_quote(uuid,uuid,uuid)','EXECUTE'), 'authenticated clients cannot retrieve private quote snapshots directly');
+SELECT ok(EXISTS (
+  SELECT 1 FROM pg_trigger
+  WHERE tgrelid='private.delivery_quotes'::regclass
+    AND tgname='trg_enforce_delivery_quote_pickup_version'
+    AND NOT tgisinternal
+), 'quote insertion and consumption enforce the verified pickup location version');
+SELECT ok(NOT has_table_privilege('anon','private.verified_store_locations','SELECT'), 'anonymous clients cannot read verified pickup location records');
 
 SELECT * FROM finish();
 ROLLBACK;
