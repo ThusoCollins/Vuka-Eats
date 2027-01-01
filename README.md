@@ -25,11 +25,22 @@ pnpm check
 pnpm test:unit
 ```
 
-Run the Vite development server:
+Run the local Supabase stack first, then configure the browser client:
+
+```sh
+supabase start
+supabase status
+```
+
+Copy `.env.example` to `.env.local` and set the local API URL and local anon/publishable key printed by Supabase. The development server intentionally refuses to start without these local values; it will not silently connect to production.
+
+Then run the Vite development server:
 
 ```sh
 pnpm dev
 ```
+
+The local database is not yet a faithful production schema copy. See [Supabase local development and migration safety](supabase/README.md) before testing database-backed workflows.
 
 Build and verify all application pages:
 
