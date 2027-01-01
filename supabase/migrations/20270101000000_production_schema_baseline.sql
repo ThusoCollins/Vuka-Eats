@@ -589,8 +589,7 @@ AS $function$
         WHERE d.id = p_id
           AND dr.user_id = (SELECT auth.uid())
     );
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.create_order_financial_ledger()
  RETURNS trigger
@@ -620,8 +619,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.create_order_refund_request(p_order_id uuid, p_reason text)
  RETURNS void
@@ -670,8 +668,7 @@ BEGIN
   )
   ON CONFLICT(order_id) DO NOTHING;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.driver_owns_order(p_id uuid)
  RETURNS boolean
@@ -686,8 +683,7 @@ AS $function$
         WHERE d.order_id = p_id
           AND dr.user_id = (SELECT auth.uid())
     );
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.is_admin()
  RETURNS boolean
@@ -702,8 +698,7 @@ AS $function$
           AND u.role = 'admin'::public.account_role
           AND u.is_active = true
     );
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.is_customer_account(p_user_id uuid)
  RETURNS boolean
@@ -717,8 +712,7 @@ AS $function$
     WHERE u.id = p_user_id
       AND u.role = 'customer'
   );
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.manages_order(p_id uuid)
  RETURNS boolean
@@ -734,8 +728,7 @@ AS $function$
         WHERE o.id = p_id
           AND m.owner_user_id = (SELECT auth.uid())
     );
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.owns_driver(p_id uuid)
  RETURNS boolean
@@ -749,8 +742,7 @@ AS $function$
         WHERE d.id = p_id
           AND d.user_id = (SELECT auth.uid())
     );
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.owns_merchant(p_id uuid)
  RETURNS boolean
@@ -764,8 +756,7 @@ AS $function$
         WHERE m.id = p_id
           AND m.owner_user_id = (SELECT auth.uid())
     );
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.owns_order(p_id uuid)
  RETURNS boolean
@@ -779,8 +770,7 @@ AS $function$
         WHERE o.id = p_id
           AND o.customer_id = (SELECT auth.uid())
     );
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.owns_product(p_id uuid)
  RETURNS boolean
@@ -796,8 +786,7 @@ AS $function$
         WHERE p.id = p_id
           AND m.owner_user_id = (SELECT auth.uid())
     );
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.owns_store(p_id uuid)
  RETURNS boolean
@@ -812,8 +801,7 @@ AS $function$
         WHERE s.id = p_id
           AND m.owner_user_id = (SELECT auth.uid())
     );
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.prevent_guest_order_with_registered_email()
  RETURNS trigger
@@ -837,8 +825,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.prevent_non_customer_order()
  RETURNS trigger
@@ -855,8 +842,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.prevent_non_customer_profile()
  RETURNS trigger
@@ -872,8 +858,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.prevent_suspended_merchant_order_updates()
  RETURNS trigger
@@ -897,8 +882,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.snapshot_order_financial_allocations()
  RETURNS trigger
@@ -925,8 +909,7 @@ BEGIN
   NEW.total_cents := NEW.subtotal_cents + NEW.service_fee_cents + NEW.delivery_fee_cents;
   RETURN NEW;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.update_financial_ledger_on_order_status()
  RETURNS trigger
@@ -996,8 +979,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.account_type_available(p_requested_type text)
  RETURNS boolean
@@ -1029,8 +1011,7 @@ BEGIN
       SELECT 1 FROM public.merchant_applications WHERE user_id = v_user_id
     );
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_approve_order_refund(p_refund_id uuid)
  RETURNS boolean
@@ -1060,8 +1041,7 @@ BEGIN
 
   RETURN true;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_get_delivery_area_notifications()
  RETURNS jsonb
@@ -1087,8 +1067,7 @@ BEGIN
   ) rows;
   RETURN v_result;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_get_eft_bank_settings()
  RETURNS jsonb
@@ -1114,8 +1093,7 @@ BEGIN
   FROM public.eft_bank_settings WHERE singleton=true;
   RETURN v_result;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_get_financial_settings()
  RETURNS jsonb
@@ -1144,8 +1122,7 @@ BEGIN
 
   RETURN v_result;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_list_delivery_area_fees()
  RETURNS jsonb
@@ -1171,8 +1148,7 @@ BEGIN
   FROM public.delivery_area_fees;
   RETURN v_result;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_list_driver_earnings(p_status text DEFAULT 'all'::text)
  RETURNS jsonb
@@ -1205,8 +1181,7 @@ BEGIN
 
   RETURN v_result;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_list_merchant_settlements()
  RETURNS jsonb
@@ -1260,8 +1235,7 @@ BEGIN
     'history',v_history
   );
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_list_order_financial_ledger(p_fulfilment_state text DEFAULT 'all'::text)
  RETURNS jsonb
@@ -1301,8 +1275,7 @@ BEGIN
 
   RETURN v_result;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_list_pending_eft_payments()
  RETURNS jsonb
@@ -1335,8 +1308,7 @@ BEGIN
     AND o.status='pending_payment';
   RETURN v_result;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_list_pending_order_refunds()
  RETURNS jsonb
@@ -1371,8 +1343,7 @@ BEGIN
 
   RETURN v_result;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_list_staff_accounts()
  RETURNS jsonb
@@ -1415,8 +1386,7 @@ BEGIN
 
   RETURN v_result;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_list_store_delivery_area_configuration_events(p_store_id uuid DEFAULT NULL::uuid)
  RETURNS jsonb
@@ -1446,8 +1416,7 @@ BEGIN
   ) events;
   RETURN v_result;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_list_store_delivery_radius_settings()
  RETURNS jsonb
@@ -1485,8 +1454,7 @@ BEGIN
   WHERE m.verification_status='approved';
   RETURN v_result;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_list_store_service_area_events(p_store_id uuid)
  RETURNS jsonb
@@ -1509,8 +1477,7 @@ BEGIN
   WHERE e.store_id=p_store_id;
   RETURN v_result;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_list_store_service_area_requests()
  RETURNS jsonb
@@ -1540,8 +1507,7 @@ BEGIN
   ) requests;
   RETURN v_result;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_list_stores_for_review()
  RETURNS TABLE(store_id uuid, merchant_id uuid, store_name text, store_slug text, store_description text, store_category text, store_address text, store_phone text, delivery_area text, is_open boolean, is_published boolean, publication_review_status text, publication_review_notes text, publication_reviewed_at timestamp with time zone, merchant_name text, merchant_contact_person text, merchant_contact_email text, products jsonb, store_hours jsonb)
@@ -1608,8 +1574,7 @@ BEGIN
   JOIN public.merchants m ON m.id = s.merchant_id
   ORDER BY s.created_at DESC;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_mark_delivery_area_notification_read(p_notification_id uuid)
  RETURNS boolean
@@ -1625,8 +1590,7 @@ BEGIN
   ON CONFLICT(notification_id,admin_user_id) DO NOTHING;
   RETURN FOUND;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_mark_driver_earning_paid(p_earning_id uuid, p_payout_reference text)
  RETURNS boolean
@@ -1657,8 +1621,7 @@ BEGIN
 
   RETURN true;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_mark_driver_payout_paid(p_driver_id uuid, p_payout_reference text)
  RETURNS jsonb
@@ -1718,8 +1681,7 @@ BEGIN
     'payout_reference',trim(p_payout_reference)
   );
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_mark_eft_payment_received(p_payment_id uuid, p_bank_statement_reference text)
  RETURNS boolean
@@ -1775,8 +1737,7 @@ BEGIN
 
   RETURN true;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_mark_merchant_payout_paid(p_merchant_id uuid, p_payout_reference text)
  RETURNS jsonb
@@ -1845,8 +1806,7 @@ BEGIN
     'payout_reference',trim(p_payout_reference)
   );
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_mark_order_refund_paid(p_refund_id uuid, p_bank_transfer_reference text)
  RETURNS boolean
@@ -1895,8 +1855,7 @@ BEGIN
 
   RETURN true;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_review_driver_application(p_application_id uuid, p_decision text, p_review_notes text DEFAULT NULL::text)
  RETURNS boolean
@@ -1963,8 +1922,7 @@ BEGIN
 
   RETURN true;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_review_store(p_store_id uuid, p_decision text, p_review_notes text DEFAULT NULL::text)
  RETURNS uuid
@@ -2036,8 +1994,7 @@ BEGIN
 
   RETURN p_store_id;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_review_store_service_area(p_store_id uuid, p_delivery_area_fee_id uuid, p_decision text, p_reason text DEFAULT NULL::text)
  RETURNS boolean
@@ -2130,8 +2087,7 @@ BEGIN
 
   RETURN true;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_save_delivery_area_alias(p_delivery_area_fee_id uuid, p_alias_name text)
  RETURNS uuid
@@ -2160,8 +2116,7 @@ BEGIN
   RETURNING id INTO v_id;
   RETURN v_id;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_save_delivery_area_fee(p_area_name text, p_fee_cents integer, p_is_active boolean DEFAULT true)
  RETURNS uuid
@@ -2192,8 +2147,7 @@ BEGIN
   RETURNING id INTO v_id;
   RETURN v_id;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_set_staff_account_status(p_user_id uuid, p_is_active boolean, p_reason text)
  RETURNS jsonb
@@ -2282,8 +2236,7 @@ BEGIN
     END
   );
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_set_store_delivery_area_exclusion(p_store_id uuid, p_delivery_area_fee_id uuid, p_excluded boolean, p_reason text DEFAULT NULL::text)
  RETURNS boolean
@@ -2323,8 +2276,7 @@ BEGIN
   END IF;
   RETURN true;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_update_delivery_area_centre(p_delivery_area_fee_id uuid, p_latitude numeric, p_longitude numeric)
  RETURNS boolean
@@ -2349,8 +2301,7 @@ BEGIN
     jsonb_build_object('latitude',p_latitude,'longitude',p_longitude));
   RETURN true;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_update_eft_bank_settings(p_account_holder text, p_bank_name text, p_account_number text, p_account_type text, p_branch_code text, p_payment_instructions text)
  RETURNS boolean
@@ -2384,8 +2335,7 @@ BEGIN
   WHERE singleton=true;
   RETURN true;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_update_financial_settings(p_service_fee_basis_points integer, p_driver_earning_cents integer)
  RETURNS boolean
@@ -2411,8 +2361,7 @@ BEGIN
 
   RETURN true;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_update_store_delivery_radius(p_store_id uuid, p_radius_km integer)
  RETURNS boolean
@@ -2433,8 +2382,7 @@ BEGIN
     jsonb_build_object('radius_km',p_radius_km));
   RETURN true;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_update_store_location(p_store_id uuid, p_latitude numeric, p_longitude numeric, p_reason text DEFAULT NULL::text)
  RETURNS boolean
@@ -2458,8 +2406,7 @@ BEGIN
     jsonb_build_object('latitude',p_latitude,'longitude',p_longitude));
   RETURN true;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.cancel_customer_order(p_tracking_token uuid, p_reason text DEFAULT NULL::text)
  RETURNS boolean
@@ -2536,8 +2483,7 @@ BEGIN
 
   RETURN true;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.delivery_area_distance_km(p_latitude_a numeric, p_longitude_a numeric, p_latitude_b numeric, p_longitude_b numeric)
  RETURNS numeric
@@ -2552,8 +2498,7 @@ AS $function$
       * power(sin(radians((p_longitude_b-p_longitude_a)::double precision)/2),2)
     )))
   )::numeric,3);
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.driver_accept_delivery(p_order_id uuid)
  RETURNS boolean
@@ -2602,8 +2547,7 @@ BEGIN
 
   RETURN true;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.driver_get_workspace()
  RETURNS jsonb
@@ -2709,8 +2653,7 @@ BEGIN
     'queue',v_queue,'active',v_active,'history',v_history
   );
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.driver_set_availability(p_is_available boolean)
  RETURNS boolean
@@ -2746,8 +2689,7 @@ BEGIN
 
   RETURN true;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.driver_update_delivery_status(p_order_id uuid, p_new_status text, p_note text DEFAULT NULL::text)
  RETURNS boolean
@@ -2792,8 +2734,7 @@ BEGIN
   VALUES(p_order_id,auth.uid(),v_order.status,v_next_status,nullif(trim(coalesce(p_note,'')),''));
   RETURN true;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.driver_verify_delivery_pin(p_order_id uuid, p_pin text)
  RETURNS boolean
@@ -2834,8 +2775,7 @@ BEGIN
   VALUES(p_order_id,auth.uid(),'in_transit','delivered','Delivery confirmed using the customer PIN.');
   RETURN true;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.enforce_account_type_exclusivity()
  RETURNS trigger
@@ -2896,8 +2836,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.enforce_merchant_store_limit()
  RETURNS trigger
@@ -2932,8 +2871,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.enforce_order_delivery_radius()
  RETURNS trigger
@@ -2990,8 +2928,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.enforce_store_service_area_radius()
  RETURNS trigger
@@ -3014,8 +2951,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_checkout_fee_quote(p_area text, p_subtotal_cents integer)
  RETURNS jsonb
@@ -3046,8 +2982,7 @@ BEGIN
     'total_cents',p_subtotal_cents+v_service_fee+v_delivery_fee
   );
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_customer_order_status(p_tracking_token uuid)
  RETURNS jsonb
@@ -3092,8 +3027,7 @@ AS $function$
   LEFT JOIN public.order_refunds r ON r.order_id=o.id
   WHERE o.guest_access_token=p_tracking_token
   LIMIT 1;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_daily_best_sellers(p_delivery_area_key text, p_limit integer DEFAULT 8)
  RETURNS TABLE(product_id uuid, units_sold bigint)
@@ -3126,8 +3060,7 @@ AS $function$
   GROUP BY oi.product_id
   ORDER BY units_sold DESC, oi.product_id
   LIMIT greatest(1, least(coalesce(p_limit, 8), 20));
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_delivery_fee_for_area(p_area text)
  RETURNS jsonb
@@ -3143,8 +3076,7 @@ AS $function$
   WHERE area_key = lower(regexp_replace(trim(coalesce(p_area,'')), '\\s+', ' ', 'g'))
     AND is_active = true
   LIMIT 1;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_my_customer_notifications()
  RETURNS jsonb
@@ -3182,8 +3114,7 @@ BEGIN
 
   RETURN v_notifications;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_my_customer_orders()
  RETURNS jsonb
@@ -3246,8 +3177,7 @@ BEGIN
 
   RETURN v_orders;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_my_customer_profile()
  RETURNS jsonb
@@ -3293,8 +3223,7 @@ BEGIN
     'updated_at',v_profile.updated_at
   );
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_public_eft_bank_details()
  RETURNS jsonb
@@ -3312,8 +3241,7 @@ AS $function$
   ) ELSE NULL END
   FROM public.eft_bank_settings
   WHERE singleton=true;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_store_service_area_availability(p_area text)
  RETURNS TABLE(store_id uuid, is_available boolean)
@@ -3341,8 +3269,7 @@ AS $function$
   LEFT JOIN public.delivery_area_fees daf
     ON daf.id=public.resolve_delivery_area_fee_id(p_area)
   WHERE s.is_published=true;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.handle_new_auth_user()
  RETURNS trigger
@@ -3380,8 +3307,7 @@ BEGIN
 
     RETURN NEW;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.is_customer_account()
  RETURNS boolean
@@ -3391,8 +3317,7 @@ CREATE OR REPLACE FUNCTION public.is_customer_account()
 AS $function$
   SELECT auth.uid() IS NOT NULL
     AND private.is_customer_account(auth.uid());
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.merchant_get_notifications()
  RETURNS jsonb
@@ -3416,8 +3341,7 @@ BEGIN
   ) n;
   RETURN v_result;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.merchant_get_orders()
  RETURNS jsonb
@@ -3465,8 +3389,7 @@ BEGIN
 
   RETURN v_orders;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.merchant_get_store_orders(p_store_id uuid)
  RETURNS jsonb
@@ -3517,8 +3440,7 @@ BEGIN
 
   RETURN v_orders;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.merchant_get_store_service_areas(p_store_id uuid)
  RETURNS jsonb
@@ -3554,8 +3476,7 @@ BEGIN
     AND (elig.is_eligible OR ssa.id IS NOT NULL);
   RETURN v_result;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.merchant_is_approved(p_merchant_id uuid)
  RETURNS boolean
@@ -3569,8 +3490,7 @@ AS $function$
     WHERE m.id = p_merchant_id
       AND m.verification_status = 'approved'
   );
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.merchant_mark_notification_read(p_notification_id uuid)
  RETURNS boolean
@@ -3584,8 +3504,7 @@ BEGIN
   WHERE id=p_notification_id AND recipient_user_id=auth.uid();
   RETURN FOUND;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.merchant_owns_store(p_store_id uuid)
  RETURNS boolean
@@ -3604,8 +3523,7 @@ AS $function$
       AND u.role::text IN ('merchant_owner','merchant_staff')
       AND u.is_active=true
   );
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.merchant_request_service_area(p_store_id uuid, p_delivery_area_fee_id uuid)
  RETURNS uuid
@@ -3672,8 +3590,7 @@ BEGIN
   );
   RETURN v_id;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.merchant_suspend_service_area(p_store_id uuid, p_delivery_area_fee_id uuid, p_reason text DEFAULT NULL::text)
  RETURNS boolean
@@ -3724,8 +3641,7 @@ BEGIN
   );
   RETURN true;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.merchant_update_order_status(p_order_id uuid, p_new_status text, p_note text DEFAULT NULL::text)
  RETURNS boolean
@@ -3776,8 +3692,7 @@ BEGIN
 
   RETURN true;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.merchant_update_store_location(p_store_id uuid, p_latitude numeric, p_longitude numeric)
  RETURNS boolean
@@ -3810,8 +3725,7 @@ BEGIN
   );
   RETURN true;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.place_customer_order(p_customer_name text, p_customer_phone text, p_customer_email text, p_address_line text, p_delivery_area text, p_delivery_instructions text, p_latitude numeric, p_longitude numeric, p_items jsonb, p_customer_note text DEFAULT NULL::text)
  RETURNS jsonb
@@ -3953,8 +3867,7 @@ BEGIN
     'delivery_fee_cents',v_delivery_fee,'total_cents',v_subtotal+v_delivery_fee
   );
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.place_customer_order_eft(p_customer_name text, p_customer_phone text, p_customer_email text, p_address_line text, p_delivery_area text, p_delivery_instructions text, p_latitude numeric, p_longitude numeric, p_items jsonb, p_customer_note text DEFAULT NULL::text)
  RETURNS jsonb
@@ -4030,8 +3943,7 @@ BEGIN
     'payment_reference','DASH-'||v_order_number
   );
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.resolve_delivery_area_fee_id(p_area text)
  RETURNS uuid
@@ -4053,8 +3965,7 @@ AS $function$
       LIMIT 1
     )
   );
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.review_merchant_application(p_application_id uuid, p_decision text, p_review_notes text DEFAULT NULL::text)
  RETURNS uuid
@@ -4177,8 +4088,7 @@ BEGIN
 
   RETURN p_application_id;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.save_my_customer_profile(p_full_name text, p_phone text, p_address_line text DEFAULT NULL::text, p_gate_number text DEFAULT NULL::text, p_delivery_area text DEFAULT NULL::text, p_latitude numeric DEFAULT NULL::numeric, p_longitude numeric DEFAULT NULL::numeric)
  RETURNS jsonb
@@ -4245,8 +4155,7 @@ BEGIN
     'longitude',p_longitude,'updated_at',now()
   );
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.set_store_delivery_area_from_application()
  RETURNS trigger
@@ -4279,8 +4188,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.store_can_deliver_to_area(p_store_id uuid, p_area text)
  RETURNS boolean
@@ -4304,8 +4212,7 @@ AS $function$
         OR elig.is_eligible
       )
   );
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.store_delivery_area_eligibility(p_store_id uuid, p_delivery_area_fee_id uuid)
  RETURNS TABLE(distance_km numeric, is_excluded boolean, is_eligible boolean, coordinates_configured boolean)
@@ -4342,8 +4249,7 @@ AS $function$
   FROM public.stores s
   CROSS JOIN public.delivery_area_fees daf
   WHERE s.id=p_store_id AND daf.id=p_delivery_area_fee_id;
-$function$
-
+$function$;
 
 -- Match production's explicit function ACLs; PostgreSQL otherwise grants EXECUTE to PUBLIC by default.
 REVOKE ALL ON FUNCTION private.assigned_driver(p_id uuid) FROM PUBLIC;
