@@ -137,7 +137,8 @@ test('local Supabase config is isolated and matches the live PostgreSQL major ve
 
   assert.equal(config.project_id, 'dash-express-local');
   assert.equal(config.db.major_version, 17);
-  assert.equal(config.db.seed.enabled, false);
+  assert.equal(config.db.seed.enabled, true);
+  assert.deepEqual(config.db.seed.sql_paths, ['./seed.sql']);
   assert.equal(config.auth.site_url, 'http://localhost:5173');
   assert.ok(config.auth.additional_redirect_urls.includes('http://127.0.0.1:5173'));
 });
