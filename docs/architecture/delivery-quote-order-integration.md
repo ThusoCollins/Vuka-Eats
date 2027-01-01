@@ -26,7 +26,7 @@ The Edge Function must:
 2. Load the requested store and verify publication, approval, opening status and current orderability.
 3. Load the store pickup point from a dedicated verified-location record. Do not trust legacy stores.latitude / stores.longitude fields until explicitly verified by an authorised administrator. Test fixtures are never production location records.
 4. Resolve the customer destination from an owned saved address or a newly submitted guest address and pin. Require an explicit confirmation event and validate WGS84 ranges.
-5. Load all product prices, stock and availability from the database. Reject mixed-store baskets and stale/unavailable products.
+5. Load all product prices, stock and availability from the database. Reject mixed-store baskets and stale/unavailable products. The adapter must return an explicit non-negative integer stock quantity for finite-stock products, or explicit `null` for products that are not stock-tracked; an omitted or malformed stock value fails closed.
 6. Apply current serviceability rules independently of pricing. Approved coverage and operational restrictions determine whether a route can be served; locality fee tables do not determine the fee.
 7. Request a driving route from the configured server-side routing provider. Do not fall back to straight-line distance when the provider fails.
 8. Load the active pricing policy from server-only configuration, calculate amounts in integer cents, and persist a quote with a short expiry.
