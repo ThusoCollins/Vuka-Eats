@@ -99,6 +99,8 @@ CREATE UNIQUE INDEX payment_refund_attempts_provider_reference_unique
 CREATE INDEX payment_refund_attempts_payment_created_idx
   ON private.payment_refund_attempts(payment_attempt_id, created_at DESC);
 
+GRANT USAGE ON SCHEMA private TO service_role;
+
 ALTER TABLE private.payment_attempts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE private.payment_provider_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE private.payment_refund_attempts ENABLE ROW LEVEL SECURITY;
