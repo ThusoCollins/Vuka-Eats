@@ -2,7 +2,7 @@
 
 ## Implementation status
 
-The feature is implemented in the working branch:
+The feature is implemented in `main` behind a disabled production feature flag:
 
 - Server-side quote orchestration in `src/modules/delivery-pricing/delivery-quote-service.js`.
 - Local migrations for private quote persistence, versioned pricing policy, verified pickup locations, atomic EFT order placement and server-only read APIs.
@@ -38,7 +38,7 @@ The `delivery-checkout` Edge Function:
 4. Loads an owned saved address or validates the submitted delivery address and explicitly confirmed destination pin.
 5. Loads product names, prices, stock and availability from the database. The basket must contain unique products from one store. Missing, duplicated, stale or unavailable product rows fail closed.
 6. Resolves the delivery area and checks its active status, approved store-area relationship and administrative exclusions. It checks the actual customer pin against the store's approved straight-line service radius. This serviceability check is separate from pricing; area-centre fee values do not determine the delivery price.
-7. Requests a driving route through the configured server-side OSRM-compatible routing adapter. There is no straight-line fallback for fee calculation.
+7. Requests a driving route through a configured server-side provider adapter. The current adapters support an OSRM-compatible endpoint and the HeiGIT-hosted openrouteservice Directions API. The HeiGIT key is only read by the Edge Function and is never sent to the browser. There is no straight-line fallback for fee calculation.
 8. Loads the active versioned policy through a service-role-only RPC and calculates delivery, service and total amounts in integer cents.
 9. Persists a short-lived private quote containing its complete snapshots and fingerprints.
 10. Returns the opaque quote ID, amounts, routed distance, route duration and expiry to the browser.
@@ -79,7 +79,7 @@ The existing `place_customer_order_eft` RPC remains the active legacy path while
 ## Local testing
 
 1. Start the local Supabase stack and configure the local frontend URL/key as described in [supabase/README.md](../../supabase/README.md).
-2. Configure a local OSRM-compatible routing endpoint in the Edge Function environment. Do not assume the public OSRM demo endpoint is suitable for production.
+2. Configure a local routing provider in `supabase/functions/.env.local`. For the HeiGIT adapter, create a key at `https://account.heigit.org/`, set `ROUTING_PROVIDER=heigit` and `HEIGIT_API_KEY`. Alternatively, configure an OSRM-compatible endpoint you control with `ROUTING_PROVIDER=osrm` and `OSRM_ROUTING_BASE_URL`.
 3. Serve the function locally with `supabase functions serve delivery-checkout --env-file supabase/functions/.env.local`.
 4. Set `VITE_DISTANCE_CHECKOUT_ENABLED=true` in local `.env.local`, restart Vite and test the guest/account checkout flows against synthetic data only.
 5. Keep the flag false in all production builds until the production cutover is explicitly approved.
@@ -94,7 +94,7 @@ Before enabling the feature in production:
 2. Restore/test the reconciled baseline in an isolated local database and review all DDL, RLS, grants, default privileges, triggers and function dependencies. The live migration ledger is empty; historical root-level SQL files are not a safe migration sequence.
 3. Review and approve actual commercial distance-pricing values. The integration-test policy values are synthetic and must never be copied to production.
 4. Verify the pickup coordinates and radius for every production store. Existing store coordinates and customer test coordinates are not evidence of verified locations.
-5. Select and configure a routing provider after checking its terms, limits, reliability and expected cost. No paid provider or subscription is authorised by this implementation.
+5. The HeiGIT adapter is available as a no-subscription prototype option. HeiGIT's public Standard API allows commercial usage, with a documented default quota of 2,000 directions requests per day and 40 per rolling minute; the public service does not provide an SLA. The returned routing results carry CC-BY-SA 4.0 licensing conditions. Confirm attribution, data handling and current account terms before production use. A self-hosted OSRM-compatible service remains an alternative but requires hosting and maintenance. No paid provider or subscription is authorised by this implementation.
 6. Deploy the reviewed migrations and Edge Function, configure the service-role environment, CORS origins and routing endpoint, and verify function permissions.
 7. Run production-safe smoke tests covering guest/account quote creation, stock contention, stale prices, policy changes, quote expiry, concurrent retries, EFT pending state, tracking, cancellation, refunds and driver earnings.
 8. Enable `VITE_DISTANCE_CHECKOUT_ENABLED` only in a release after all preceding gates pass.
