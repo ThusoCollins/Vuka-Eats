@@ -56,18 +56,36 @@ export function createDistanceDeliveryQuote({
     throw new RangeError('maximumFeeCents cannot be lower than minimumFeeCents.');
   }
 
-  const billableDistanceMeters = Math.ceil(routeDistanceMeters / increment) * increment;
-  const distanceFeeCents = Math.ceil((billableDistanceMeters / 1000) * rate);
-  const uncappedDeliveryFeeCents = Math.max(minimum, base + distanceFeeCents);
-  const deliveryFeeCents = maximum === null
-    ? uncappedDeliveryFeeCents
-    : Math.min(maximum, uncappedDeliveryFeeCents);
-  const totalCents = subtotal + deliveryFeeCents + service;
+  // Use integer arithmetic throughout so distance rounding cannot be affected
+  // by binary floating-point representation at kilometre boundaries.
+  const distanceMetersBig = BigInt(routeDistanceMeters);
+  const incrementBig = BigInt(increment);
+  const billableDistanceMetersBig = (
+    (distanceMetersBig + incrementBig - 1n) / incrementBig
+  ) * incrementBig;
+  const distanceFeeCentsBig = (
+    billableDistanceMetersBig * BigInt(rate) + 999n
+  ) / 1000n;
+  const minimumBig = BigInt(minimum);
+  const maximumBig = maximum === null ? null : BigInt(maximum);
+  const uncappedDeliveryFeeCentsBig = BigInt(base) + distanceFeeCentsBig;
+  const deliveryFeeCentsBig = maximumBig === null
+    ? (uncappedDeliveryFeeCentsBig > minimumBig ? uncappedDeliveryFeeCentsBig : minimumBig)
+    : (uncappedDeliveryFeeCentsBig > maximumBig
+      ? maximumBig
+      : (uncappedDeliveryFeeCentsBig > minimumBig ? uncappedDeliveryFeeCentsBig : minimumBig));
+  const totalCentsBig = BigInt(subtotal) + deliveryFeeCentsBig + BigInt(service);
+  const maxSafeInteger = BigInt(Number.MAX_SAFE_INTEGER);
 
-  if (![billableDistanceMeters, distanceFeeCents, deliveryFeeCents, totalCents]
-    .every(Number.isSafeInteger)) {
+  if ([billableDistanceMetersBig, distanceFeeCentsBig, deliveryFeeCentsBig, totalCentsBig]
+    .some(value => value > maxSafeInteger)) {
     throw new RangeError('The calculated quote exceeds the safe integer range.');
   }
+
+  const billableDistanceMeters = Number(billableDistanceMetersBig);
+  const distanceFeeCents = Number(distanceFeeCentsBig);
+  const deliveryFeeCents = Number(deliveryFeeCentsBig);
+  const totalCents = Number(totalCentsBig);
 
   return Object.freeze({
     subtotalCents: subtotal,
