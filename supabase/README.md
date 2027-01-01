@@ -82,11 +82,14 @@ For a local-only test:
 
 1. Start the local stack and complete the baseline migrations.
 2. The local stack automatically loads the synthetic `seed.sql` marketplace fixtures. They contain no production customer, merchant or order data. The pgTAP integration test creates additional isolated fixtures inside its transaction; those fixtures are rolled back.
-3. Configure an OSRM-compatible routing endpoint in an ignored local file at `supabase/functions/.env.local`:
+3. Configure the HeiGIT provider in the ignored local file `supabase/functions/.env.local` (or use an OSRM-compatible endpoint you control):
 
 ```dotenv
-OSRM_ROUTING_BASE_URL=https://your-approved-osrm-compatible-endpoint
+ROUTING_PROVIDER=heigit
+HEIGIT_API_KEY=your-server-side-heigit-key
+HEIGIT_ROUTING_URL=https://api.heigit.org/openrouteservice/v2/directions/driving-car
 DASH_EXPRESS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+DASH_EXPRESS_RATE_LIMIT_SECRET=your-random-32-byte-secret
 ```
 
 4. Serve the Edge Function locally:
@@ -97,7 +100,7 @@ supabase functions serve delivery-checkout --env-file supabase/functions/.env.lo
 
 5. In the root `.env.local`, set `VITE_DISTANCE_CHECKOUT_ENABLED=true`, restart Vite and test the explicit pin-confirmation and quote/order flow. Remove or set the flag to `false` when finished.
 
-The Supabase CLI supplies the local Supabase URL and service credentials to the local function runtime. The function requires `OSRM_ROUTING_BASE_URL`; it deliberately has no default public routing endpoint. Check provider terms, rate limits and reliability before choosing an endpoint. Do not use a public demo router as an assumed production service. Never commit `.env.local`, `supabase/functions/.env.local`, service-role credentials or guest capability tokens.
+The Supabase CLI supplies the local Supabase URL and service credentials to the local function runtime. For HeiGIT, the function uses the documented `api.heigit.org` Directions endpoint and requires a server-side `HEIGIT_API_KEY`; the key must never be placed in the browser. Its free Standard API permits commercial usage within published quotas but has no SLA, and its routing results are subject to CC-BY-SA 4.0. Review attribution and data-handling requirements before production use. Alternatively, use an OSRM-compatible endpoint you control. Do not use a public demo router as an assumed production service. Never commit `.env.local`, `supabase/functions/.env.local`, service-role credentials or guest capability tokens.
 
 ## Remote safety
 
