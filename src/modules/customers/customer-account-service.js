@@ -1,7 +1,9 @@
 async function invokeCustomerRpc(client, functionName, parameters) {
-  const { data, error } = await client.rpc(functionName, parameters);
-  if (error) throw error;
-  return data;
+  const result = parameters === undefined
+    ? await client.rpc(functionName)
+    : await client.rpc(functionName, parameters);
+  if (result.error) throw result.error;
+  return result.data;
 }
 
 export async function isCustomerAccount(client) {
