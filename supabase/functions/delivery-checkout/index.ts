@@ -18,8 +18,9 @@ const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const routingBaseUrl = Deno.env.get("OSRM_ROUTING_BASE_URL") ?? "";
+const rateLimitSecret = Deno.env.get("DASH_EXPRESS_RATE_LIMIT_SECRET") ?? "";
 
-if (!supabaseUrl || !serviceRoleKey) {
+if (!supabaseUrl || !serviceRoleKey || !rateLimitSecret) {
   throw new Error("Supabase server environment is not configured.");
 }
 
@@ -80,6 +81,48 @@ async function sha256Hex(value: string): Promise<string> {
   return [...new Uint8Array(digest)]
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
+}
+
+const rateLimitHmacKey = crypto.subtle.importKey(
+  "raw",
+  new TextEncoder().encode(rateLimitSecret),
+  { name: "HMAC", hash: "SHA-256" },
+  false,
+  ["sign"],
+);
+
+async function checkoutRateLimitHash(value: string): Promise<string> {
+  const key = await rateLimitHmacKey;
+  const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function getClientNetworkKey(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  const candidate = request.headers.get("cf-connecting-ip")
+    ?? request.headers.get("x-real-ip")
+    ?? (forwarded ? forwarded.split(",").at(-1)?.trim() : null)
+    ?? "unknown";
+  return candidate.slice(0, 128);
+}
+
+async function consumeCheckoutRateLimit(
+  key: string,
+  limit: number,
+  windowSeconds = 60,
+): Promise<void> {
+  const keyHash = await checkoutRateLimitHash(key);
+  const { data, error } = await admin.rpc("consume_checkout_rate_limit", {
+    p_key_hash: keyHash,
+    p_limit: limit,
+    p_window_seconds: windowSeconds,
+  });
+  if (error) throw error;
+  if (data !== true) {
+    throw new HttpError(429, "Too many checkout requests. Wait before trying again.", "RATE_LIMITED");
+  }
 }
 
 async function resolveActor(
@@ -472,7 +515,20 @@ Deno.serve(async (request: Request) => {
   }
 
   try {
-    const body = await request.json();
+    const contentLength = Number(request.headers.get("content-length") ?? 0);
+    if (contentLength > 65536) {
+      throw new HttpError(413, "The checkout request is too large.", "REQUEST_TOO_LARGE");
+    }
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 65536) {
+      throw new HttpError(413, "The checkout request is too large.", "REQUEST_TOO_LARGE");
+    }
+    let body: Record<string, any>;
+    try {
+      body = JSON.parse(rawBody);
+    } catch {
+      throw new HttpError(400, "A valid JSON checkout request is required.");
+    }
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       throw new HttpError(400, "A valid checkout request is required.");
     }
@@ -484,7 +540,12 @@ Deno.serve(async (request: Request) => {
       throw new HttpError(400, "A valid store is required.");
     }
 
+    const networkKey = getClientNetworkKey(request);
+    await consumeCheckoutRateLimit(`network:${networkKey}:${action}`, action === "quote" ? 20 : 5);
+
     const { actor, guestCheckoutToken } = await resolveActor(request, body, action);
+    const actorKey = actor.userId ?? actor.guestSessionId;
+    await consumeCheckoutRateLimit(`actor:${actorKey}:${action}`, action === "quote" ? 12 : 4);
     const service = await createService(body, actor, action);
     const commonInput = {
       actor,
