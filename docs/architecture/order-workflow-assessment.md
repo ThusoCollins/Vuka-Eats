@@ -84,6 +84,23 @@ The existing order creation supports both authenticated and guest callers, and t
 **Required change:** retain guest checkout as an explicit use case. Test token entropy/handling, rate limits, ownership, replay behaviour and data minimisation. Do not blanket-revoke anonymous execution or expose order records through direct table reads.
 
 
+
+### 4.8 Delivery PIN is stored in plaintext despite a hash column
+
+A read-only inspection of the live `orders` table and function bodies found a material security weakness:
+
+- The order table has both `delivery_pin_hash` and `delivery_pin` columns.
+- `place_customer_order` generates a PIN, calculates a bcrypt hash into `delivery_pin_hash`, but also writes the original PIN into `delivery_pin`.
+- `driver_verify_delivery_pin` compares the submitted PIN against `orders.delivery_pin` (plaintext) and does not use `delivery_pin_hash`.
+- `get_customer_order_status` and `get_my_customer_orders` return the plaintext PIN during eligible delivery states.
+- The verifier does enforce assigned-driver ownership, `in_transit` state, a five-attempt limit and atomic completion. Those protections should remain.
+
+This means the existing hash column does not currently protect the PIN at rest or serve as the verification source. A database read/backup exposure could disclose active delivery PINs. This is a high-priority security issue, although the current RPC design limits the intended application-level disclosure.
+
+**Required redesign:** make the hash the sole verification source. Preserve the customer-visible PIN requirement through a separately reviewed secure retrieval design. Options include (a) showing the PIN only once after order placement and changing recovery UX, or (b) storing an authenticated-encryption ciphertext with its key managed outside ordinary application tables, while retaining a one-way hash for driver verification. Do not implement ad-hoc reversible encryption or store the key beside the ciphertext. The customer/guest retrieval path must continue to require the correct owner/tracking capability, and the PIN must never be returned to drivers, logs or broad admin list APIs.
+
+Before changing production, test: new order issuance, customer refresh/retrieval, guest tracking, authenticated order history, assigned driver verification, five failed attempts, already-verified replay, expired/completed orders, key rotation/recovery (if encrypted retrieval is selected), and rollback compatibility. Existing active orders need a migration strategy; simply nulling the plaintext column would break PIN verification until the hash-based verifier is deployed.
+
 ### 4.6 Unbounded operational list functions
 
 A read-only inspection of the live definitions found no `LIMIT`, `OFFSET` or cursor/page handling in the following list/workspace functions: `merchant_get_store_orders`, `driver_get_workspace`, `admin_list_order_financial_ledger`, `admin_list_driver_earnings`, `admin_list_merchant_settlements`, `admin_list_pending_eft_payments`, `admin_list_pending_order_refunds`, `admin_list_staff_accounts`, `admin_list_store_service_area_requests`, `admin_list_stores_for_review` and `admin_list_delivery_area_fees`. This is a source-level observation, not a measured latency result.
