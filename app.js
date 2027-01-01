@@ -784,19 +784,26 @@ $('#changeLocation').addEventListener('click',openDeliveryAddressDialog);
 $('#checkoutButton').addEventListener('click',openCheckout);
 $('#checkoutForm').addEventListener('submit',placeCustomerOrder);
 $('#checkoutArea').addEventListener('change',()=>loadCheckoutDeliveryFee());
-$('#checkoutGateNumber').addEventListener('input',()=>{
- clearCheckoutMapPin();
- $('#checkoutMapStatus').textContent='Gate or unit details changed. Confirm the delivery pin again.';
-});
-$('#checkoutConfirmPin').addEventListener('click',()=>{
- if(!Number.isFinite(checkoutCoordinates.latitude)||!Number.isFinite(checkoutCoordinates.longitude)){
-  checkoutMessage('Set a valid delivery pin on the map before confirming it.',true);
-  return;
- }
- checkoutPinConfirmed=true;
- $('#checkoutMapStatus').textContent='Delivery pin confirmed. Calculating the driving route…';
- loadCheckoutDeliveryFee();
-});
+if(DISTANCE_CHECKOUT_ENABLED){
+ $('#checkoutConfirmPin').hidden=false;
+ $('#checkoutRouteDistance').hidden=false;
+ $('#checkoutGateNumber').addEventListener('input',()=>{
+  clearCheckoutMapPin();
+  $('#checkoutMapStatus').textContent='Gate or unit details changed. Confirm the delivery pin again.';
+ });
+ $('#checkoutConfirmPin').addEventListener('click',()=>{
+  if(!Number.isFinite(checkoutCoordinates.latitude)||!Number.isFinite(checkoutCoordinates.longitude)){
+   checkoutMessage('Set a valid delivery pin on the map before confirming it.',true);
+   return;
+  }
+  checkoutPinConfirmed=true;
+  $('#checkoutMapStatus').textContent='Delivery pin confirmed. Calculating the driving route…';
+  loadCheckoutDeliveryFee();
+ });
+}else{
+ $('#checkoutConfirmPin').hidden=true;
+ $('#checkoutRouteDistance').hidden=true;
+}
 $('#closeCheckout').addEventListener('click',()=>$('#checkoutDialog').close());
 document.querySelectorAll('input[name="checkoutMode"]').forEach(input=>input.addEventListener('change',updateCheckoutMode));
 renderCategories();
