@@ -421,6 +421,22 @@ async function loadCheckoutDeliveryFee(subtotal=cart.reduce((sum,item)=>sum+item
   return;
  }
  const destination=buildCheckoutDestination();
+ if(destination.addressLine.length<5||destination.addressLine.length>300){
+  checkoutQuote=null;checkoutFeeReady=false;button.disabled=true;
+  $('#checkoutServiceFee').textContent='Awaiting delivery location';
+  $('#checkoutDeliveryFee').textContent='Awaiting delivery location';
+  $('#checkoutTotal').textContent='Awaiting delivery location';
+  $('#checkoutRouteDistance').textContent='Enter a delivery location before calculating the road distance.';
+  confirmButton.disabled=false;confirmButton.textContent='Calculate delivery fee';
+  checkoutMessage('Enter at least 5 characters for the delivery location. If you do not have a street address, use a nearby landmark and village, for example “Near the clinic, Tshino”.',true);
+  return;
+ }
+ if(!destination.deliveryArea){
+  checkoutQuote=null;checkoutFeeReady=false;button.disabled=true;
+  confirmButton.disabled=false;confirmButton.textContent='Calculate delivery fee';
+  checkoutMessage('Enter your delivery area before calculating the delivery fee.',true);
+  return;
+ }
  const items=cart.map(item=>({
   productId:String(item.id),
   quantity:item.qty,
@@ -756,8 +772,12 @@ function openCart(){$('#overlay').hidden=false;$('#cartDrawer').classList.add('o
 function closeCart(){$('#overlay').hidden=true;$('#cartDrawer').classList.remove('open');$('#cartDrawer').setAttribute('aria-hidden','true');document.body.classList.remove('cart-open');const focusTarget=$('#floatingBasketButton')||$('#openCart');focusTarget.focus();}
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('#cartDrawer').classList.contains('open'))closeCart();});
 $('#checkoutAddressLine').addEventListener('input',()=>{
- if(DISTANCE_CHECKOUT_ENABLED)invalidateCheckoutQuote(true);
- $('#checkoutMapStatus').textContent=checkoutCoordinates.latitude!=null?'Written address updated. Your pin is unchanged; confirm it again before pricing.':'Add a pin using GPS, map search or a tap on the map.';
+ if(DISTANCE_CHECKOUT_ENABLED){
+  invalidateCheckoutQuote(false);
+  $('#checkoutConfirmPin').disabled=false;
+  $('#checkoutConfirmPin').textContent='Calculate delivery fee';
+ }
+ $('#checkoutMapStatus').textContent=checkoutCoordinates.latitude!=null?'Written delivery location updated. Your map pin is unchanged; calculate the delivery fee again.':'Add a pin using GPS, map search or a tap on the map.';
 });
 $('#checkoutArea').addEventListener('input',()=>{
  if(DISTANCE_CHECKOUT_ENABLED)invalidateCheckoutQuote(true);

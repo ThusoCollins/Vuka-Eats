@@ -410,7 +410,7 @@ async function createService(body: Record<string, any>, actor: any, action: "quo
         ? Number.NaN
         : Number(rawLongitude);
       if (addressLine.length < 5 || addressLine.length > 300) {
-        throw new HttpError(400, "Enter a complete street or delivery address.");
+        throw new HttpError(400, "Enter at least 5 characters for the delivery location. Use a street, nearby landmark or clear directions.");
       }
       if (!deliveryArea) {
         throw new HttpError(400, "Select your delivery area.");
