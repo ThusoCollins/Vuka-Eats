@@ -35,15 +35,18 @@ const admin = createClient(supabaseUrl, serviceRoleKey, {
 });
 
 const defaultAllowedOrigins = [
+  "https://thusocollins.github.io",
   "http://localhost:5173",
   "http://127.0.0.1:5173",
 ];
-const allowedOrigins = new Set(
-  (Deno.env.get("DASH_EXPRESS_ALLOWED_ORIGINS") ?? defaultAllowedOrigins.join(","))
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean),
-);
+const configuredAllowedOrigins = (Deno.env.get("DASH_EXPRESS_ALLOWED_ORIGINS") ?? "")
+  .split(",")
+  .map((value) => value.trim())
+  .filter(Boolean);
+const allowedOrigins = new Set([
+  ...defaultAllowedOrigins,
+  ...configuredAllowedOrigins,
+]);
 
 function corsHeaders(origin: string | null): Record<string, string> {
   const selectedOrigin = origin && allowedOrigins.has(origin)
