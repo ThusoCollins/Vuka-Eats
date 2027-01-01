@@ -1,5 +1,3 @@
-import { } from './admin-operations-service.js';
-
 (function () {
   const db = window.vukaSupabase;
   const $ = (selector) => document.querySelector(selector);
