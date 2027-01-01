@@ -86,7 +86,7 @@ test('rejects non-HTTP endpoints and missing keys', () => {
     mode: 'development',
     env: { VITE_SUPABASE_URL: 'javascript:alert(1)', VITE_SUPABASE_KEY: 'key' },
     productionConfig,
-  }), /configuration is incomplete/);
+  }), /Local Supabase config is required/);
 
   assert.throws(() => createSupabaseRuntimeConfigPlugin({
     mode: 'development',
