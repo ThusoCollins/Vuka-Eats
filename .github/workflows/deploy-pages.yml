@@ -51,6 +51,8 @@ jobs:
         run: pnpm test:unit
 
       - name: Build all application pages
+        env:
+          VITE_DISTANCE_CHECKOUT_ENABLED: 'true'
         run: pnpm build
 
       - name: Verify published build contents
