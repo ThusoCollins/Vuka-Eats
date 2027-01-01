@@ -626,8 +626,8 @@ function isWithinLimpopoSearchBounds(latitude,longitude){
 function checkoutAddressSearchFocus(area,address){
  const value=String(area||'').toLowerCase();
  const searchText=String(address||'').toLowerCase();
- if(/(^|\\D)0950(\\D|$)/.test(value+' '+searchText)||value.includes('thohoyandou')||searchText.includes('thohoyandou'))return {latitude:-22.9456,longitude:30.4850};
- if(/(^|\\D)0952(\\D|$)/.test(value+' '+searchText)||value.includes('vuwani')||value.includes('tshino')||searchText.includes('vuwani')||searchText.includes('tshino'))return {latitude:-23.11768559,longitude:30.40396092};
+ if(/(^|\D)0950(\D|$)/.test(value+' '+searchText)||value.includes('thohoyandou')||searchText.includes('thohoyandou'))return {latitude:-22.9456,longitude:30.4850};
+ if(/(^|\D)0952(\D|$)/.test(value+' '+searchText)||value.includes('vuwani')||value.includes('tshino')||searchText.includes('vuwani')||searchText.includes('tshino'))return {latitude:-23.11768559,longitude:30.40396092};
  if(isWithinLimpopoSearchBounds(checkoutCoordinates.latitude,checkoutCoordinates.longitude)){
   return {latitude:checkoutCoordinates.latitude,longitude:checkoutCoordinates.longitude};
  }
@@ -665,7 +665,7 @@ async function searchCheckoutAddressSuggestions(){
    return (!country||country==='south africa')&&(!state||state==='limpopo')&&
     isWithinLimpopoSearchBounds(latitude,longitude);
   });
-  if(/edison\\s+nesengani/i.test(address)){
+  if(/edison\s+nesengani/i.test(address)){
    features.unshift({
     type:'Feature',
     properties:{name:'Edison Nesengani Secondary School',street:'Edison Nesengani Street',locality:'Tshino',city:'Vuwani',state:'Limpopo',postcode:'0952',country:'South Africa'},
