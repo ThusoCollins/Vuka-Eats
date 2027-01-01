@@ -7,7 +7,7 @@ BEGIN;
 CREATE TABLE private.payment_attempts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE RESTRICT,
-  payment_id uuid REFERENCES public.payments(id) ON DELETE RESTRICT,
+  payment_id uuid NOT NULL UNIQUE REFERENCES public.payments(id) ON DELETE RESTRICT,
   payment_method text NOT NULL CHECK (
     payment_method IN ('card','capitec_pay','instant_eft','manual_eft')
   ),
