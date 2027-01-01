@@ -610,7 +610,7 @@ async function openCheckout(mode='guest'){
  }
  const f=$('#checkoutForm');
  checkoutPinConfirmed=false;checkoutQuote=null;checkoutQuoteRequestVersion+=1;
- guestCheckoutToken=mode==='account'?null:(()=>{try{return sessionStorage.getItem(GUEST_CHECKOUT_TOKEN_KEY);}catch(e){return null;}})();
+ guestCheckoutToken=(!DISTANCE_CHECKOUT_ENABLED||mode==='account')?null:(()=>{try{return sessionStorage.getItem(GUEST_CHECKOUT_TOKEN_KEY);}catch(e){return null;}})();
  const savedAddressReady=!!(accountProfile?.address_line&&accountProfile?.delivery_area);
  checkoutCoordinates={latitude:accountProfile?.latitude??deliveryAddress?.latitude??null,longitude:accountProfile?.longitude??deliveryAddress?.longitude??null};
  invalidateCheckoutQuote(true);
