@@ -111,6 +111,10 @@ export function createDeliveryQuoteService({
   }
 
   async function resolveContext({ actor, storeId, addressId, destinationConfirmation, items }) {
+    if (!actor || typeof actor !== 'object'
+        || (typeof actor.userId !== 'string' && typeof actor.guestSessionId !== 'string')) {
+      throw new TypeError('A verified customer or guest checkout identity is required.');
+    }
     const storeKey = requireString(storeId, 'storeId');
     const store = await loadStore({ storeId: storeKey, actor });
     if (!store || store.id !== storeKey || store.isOrderable !== true
@@ -129,6 +133,7 @@ export function createDeliveryQuoteService({
       throw new Error('Confirm the delivery address and map pin before requesting a quote.');
     }
     const destinationPoint = requirePoint(destination.point, 'Customer delivery location');
+    requireString(destination.canonicalAddress, 'Confirmed delivery address');
 
     const basket = normalizeBasketLines(
       items,
@@ -185,7 +190,7 @@ export function createDeliveryQuoteService({
     });
     await repository.insertQuote({
       record,
-      actor,
+      actor: input.actor,
     });
 
     return Object.freeze({
