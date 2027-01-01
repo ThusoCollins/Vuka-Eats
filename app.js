@@ -731,6 +731,7 @@ async function placeCustomerOrder(event){
    node.hidden=false;node.classList.add('error');node.setAttribute('role','alert');
   }else if(String(err?.message||'').includes('DASH_CUSTOMER_ACCOUNT_REQUIRED')){
    await db.auth.signOut();
+   if(DISTANCE_CHECKOUT_ENABLED){checkoutQuote=null;checkoutPinConfirmed=false;checkoutFeeReady=false;}
    checkoutMessage('This account is registered for a Dash Express staff portal and cannot be used as a customer account. Your basket has been kept. Refresh the marketplace to continue as a guest, or sign in with a separate customer account.',true);
   }else{
    checkoutMessage(err.message||'We could not submit your order. Please try again.',true);
