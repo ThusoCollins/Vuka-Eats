@@ -29,8 +29,9 @@ test('injects local Supabase configuration before page scripts', () => {
     productionConfig,
   });
 
-  const result = plugin.transformIndexHtml.handler('<html><head></head><body></body></html>');
-  assert.equal(result.html, '');
+  const html = '<html><head></head><body></body></html>';
+  const result = plugin.transformIndexHtml.handler(html);
+  assert.equal(result.html, html);
   assert.equal(result.tags[0].injectTo, 'head-prepend');
   assert.match(result.tags[0].children, /http:\/\/127\.0\.0\.1:54321/);
   assert.match(result.tags[0].children, /local-anon-key/);
