@@ -33,3 +33,12 @@ Order, payment, refund, delivery, store availability and payout state transition
 ## Current limitations
 
 Most page controllers still mix DOM rendering, user interaction and workflow coordination. The customer account, order-tracking, driver, merchant and administrator pages now delegate Supabase data access to domain services. The remaining work is to extend integration and end-to-end coverage, reconcile database migration history, and progressively remove legacy build dependencies. SQL files remain at the repository root until their actual production application history is reconciled.
+
+## Target architecture
+
+The proposed target is a modular monolith on the existing Supabase/PostgreSQL platform. The architecture decision and migration plan are documented in:
+
+- [Target architecture](architecture/target-architecture.md)
+- [ADR 0001: Modular monolith](architecture/decisions/0001-modular-monolith.md)
+
+The target is deliberately distinct from the current implementation. In particular, the existing browser-side Supabase client and extracted data-access services are transitional; they do not yet provide a complete trusted application boundary. The target document records verified current-state observations, domain ownership, browser/server responsibilities, transaction and idempotency requirements, event-processing rules, migration sequence and acceptance gates.
