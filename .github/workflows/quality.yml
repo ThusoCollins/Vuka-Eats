@@ -1,0 +1,99 @@
+name: Repository quality checks
+
+on:
+  push:
+    branches:
+      - main
+      - "engineering/**"
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-quality:
+    name: Static integrity and production build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.8.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check the delivery checkout Edge Function
+        run: deno check supabase/functions/delivery-checkout/index.ts
+
+      - name: Check HTML references and JavaScript syntax
+        run: pnpm check
+
+      - name: Run unit tests
+        run: pnpm test:unit
+
+      - name: Build all application pages
+        run: pnpm build
+
+      - name: Verify published build contents
+        run: pnpm check:build
+
+  local-database-baseline:
+    if: github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/engineering/')
+    name: Rebuild local Supabase schema and run database tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.8.0
+
+      - name: Start isolated local Supabase stack
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          for attempt in 1 2 3; do
+            supabase stop --no-backup >/dev/null 2>&1 || true
+            if supabase start -x studio,edge-runtime,logflare,vector,analytics,realtime,mailpit,imgproxy; then
+              exit 0
+            fi
+            supabase stop --no-backup >/dev/null 2>&1 || true
+            if [[ "$attempt" -lt 3 ]]; then
+              sleep "$((attempt * 10))"
+            fi
+          done
+          printf '%s\\n' "Could not start the isolated Supabase stack after three attempts." >&2
+          exit 1
+
+      - name: Rebuild database from migrations
+        run: supabase db reset
+
+      - name: Run database regression tests
+        run: supabase test db
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop --no-backup

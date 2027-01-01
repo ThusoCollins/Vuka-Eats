@@ -1,0 +1,47 @@
+{
+  "project_id": "dash-express-local",
+  "api": {
+    "max_rows": 1000
+  },
+  "db": {
+    "major_version": 17,
+    "seed": {
+      "enabled": true,
+      "sql_paths": ["./seed.sql"]
+    }
+  },
+  "auth": {
+    "site_url": "http://localhost:5173",
+    "additional_redirect_urls": [
+      "http://localhost:5173",
+      "http://127.0.0.1:5173"
+    ]
+  },
+  "functions": {
+    "delivery-checkout": {
+      "verify_jwt": false
+    }
+  },
+  "storage": {
+    "buckets": {
+      "driver-documents": {
+        "public": false,
+        "file_size_limit": "10MiB",
+        "allowed_mime_types": [
+          "application/pdf",
+          "image/jpeg",
+          "image/png"
+        ]
+      },
+      "merchant-product-images": {
+        "public": true,
+        "file_size_limit": "5MiB",
+        "allowed_mime_types": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ]
+      }
+    }
+  }
+}

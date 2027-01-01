@@ -1,24 +1,65 @@
-# Dash Express Driver Dashboard
+# Dash Express
 
-A responsive front-end prototype for the Dash Express driver portal.
+Dash Express is a local food-delivery marketplace connecting customers with food vendors, merchants and delivery drivers.
 
-## Run locally
+## Application
 
-Keep `driver.html`, `driver.css`, and `driver.js` in the same folder. Open `driver.html` in a modern browser, or publish the files through GitHub Pages.
+The repository uses a static multi-page frontend with Supabase-backed authentication, data and workflow operations. The primary customer marketplace entry point is `index.html`. Merchant, driver, customer-account and administrative workflows are provided by their respective HTML pages. Customer, merchant, driver and all administrator page controllers now live in domain modules under `src/modules/`, with tested data-access services and unchanged public page URLs. Financial operations, application reviews, store verification and delivery-area administration use dedicated domain services.
 
-## Included in this prototype
+## Development
 
-- Driver availability toggle
-- Sample delivery assignments
-- Accept and decline controls
-- Delivery progression: accepted, collected, on the way, delivered
-- Delivery confirmation note
-- Delivery history and estimated demo earnings
-- Editable demo driver and vehicle profile
-- Local browser persistence using localStorage
+Requirements:
+- Node.js 22 or later.
+- pnpm 10.8.1 or a compatible pnpm 10 release.
 
-## Important limitations
+Install the locked dependencies:
 
-This is a front-end demonstration. It does not authenticate drivers, assign real orders, verify a driver's identity, share live GPS location, process payments, or store proof of delivery on a server. Data is stored only in the browser on the device used for testing. The sample assignments and fees are fictional test data.
+```sh
+pnpm install --frozen-lockfile
+```
 
-For integration, copy `driver.html`, `driver.css`, and `driver.js` into the root of the existing static website repository. The driver page will then be available at `/driver.html` on the deployed site. The existing customer and merchant files are not included in this package because they were not available in the current working session.
+Run the repository checks and unit tests:
+
+```sh
+pnpm check
+pnpm test:unit
+```
+
+Run the local Supabase stack first, then configure the browser client:
+
+```sh
+supabase start
+supabase status
+```
+
+Copy `.env.example` to `.env.local` and set the local API URL and local anon/publishable key printed by Supabase. The development server intentionally refuses to start without these local values; it will not silently connect to production.
+
+Then run the Vite development server:
+
+```sh
+pnpm dev
+```
+
+The local database is not yet a faithful production schema copy. See [Supabase local development and migration safety](supabase/README.md) before testing database-backed workflows. A normal production build uses the existing hosted project configuration unless explicit build environment values override it; do not use `pnpm preview` for local database testing.
+
+Build and verify all application pages:
+
+```sh
+pnpm build
+pnpm check:build
+```
+
+The Vite build and the GitHub Pages publishing mechanism must be treated as separate until the deployment workflow is deliberately standardised. Do not assume that a successful static-site deployment validates the Supabase-backed application.
+
+## Engineering documentation
+
+- [Application inventory and migration sequence](docs/application-inventory.md)
+- [Architecture and boundaries](docs/architecture.md)
+- [Quality, release and load-testing policy](docs/quality-and-release.md)
+- [Database migration policy](docs/database-migrations.md)
+
+## Security and production readiness
+
+Never commit service-role keys, database passwords, access tokens or other secrets. Browser-side Supabase credentials must be limited to the intended public key and protected by correctly configured Row Level Security and database grants.
+
+Automated repository checks do not replace production database verification, role/permission review, end-to-end workflow testing or load testing.
