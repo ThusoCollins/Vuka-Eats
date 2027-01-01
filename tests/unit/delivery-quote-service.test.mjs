@@ -23,6 +23,7 @@ const policy = {
   version: 'distance-v1',
   baseFeeCents: 1200,
   perKmRateCents: 500,
+  serviceFeeCents: 1000,
   minimumFeeCents: 0,
   maximumFeeCents: null,
   billingIncrementMeters: 1000,
@@ -106,7 +107,9 @@ test('creates and persists a server-priced quote using confirmed, verified locat
   assert.equal(fixture.insertCount, 1);
   assert.equal(result.subtotalCents, 5000);
   assert.equal(result.deliveryFeeCents, 4700);
-  assert.equal(result.totalCents, 9700);
+  assert.equal(result.serviceFeeCents, 1000);
+  assert.equal(result.totalCents, 10700);
+  assert.equal(fixture.quoteRecord.quote.routeDurationSeconds, 900);
   assert.equal(result.routeDistanceMeters, 6100);
   assert.ok(result.quoteId);
   assert.equal(fixture.calls.routes, 1);
@@ -139,9 +142,13 @@ test('rejects a basket when a product price, store, stock or availability is inv
   }
 });
 
-test('refuses missing verified identity and missing confirmed destination text', async () => {
+test('rejects ambiguous actor identities and missing confirmed destination text', async () => {
   const fixture = makeService();
-  await assert.rejects(() => fixture.service.quote({ ...request, actor: null }), /verified customer or guest/);
+  await assert.rejects(() => fixture.service.quote({ ...request, actor: null }), /Exactly one verified/);
+  await assert.rejects(() => fixture.service.quote({
+    ...request,
+    actor: { userId: 'customer-test-001', guestSessionId: 'guest-test-001' },
+  }), /Exactly one verified/);
 
   const noAddress = makeService({
     loadDestination: async () => ({ ...destination, canonicalAddress: '' }),
