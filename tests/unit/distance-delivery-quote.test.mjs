@@ -132,5 +132,6 @@ test('rejects distance calculations that exceed safe integer money or distance b
     ...baseQuote,
     routeDistanceMeters: Number.MAX_SAFE_INTEGER,
     billingIncrementMeters: 1,
+    perKmRateCents: Number.MAX_SAFE_INTEGER,
   }), /safe integer range/);
 });
