@@ -51,7 +51,7 @@ async function loadMerchant(currentUser){
  user=currentUser;
  let account=null;
  try{account=await merchantService.getUserAccount(user.id);}catch{}
- if(accountError||!account||account.is_active!==true||!['merchant_owner','merchant_staff'].includes(account.role)){
+ if(!account||account.is_active!==true||!['merchant_owner','merchant_staff'].includes(account.role)){
   await db.auth.signOut();
   user=null;
   showLogin('This Dash Express staff account is suspended or is not authorised for merchant access. Contact platform administration if you believe this is an error.',true);
