@@ -26,6 +26,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     root: projectRoot,
+    base: mode === 'production' ? '/Vuka-Eats/' : '/',
     publicDir: false,
     plugins: [
       createSupabaseRuntimeConfigPlugin({
