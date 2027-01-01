@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import { createSupabaseRuntimeConfigPlugin } from '../../scripts/vite-supabase-runtime-config.mjs';
@@ -105,4 +106,16 @@ test('rejects non-HTTP endpoints and missing keys', () => {
     env: { VITE_SUPABASE_URL: 'http://localhost:54321' },
     productionConfig,
   }), /Local Supabase config is required/);
+});
+
+
+test('local Supabase config is isolated and matches the live PostgreSQL major version', async () => {
+  const source = await readFile(new URL('../../supabase/config.jsonc', import.meta.url), 'utf8');
+  const config = JSON.parse(source);
+
+  assert.equal(config.project_id, 'dash-express-local');
+  assert.equal(config.db.major_version, 17);
+  assert.equal(config.db.seed.enabled, false);
+  assert.equal(config.auth.site_url, 'http://localhost:5173');
+  assert.ok(config.auth.additional_redirect_urls.includes('http://127.0.0.1:5173'));
 });
