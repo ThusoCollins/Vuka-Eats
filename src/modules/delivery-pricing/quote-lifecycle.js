@@ -22,6 +22,20 @@ function requireTimestamp(value, field) {
   return value;
 }
 
+function isValidQuoteSnapshot(quote, policyVersion) {
+  if (!quote || typeof quote !== 'object'
+      || quote.pricingPolicyVersion !== policyVersion
+      || typeof quote.routeProvider !== 'string' || !quote.routeProvider.trim()
+      || !Number.isSafeInteger(quote.routeDistanceMeters) || quote.routeDistanceMeters <= 0
+      || !Number.isSafeInteger(quote.routeDurationSeconds) || quote.routeDurationSeconds <= 0) {
+    return false;
+  }
+  const amounts = [quote.subtotalCents, quote.deliveryFeeCents, quote.serviceFeeCents, quote.totalCents];
+  if (!amounts.every(value => Number.isSafeInteger(value) && value >= 0)) return false;
+  return quote.totalCents === quote.subtotalCents + quote.deliveryFeeCents + quote.serviceFeeCents
+    && Number.isSafeInteger(quote.totalCents);
+}
+
 export class DeliveryQuoteError extends Error {
   constructor(code, message) {
     super(message);
@@ -54,11 +68,7 @@ export function createDeliveryQuoteRecord({
   if (!Number.isSafeInteger(ttlMs) || ttlMs <= 0 || ttlMs > MAX_QUOTE_TTL_MS) {
     throw new RangeError(`ttlMs must be between 1 and ${MAX_QUOTE_TTL_MS}.`);
   }
-  if (!quote || typeof quote !== 'object'
-      || !Number.isSafeInteger(quote.deliveryFeeCents) || quote.deliveryFeeCents < 0
-      || !Number.isSafeInteger(quote.subtotalCents) || quote.subtotalCents < 0
-      || !Number.isSafeInteger(quote.totalCents) || quote.totalCents < 0
-      || quote.pricingPolicyVersion !== policy) {
+  if (!isValidQuoteSnapshot(quote, policy)) {
     throw new TypeError('A valid server-calculated quote using the selected pricing policy is required.');
   }
 
@@ -116,7 +126,7 @@ export function getUsableDeliveryQuote(record, {
       'The store, delivery destination, basket or pricing policy changed. Request a new quote.',
     );
   }
-  if (!record.quote || record.quote.pricingPolicyVersion !== record.pricingPolicyVersion) {
+  if (!isValidQuoteSnapshot(record.quote, record.pricingPolicyVersion)) {
     throw new DeliveryQuoteError('QUOTE_INVALID', 'The stored delivery quote is invalid.');
   }
 
