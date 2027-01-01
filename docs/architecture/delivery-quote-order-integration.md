@@ -2,9 +2,11 @@
 
 ## Status
 
-The server-side quote orchestration and domain tests are implemented. The production persistence adapter, database migration, Edge Function deployment and checkout cutover are not implemented. The current production checkout still uses the legacy area-fee RPCs.
+The server-side quote orchestration, Supabase persistence migration, server-only read RPCs, trusted `delivery-checkout` Edge Function and browser quote/order integration are implemented in the working branch. The Edge Function and migrations have not been deployed to the live Supabase project.
 
-This document defines the contract that must be implemented before the new service can handle live orders.
+The checkout cutover is protected by the explicit build-time flag `VITE_DISTANCE_CHECKOUT_ENABLED`, which defaults to `false`. With the flag disabled, the existing area-fee quote and manual-EFT order RPC remain active. The flag must not be enabled in a release until the reviewed production schema migration, verified pickup locations, active pricing policy, routing endpoint, Edge Function secrets/deployment and integration tests are complete.
+
+This is a controlled migration path. The legacy checkout remains available until the new server-side route is proven operational; the new path does not silently fall back to area-based fees if distance pricing is enabled and fails.
 
 ## Trust boundaries
 
