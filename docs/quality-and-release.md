@@ -4,7 +4,7 @@
 
 The repository quality workflow:
 - checks local HTML references and JavaScript syntax;
-- runs Node.js unit tests for shared utilities, customer-account RPCs and order-tracking RPC contracts;
+- runs Node.js unit tests for shared utilities, customer-account, order-tracking and driver service contracts;
 - builds all root-level HTML pages as separate Vite entry points;
 - verifies that expected frontend assets are present in the build output; and
 - rejects SQL and documentation files in the frontend build output.
