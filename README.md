@@ -4,7 +4,7 @@ Dash Express is a local food-delivery marketplace connecting customers with food
 
 ## Application
 
-The repository currently uses a static multi-page frontend with Supabase-backed authentication, data and workflow operations. The primary customer marketplace entry point is `index.html`. Merchant, driver, customer-account and administrative workflows are provided by their respective HTML pages.
+The repository currently uses a static multi-page frontend with Supabase-backed authentication, data and workflow operations. The primary customer marketplace entry point is `index.html`. Merchant, driver, customer-account and administrative workflows are provided by their respective HTML pages. The customer-account page is the first domain being migrated to tested shared utilities and a dedicated data-access service; the other portals remain on their existing controllers during the gradual transition.
 
 ## Development
 
