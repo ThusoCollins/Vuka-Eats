@@ -15,7 +15,7 @@ The Vite build treats every root-level HTML page as a separate entry point. Exis
 | Entry point | Current controller | Responsibility |
 | --- | --- | --- |
 | `index.html` | `app.js` | Marketplace discovery, delivery-area selection, basket and checkout |
-| `customer-account.html` | `customer-account.js` (ES module) | Customer authentication, profile, order history and updates |
+| `customer-account.html` | `src/modules/customers/customer-account-page.js` | Customer authentication, profile, order history and updates |
 | `track-order.html` | `track-order.js` | Guest order tracking, delivery PIN display and eligible cancellation requests |
 
 ### Merchant pages
