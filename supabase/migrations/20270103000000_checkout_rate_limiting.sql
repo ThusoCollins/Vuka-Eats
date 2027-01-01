@@ -39,23 +39,23 @@ BEGIN
     RAISE EXCEPTION 'Invalid checkout rate-limit parameters.';
   END IF;
 
-  INSERT INTO private.checkout_rate_limits(
+  INSERT INTO private.checkout_rate_limits AS current_limits(
     key_hash,window_started_at,request_count,updated_at
   ) VALUES (
     p_key_hash,v_now,1,v_now
   )
   ON CONFLICT (key_hash) DO UPDATE SET
     window_started_at = CASE
-      WHEN private.checkout_rate_limits.window_started_at
+      WHEN current_limits.window_started_at
         + (p_window_seconds * interval '1 second') <= v_now
       THEN v_now
-      ELSE private.checkout_rate_limits.window_started_at
+      ELSE current_limits.window_started_at
     END,
     request_count = CASE
-      WHEN private.checkout_rate_limits.window_started_at
+      WHEN current_limits.window_started_at
         + (p_window_seconds * interval '1 second') <= v_now
       THEN 1
-      ELSE private.checkout_rate_limits.request_count + 1
+      ELSE current_limits.request_count + 1
     END,
     updated_at = v_now
   RETURNING request_count INTO v_request_count;
