@@ -2,9 +2,9 @@
 
 ## Current architecture
 
-Dash Express is currently a static multi-page web application. Customer, merchant, driver and administrative pages are separate HTML entry points. Browser-side JavaScript provides page behaviour and calls Supabase through the shared client configuration. Supabase is responsible for authentication, persistent data, database functions and access control.
+Dash Express is a static multi-page web application. Customer, merchant, driver and administrative pages are separate HTML entry points. Browser-side JavaScript provides page behaviour and calls Supabase through the shared client configuration. Supabase is responsible for authentication, persistent data, database functions and access control.
 
-This document describes the intended boundaries without claiming that the current codebase has already been refactored into these directories.
+The repository is being migrated progressively. The customer-account controller is the first page controller to import a tested shared utility module from `src/shared/utilities`. Other page controllers remain in their existing locations until their dependencies and runtime behaviour can be migrated safely.
 
 ## Architectural boundaries
 
@@ -32,4 +32,4 @@ Order, payment, refund, delivery, store availability and payout state transition
 
 ## Current limitations
 
-The repository still contains many root-level page assets and SQL files. The current static layout is retained to avoid breaking GitHub Pages URLs. Moving files into the proposed long-term directory structure is a separate migration requiring reference updates and deployed-route verification.
+Most page controllers still mix DOM rendering, user interaction, Supabase queries and workflow coordination. The next architectural stage is to separate data access and business operations from page rendering, starting with a low-risk domain and retaining the existing pages as compatibility entry points. SQL files remain at the repository root until their actual production application history is reconciled.
