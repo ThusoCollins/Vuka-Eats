@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT plan(19);
+SELECT plan(25);
 
 SELECT is((SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r'), 38, 'production baseline creates all 38 public tables');
 SELECT is((SELECT count(*)::int FROM pg_constraint c JOIN pg_class r ON r.oid=c.conrelid JOIN pg_namespace n ON n.oid=r.relnamespace WHERE n.nspname IN ('public','private')), 204, 'production baseline restores all 204 application constraints');
@@ -21,9 +21,6 @@ SELECT is((SELECT count(*)::int FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pr
 SELECT ok(NOT has_function_privilege('anon', 'private.is_admin()', 'EXECUTE'), 'private authorization helpers are not executable by anon');
 
 SELECT ok(has_function_privilege('anon', 'public.get_customer_order_status(uuid)', 'EXECUTE'), 'guest order tracking RPC remains callable by anon');
-SELECT diag('anon inherits authenticated=' || pg_has_role('anon', 'authenticated', 'MEMBER')::text);
-SELECT diag('anon inherits service_role=' || pg_has_role('anon', 'service_role', 'MEMBER')::text);
-SELECT diag('admin_list_staff_accounts ACL=' || (SELECT coalesce(proacl::text, 'NULL') FROM pg_proc WHERE oid='public.admin_list_staff_accounts()'::regprocedure));
 SELECT ok(NOT EXISTS (
   SELECT 1
   FROM pg_proc p
@@ -34,6 +31,18 @@ SELECT ok(NOT EXISTS (
     AND (a.grantee=0 OR r.rolname='anon')
 ), 'administrator RPC has no direct anon or PUBLIC EXECUTE grant');
 SELECT ok(NOT has_function_privilege('anon', 'public.admin_list_staff_accounts()', 'EXECUTE'), 'administrator RPC is not executable by anon');
+
+SELECT ok(has_function_privilege('anon', 'public.enforce_order_delivery_radius()', 'EXECUTE'), 'legacy trigger-only function retains its observed PUBLIC execute ACL');
+
+CREATE TABLE public.__baseline_acl_probe(id integer);
+CREATE FUNCTION public.__baseline_function_acl_probe() RETURNS integer LANGUAGE sql AS $ SELECT 1 $;
+SELECT ok(NOT has_table_privilege('anon', 'public.__baseline_acl_probe', 'SELECT'), 'new public tables do not inherit broad local SELECT grants');
+SELECT ok(has_table_privilege('anon', 'public.__baseline_acl_probe', 'TRUNCATE'), 'new public tables retain the production TRUNCATE default ACL');
+SELECT ok(NOT has_function_privilege('anon', 'public.__baseline_function_acl_probe()', 'EXECUTE'), 'new public functions default to owner-only execution');
+SELECT ok(NOT pg_has_role('anon', 'authenticated', 'MEMBER'), 'anon is not a member of authenticated');
+SELECT ok(NOT pg_has_role('anon', 'service_role', 'MEMBER'), 'anon is not a member of service_role');
+DROP FUNCTION public.__baseline_function_acl_probe();
+DROP TABLE public.__baseline_acl_probe;
 
 SELECT * FROM finish();
 ROLLBACK;
