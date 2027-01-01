@@ -40,7 +40,7 @@ Then run the Vite development server:
 pnpm dev
 ```
 
-The local database is not yet a faithful production schema copy. See [Supabase local development and migration safety](supabase/README.md) before testing database-backed workflows.
+The local database is not yet a faithful production schema copy. See [Supabase local development and migration safety](supabase/README.md) before testing database-backed workflows. A normal production build uses the existing hosted project configuration unless explicit build environment values override it; do not use `pnpm preview` for local database testing.
 
 Build and verify all application pages:
 
