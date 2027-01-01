@@ -8,12 +8,15 @@ Dash Express uses Supabase for its database and backend services. The existing h
 - Historical SQL files remain at the repository root and are not a safe migration sequence.
 - A read-only production audit is recorded in [docs/database-audit-2027-01-01.md](../docs/database-audit-2027-01-01.md).
 - Generated public-schema TypeScript definitions are in [src/integrations/supabase/database.types.ts](../src/integrations/supabase/database.types.ts).
-- `config.jsonc` configures a local PostgreSQL 17 stack, disables seeding, and mirrors the two production Storage bucket definitions.
+- `config.jsonc` configures a local PostgreSQL 17 stack, disables seeding, mirrors the two production Storage bucket definitions and disables JWT gateway verification for the manually authenticated guest-capable checkout Edge Function.
 - `migrations/20270101000000_production_schema_baseline.sql` is a schema-only baseline generated from live PostgreSQL catalogs. It recreates application tables, constraints, indexes, enums, functions, triggers, grants, default privileges and RLS policies, including the custom Auth trigger and Storage object policies. It contains no production rows or uploaded files.
 - `tests/production_schema_baseline.test.sql` checks the restored object counts and Storage bucket configuration with pgTAP.
-- `migrations/20270101170000_distance_quote_atomic_eft_orders.sql` adds private versioned delivery pricing, separately verified store pickup locations, hashed guest checkout capabilities, short-lived quote persistence, immutable order delivery snapshots and a quote-locked EFT order transaction. It adds no active pricing policy; commercial base/per-kilometre rates must be approved before quoting can be enabled.
+- The quote schema and atomic-order integration tests bring the current local database suite to 91 pgTAP assertions. CI also runs the JavaScript unit suite, Vite production build and Deno type-check for the checkout Edge Function.
+- `migrations/20270101170000_distance_quote_atomic_eft_orders.sql` adds private versioned delivery pricing, separately verified store pickup locations, hashed guest checkout capabilities, short-lived quote persistence, immutable order delivery snapshots and a quote-locked EFT order transaction.
+- `migrations/20270102000000_delivery_quote_server_read_apis.sql` adds service-role-only read APIs and enforces pickup-location version consistency when quotes are created and consumed.
+- `functions/delivery-checkout/index.ts` implements the server-side quote and atomic order adapter. The marketplace checkout is connected to it behind `VITE_DISTANCE_CHECKOUT_ENABLED`, which defaults to `false`; the legacy area-fee/EFT path remains active until a production cutover is approved.
 - Existing legacy store coordinates are intentionally not trusted for distance quotes. Pickup locations are stored separately in `private.verified_store_locations`; no production locations are copied or marked verified.
-- The quote persistence and order-placement RPCs are service-role-only. They are not yet wired to a deployed Edge Function or customer checkout UI; do not enable production quoting until that integration and its end-to-end tests are complete.
+- The active production project has not received these migrations or the Edge Function. No commercial pricing policy or routing endpoint has been selected or activated.
 - The baseline is for a fresh local stack only. Never push it to the existing production project, where these objects already exist.
 
 ## Production-derived local schema baseline
@@ -70,6 +73,31 @@ supabase stop
 ```
 
 Do not copy production customer, address, order, payment, identity, driver-document or merchant-document data into local development. Use synthetic fixtures only.
+
+## Distance checkout local testing
+
+Distance checkout is disabled by default. Do not enable it in a production build until the production migration, active commercial policy, verified store pickup locations, routing provider, Edge Function deployment/secrets and release smoke tests are complete.
+
+For a local-only test:
+
+1. Start the local stack and complete the baseline migrations.
+2. Create only synthetic local store, merchant, product, delivery-area and verified-pickup fixtures. The pgTAP integration test creates temporary fixtures inside its transaction; those fixtures are rolled back and are not a persistent marketplace seed.
+3. Configure an OSRM-compatible routing endpoint in an ignored local file at `supabase/functions/.env.local`:
+
+```dotenv
+OSRM_ROUTING_BASE_URL=https://your-approved-osrm-compatible-endpoint
+DASH_EXPRESS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+```
+
+4. Serve the Edge Function locally:
+
+```sh
+supabase functions serve delivery-checkout --env-file supabase/functions/.env.local
+```
+
+5. In the root `.env.local`, set `VITE_DISTANCE_CHECKOUT_ENABLED=true`, restart Vite and test the explicit pin-confirmation and quote/order flow. Remove or set the flag to `false` when finished.
+
+The Supabase CLI supplies the local Supabase URL and service credentials to the local function runtime. The function requires `OSRM_ROUTING_BASE_URL`; it deliberately has no default public routing endpoint. Check provider terms, rate limits and reliability before choosing an endpoint. Do not use a public demo router as an assumed production service. Never commit `.env.local`, `supabase/functions/.env.local`, service-role credentials or guest capability tokens.
 
 ## Remote safety
 
