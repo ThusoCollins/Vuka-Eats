@@ -15,9 +15,9 @@ function queryBuilder(result, calls) {
   return builder;
 }
 
-function fakeClient({ data = null, error = null } = {}) {
+function fakeClient({ data = null, error = null, count = null } = {}) {
   const calls = [];
-  const result = { data, error };
+  const result = { data, error, count };
   const client = {
     calls,
     from(table) {
@@ -112,4 +112,54 @@ test('merchant service propagates Supabase errors', async () => {
   const client = fakeClient({ error });
   await assert.rejects(createMerchantService(client).getStoreOrders('store-1'), error);
   await assert.rejects(createMerchantService(client).getUserAccount('user-1'), error);
+});
+
+test('merchant onboarding reads applications and store limits using existing queries', async () => {
+  const merchants = fakeClient({ data: [
+    { id: 'm1', verification_status: 'approved' },
+    { id: 'm2', verification_status: 'pending' },
+  ] });
+  const service = createMerchantService(merchants);
+  assert.deepEqual(await service.getMerchantApplications('user-1'), [
+    { id: 'm1', verification_status: 'approved' },
+    { id: 'm2', verification_status: 'pending' },
+  ]);
+  assert.deepEqual(merchants.calls, [
+    ['from', 'merchants'],
+    ['select', 'id,verification_status'],
+    ['eq', 'owner_user_id', 'user-1'],
+  ]);
+
+  const stores = fakeClient({ count: 2 });
+  assert.equal(await createMerchantService(stores).getOwnedStoreCount(['m1', 'm2']), 2);
+  assert.deepEqual(stores.calls, [
+    ['from', 'stores'],
+    ['select', 'id', { count: 'exact', head: true }],
+    ['in', 'merchant_id', ['m1', 'm2']],
+  ]);
+});
+
+test('merchant onboarding loads only the latest pending application and submits through the service', async () => {
+  const application = { id: 'app-1', business_name: 'Test Foods' };
+  const pending = fakeClient({ data: [application] });
+  assert.deepEqual(
+    await createMerchantService(pending).getPendingMerchantApplication('user-1'),
+    application,
+  );
+  assert.deepEqual(pending.calls, [
+    ['from', 'merchant_applications'],
+    ['select', 'id,business_name,application_status,review_notes,submitted_at,merchant_id,store_id'],
+    ['eq', 'user_id', 'user-1'],
+    ['in', 'application_status', ['pending', 'under_review']],
+    ['order', 'submitted_at', { ascending: false }],
+    ['limit', 1],
+  ]);
+
+  const submitted = fakeClient({ data: null });
+  const payload = { user_id: 'user-1', business_name: 'Test Foods' };
+  await createMerchantService(submitted).submitMerchantApplication(payload);
+  assert.deepEqual(submitted.calls, [
+    ['from', 'merchant_applications'],
+    ['insert', payload],
+  ]);
 });
