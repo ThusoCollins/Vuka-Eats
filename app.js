@@ -706,7 +706,7 @@ async function placeCustomerOrder(event){
     p_customer_email:customerEmail,
     p_address_line:streetAddress+(gateNumber?', Gate/Unit: '+gateNumber:''),
     p_delivery_area:destination.deliveryArea,
-    p_delivery_instructions:destination.deliveryInstructions,
+    p_delivery_instructions:String(fd.get('deliveryInstructions')||'').trim()||null,
     p_latitude:checkoutCoordinates.latitude,
     p_longitude:checkoutCoordinates.longitude,
     p_items:items,
