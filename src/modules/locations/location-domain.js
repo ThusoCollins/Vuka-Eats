@@ -85,6 +85,8 @@ export function parseCoordinatePair(latitude, longitude) {
 export function isValidCoordinatePair(point) {
   if (!point || point.latitude === null || point.latitude === undefined
       || point.longitude === null || point.longitude === undefined
+      || !['number', 'string'].includes(typeof point.latitude)
+      || !['number', 'string'].includes(typeof point.longitude)
       || String(point.latitude).trim() === '' || String(point.longitude).trim() === '') return false;
   return Number.isFinite(Number(point.latitude))
     && Number.isFinite(Number(point.longitude))
