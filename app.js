@@ -465,9 +465,9 @@ async function loadCheckoutDeliveryFee(subtotal=cart.reduce((sum,item)=>sum+item
   $('#checkoutTotal').textContent=money(Number(result.totalCents)/100);
   const distanceKm=(Number(result.routeDistanceMeters)/1000).toFixed(1);
   const routeMinutes=Math.max(1,Math.round(Number(result.routeDurationSeconds)/60));
-  $('#checkoutRouteDistance').textContent='Road route: '+distanceKm+' km · approximately '+routeMinutes+' minutes';
+  $('#checkoutRouteDistance').textContent='Driving distance: '+distanceKm+' km · about '+routeMinutes+' min';
   checkoutFeeReady=true;
-  confirmButton.disabled=false;confirmButton.textContent='Recalculate road-distance fee';
+  confirmButton.disabled=false;confirmButton.textContent='Update delivery fee';
   button.disabled=!(checkoutFeeReady&&checkoutBankReady);
   checkoutMessage('Delivery fee calculated from the driving route. Review the total before placing your order.');
  }catch(error){
@@ -533,7 +533,7 @@ function invalidateCheckoutQuote(clearPinConfirmation=true){
 function setCheckoutMapCoordinates(lat,lng,pan=true){
  checkoutCoordinates={latitude:Number(lat),longitude:Number(lng)};
  if(DISTANCE_CHECKOUT_ENABLED)invalidateCheckoutQuote(true);
- $('#checkoutMapStatus').textContent='Delivery pin: '+Number(lat).toFixed(6)+', '+Number(lng).toFixed(6)+'. You can drag the marker or tap the map to adjust it.';
+ $('#checkoutMapStatus').textContent='Delivery point selected. Approximate location is fine — drag the pin or tap the map to adjust it.';
  if(window.L){
   const point=[Number(lat),Number(lng)];
   if(!checkoutMap){
@@ -551,7 +551,8 @@ function initCheckoutMap(){
  if(!window.L)return;
  const has=checkoutCoordinates.latitude!=null&&checkoutCoordinates.longitude!=null;
  if(!checkoutMap){
-  checkoutMap=L.map('checkoutDeliveryMap').setView(has?[checkoutCoordinates.latitude,checkoutCoordinates.longitude]:[-29,24],has?16:5);
+  const areaFallback=deliveryAddress?.latitude!=null&&deliveryAddress?.longitude!=null?[deliveryAddress.latitude,deliveryAddress.longitude]:[-23.0,30.4];
+  checkoutMap=L.map('checkoutDeliveryMap').setView(has?[checkoutCoordinates.latitude,checkoutCoordinates.longitude]:areaFallback,has?16:12);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(checkoutMap);
   checkoutMap.on('click',e=>setCheckoutMapCoordinates(e.latlng.lat,e.latlng.lng));
  }
@@ -574,19 +575,20 @@ function useCheckoutGps(){
 }
 async function geocodeCheckoutAddress(){
  const address=$('#checkoutAddressLine').value.trim(),area=$('#checkoutArea').value.trim();
- if(address.length<4){$('#checkoutMapStatus').textContent='Enter a street address or identifiable landmark first.';return;}
- const button=$('#checkoutFindAddress');button.disabled=true;$('#checkoutMapStatus').textContent='Looking up the address on OpenStreetMap…';
+ if(!address&&!area){$('#checkoutMapStatus').textContent='Enter an area, street, village or nearby landmark to search. You can also place the pin directly on the map.';return;}
+ const button=$('#checkoutFindAddress');button.disabled=true;$('#checkoutMapStatus').textContent='Searching for a nearby map location…';
  try{
   const query=[address,area,'South Africa'].filter(Boolean).join(', ');
   const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&q='+encodeURIComponent(query);
   const response=await fetch(url,{headers:{'Accept':'application/json'}});
   if(!response.ok)throw new Error('The map address service is temporarily unavailable.');
   const results=await response.json();
-  if(!results.length)throw new Error('No matching map location was found. Try adding a village, street name or nearby landmark, or place the pin manually.');
+  if(!results.length){$('#checkoutMapStatus').textContent='No exact map match. Your written address is still valid — move the map to the delivery point and tap to drop a pin.';return;}
   const match=results[0];
+  if(!Number.isFinite(Number(match.lat))||!Number.isFinite(Number(match.lon)))throw new Error('The map result did not contain usable coordinates.');
   setCheckoutMapCoordinates(Number(match.lat),Number(match.lon));
-  $('#checkoutMapStatus').textContent='Address matched: '+(match.display_name||query)+'. Verify the pin before placing your order.';
- }catch(error){$('#checkoutMapStatus').textContent=error.message||'Could not find this address on the map.';}
+  $('#checkoutMapStatus').textContent='Approximate map match found. Check the pin position; your written address does not need to match the map label.';
+ }catch(error){$('#checkoutMapStatus').textContent=(error.message||'Could not search the map.')+' You can still place the pin manually.';}
  finally{button.disabled=false;}
 }
 async function openCheckout(mode='guest'){
@@ -753,8 +755,14 @@ function updateCartLocation(){const label=$('#cartLocation');if(label)label.text
 function openCart(){$('#overlay').hidden=false;$('#cartDrawer').classList.add('open');$('#cartDrawer').setAttribute('aria-hidden','false');document.body.classList.add('cart-open');updateCartLocation();$('#closeCart').focus();}
 function closeCart(){$('#overlay').hidden=true;$('#cartDrawer').classList.remove('open');$('#cartDrawer').setAttribute('aria-hidden','true');document.body.classList.remove('cart-open');const focusTarget=$('#floatingBasketButton')||$('#openCart');focusTarget.focus();}
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('#cartDrawer').classList.contains('open'))closeCart();});
-$('#checkoutAddressLine').addEventListener('input',()=>{clearCheckoutMapPin();$('#checkoutMapStatus').textContent='Address changed. Find it on the map or add a new GPS pin.';});
-$('#checkoutArea').addEventListener('input',()=>{clearCheckoutMapPin();$('#checkoutMapStatus').textContent='Delivery area changed. Recheck the delivery pin.';});
+$('#checkoutAddressLine').addEventListener('input',()=>{
+ if(DISTANCE_CHECKOUT_ENABLED)invalidateCheckoutQuote(true);
+ $('#checkoutMapStatus').textContent=checkoutCoordinates.latitude!=null?'Written address updated. Your pin is unchanged; confirm it again before pricing.':'Add a pin using GPS, map search or a tap on the map.';
+});
+$('#checkoutArea').addEventListener('input',()=>{
+ if(DISTANCE_CHECKOUT_ENABLED)invalidateCheckoutQuote(true);
+ $('#checkoutMapStatus').textContent='Area updated. Check that the delivery pin is still in the right place, then confirm it again.';
+});
 $('#checkoutUseGps').addEventListener('click',useCheckoutGps);
 $('#checkoutFindAddress').addEventListener('click',geocodeCheckoutAddress);
 $('#deliveryArea').addEventListener('input',()=>{if($('#deliveryLatitude').value||$('#deliveryLongitude').value){$('#deliveryLatitude').value='';$('#deliveryLongitude').value='';$('#gpsPinStatus').textContent='Area changed. Add a new GPS pin if you want to update the location too.';}});
@@ -788,17 +796,13 @@ $('#checkoutArea').addEventListener('change',()=>loadCheckoutDeliveryFee());
 if(DISTANCE_CHECKOUT_ENABLED){
  $('#checkoutConfirmPin').hidden=false;
  $('#checkoutRouteDistance').hidden=false;
- $('#checkoutGateNumber').addEventListener('input',()=>{
-  clearCheckoutMapPin();
-  $('#checkoutMapStatus').textContent='Gate or unit details changed. Confirm the delivery pin again.';
- });
  $('#checkoutConfirmPin').addEventListener('click',()=>{
   if(!Number.isFinite(checkoutCoordinates.latitude)||!Number.isFinite(checkoutCoordinates.longitude)){
    checkoutMessage('Set a valid delivery pin on the map before confirming it.',true);
    return;
   }
   checkoutPinConfirmed=true;
-  $('#checkoutMapStatus').textContent='Delivery pin confirmed. Calculating the driving route…';
+  $('#checkoutMapStatus').textContent='Delivery point confirmed. Calculating the driving route…';
   loadCheckoutDeliveryFee();
  });
 }else{
