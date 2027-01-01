@@ -11,6 +11,7 @@ const baseQuote = {
   baseFeeCents: 1200,
   perKmRateCents: 500,
   subtotalCents: 10000,
+  serviceFeeCents: 1000,
 };
 
 test('calculates delivery price from billable routed road distance', () => {
@@ -27,8 +28,8 @@ test('calculates delivery price from billable routed road distance', () => {
     perKmRateCents: 500,
     distanceFeeCents: 1500,
     deliveryFeeCents: 2700,
-    serviceFeeCents: 0,
-    totalCents: 12700,
+    serviceFeeCents: 1000,
+    totalCents: 13700,
     pricingBasis: 'routed-road-distance',
   });
 });
@@ -60,17 +61,17 @@ test('uses configured distance billing increments', () => {
   assert.equal(quote.distanceFeeCents, 1250);
 });
 
-test('keeps optional platform/service fee separate and defaults it to zero', () => {
-  const noServiceFee = createDistanceDeliveryQuote(baseQuote);
-  const withServiceFee = createDistanceDeliveryQuote({
-    ...baseQuote,
-    serviceFeeCents: 350,
-  });
+test('keeps the explicitly supplied fixed service fee separate from delivery pricing', () => {
+  const quote = createDistanceDeliveryQuote(baseQuote);
 
-  assert.equal(noServiceFee.serviceFeeCents, 0);
-  assert.equal(withServiceFee.serviceFeeCents, 350);
-  assert.equal(withServiceFee.deliveryFeeCents, noServiceFee.deliveryFeeCents);
-  assert.equal(withServiceFee.totalCents - noServiceFee.totalCents, 350);
+  assert.equal(quote.serviceFeeCents, 1000);
+  assert.equal(quote.deliveryFeeCents, 2700);
+  assert.equal(quote.totalCents, 13700);
+});
+
+test('rejects an omitted service fee rather than silently charging zero', () => {
+  const { serviceFeeCents, ...withoutServiceFee } = baseQuote;
+  assert.throws(() => createDistanceDeliveryQuote(withoutServiceFee), /serviceFeeCents/);
 });
 
 test('rejects missing route provenance or pricing policy version', () => {
