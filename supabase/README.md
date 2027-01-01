@@ -8,7 +8,7 @@ Dash Express uses Supabase for its database and backend services. The existing h
 - Historical SQL files remain at the repository root and are not a safe migration sequence.
 - A read-only production audit is recorded in [docs/database-audit-2027-01-01.md](../docs/database-audit-2027-01-01.md).
 - Generated public-schema TypeScript definitions are in [src/integrations/supabase/database.types.ts](../src/integrations/supabase/database.types.ts).
-- `config.jsonc` configures a local PostgreSQL 17 stack, disables seeding, mirrors the two production Storage bucket definitions and disables JWT gateway verification for the manually authenticated guest-capable checkout Edge Function.
+- `config.jsonc` configures a local PostgreSQL 17 stack, loads only the synthetic local `seed.sql` fixtures, mirrors the two production Storage bucket definitions and disables JWT gateway verification for the manually authenticated guest-capable checkout Edge Function.
 - `migrations/20270101000000_production_schema_baseline.sql` is a schema-only baseline generated from live PostgreSQL catalogs. It recreates application tables, constraints, indexes, enums, functions, triggers, grants, default privileges and RLS policies, including the custom Auth trigger and Storage object policies. It contains no production rows or uploaded files.
 - `tests/production_schema_baseline.test.sql` checks the restored object counts and Storage bucket configuration with pgTAP.
 - The quote schema and atomic-order integration tests bring the current local database suite to 91 pgTAP assertions. CI also runs the JavaScript unit suite, Vite production build and Deno type-check for the checkout Edge Function.
@@ -81,7 +81,7 @@ Distance checkout is disabled by default. Do not enable it in a production build
 For a local-only test:
 
 1. Start the local stack and complete the baseline migrations.
-2. Create only synthetic local store, merchant, product, delivery-area and verified-pickup fixtures. The pgTAP integration test creates temporary fixtures inside its transaction; those fixtures are rolled back and are not a persistent marketplace seed.
+2. The local stack automatically loads the synthetic `seed.sql` marketplace fixtures. They contain no production customer, merchant or order data. The pgTAP integration test creates additional isolated fixtures inside its transaction; those fixtures are rolled back.
 3. Configure an OSRM-compatible routing endpoint in an ignored local file at `supabase/functions/.env.local`:
 
 ```dotenv
