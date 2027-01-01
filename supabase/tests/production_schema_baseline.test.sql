@@ -35,7 +35,7 @@ SELECT ok(NOT has_function_privilege('anon', 'public.admin_list_staff_accounts()
 SELECT ok(has_function_privilege('anon', 'public.enforce_order_delivery_radius()', 'EXECUTE'), 'legacy trigger-only function retains its observed PUBLIC execute ACL');
 
 CREATE TABLE public.__baseline_acl_probe(id integer);
-CREATE FUNCTION public.__baseline_function_acl_probe() RETURNS integer LANGUAGE sql AS $ SELECT 1 $;
+CREATE FUNCTION public.__baseline_function_acl_probe() RETURNS integer LANGUAGE sql AS 'SELECT 1';
 SELECT ok(NOT has_table_privilege('anon', 'public.__baseline_acl_probe', 'SELECT'), 'new public tables do not inherit broad local SELECT grants');
 SELECT ok(has_table_privilege('anon', 'public.__baseline_acl_probe', 'TRUNCATE'), 'new public tables retain the production TRUNCATE default ACL');
 SELECT ok(NOT has_function_privilege('anon', 'public.__baseline_function_acl_probe()', 'EXECUTE'), 'new public functions default to owner-only execution');
