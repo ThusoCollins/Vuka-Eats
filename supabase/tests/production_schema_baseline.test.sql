@@ -17,7 +17,7 @@ SELECT is((SELECT count(*)::int FROM storage.buckets WHERE id IN ('driver-docume
 SELECT is((SELECT count(*)::int FROM storage.buckets WHERE id='driver-documents' AND public=false AND file_size_limit=10485760 AND allowed_mime_types=ARRAY['application/pdf','image/jpeg','image/png']::text[]), 1, 'driver documents bucket retains private access and its production limits');
 SELECT is((SELECT count(*)::int FROM storage.buckets WHERE id='merchant-product-images' AND public=true AND file_size_limit=5242880 AND allowed_mime_types=ARRAY['image/jpeg','image/png','image/webp']::text[]), 1, 'merchant product images bucket retains public-read and its production limits');
 
-SELECT is((SELECT count(*)::int FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','private') AND p.prokind IN ('f','p') AND p.proacl IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aclexplode(p.proacl) a WHERE a.grantee=0 AND a.privilege_type='EXECUTE')), 86, 'production function ACL revocations from PUBLIC are preserved');
+SELECT is((SELECT count(*)::int FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','private') AND p.prokind IN ('f','p') AND p.proacl IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aclexplode(p.proacl) a WHERE a.grantee=0 AND a.privilege_type='EXECUTE')), 93, 'production function ACL revocations and seven new server/admin RPC ACLs are preserved');
 SELECT ok(NOT has_function_privilege('anon', 'private.is_admin()', 'EXECUTE'), 'private authorization helpers are not executable by anon');
 
 SELECT ok(has_function_privilege('anon', 'public.get_customer_order_status(uuid)', 'EXECUTE'), 'guest order tracking RPC remains callable by anon');
