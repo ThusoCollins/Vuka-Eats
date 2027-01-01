@@ -31,6 +31,9 @@ The active Supabase project was inspected read-only on 2027-01-01.
 - Orders reference `customer_addresses` through `address_id` and store a delivery-area label and instructions. The inspected order schema does not contain a dedicated immutable geographic destination snapshot.
 - The `drivers` table contains approval and availability state but no current GPS position. Driver live-position handling must therefore be designed as its own capability, not inferred from the customer or store coordinates.
 
+- Data readiness counts from the same read-only inspection: 12 delivery-fee areas exist; five are active and five have centre coordinates. The central `service_areas` table has zero rows, so no reviewed polygon boundaries are currently available there. Three store-area relationships are active (Tshino, Vuwani and Vyeboom). Both store records have coordinates. Of 38 saved customer-address records, only two have both coordinates.
+- The existing catalogue includes an active area with a zero-cent delivery fee (Vyeboom). This must be treated as an explicit configured value and reviewed with the business owner; it must not be silently replaced or interpreted as missing data during migration.
+
 These findings establish that location data is split across profile, browser storage, address, store, area-fee and service-area concepts. The existing implementation is not yet a complete location-to-dispatch model.
 
 ## 3. Target domain model
