@@ -252,17 +252,26 @@ function createRepository() {
   };
 }
 
-async function createService(body: Record<string, any>, actor: any) {
-  if (!routingBaseUrl) {
+async function createService(body: Record<string, any>, actor: any, action: "quote" | "place_order") {
+  if (action === "quote" && !routingBaseUrl) {
     throw new HttpError(503, "Road-distance routing is not configured. Please try again later.", "ROUTING_UNAVAILABLE");
   }
+
+  const routingAdapter = routingBaseUrl
+    ? createOsrmRoutingAdapter({ baseUrl: routingBaseUrl })
+    : {
+      provider: "unavailable",
+      async getDrivingRoute() {
+        throw new HttpError(503, "Road-distance routing is unavailable. Request a new quote later.", "ROUTING_UNAVAILABLE");
+      },
+    };
 
   const { data: policyData, error: policyError } = await admin.rpc("get_active_delivery_pricing_policy");
   if (policyError) throw policyError;
   const pricingPolicy = normalizePricingPolicy(policyData);
 
   return createDeliveryQuoteService({
-    routingAdapter: createOsrmRoutingAdapter({ baseUrl: routingBaseUrl }),
+    routingAdapter,
     pricingPolicy,
     repository: createRepository(),
 
@@ -441,7 +450,7 @@ Deno.serve(async (request: Request) => {
     }
 
     const { actor, guestCheckoutToken } = await resolveActor(request, body, action);
-    const service = await createService(body, actor);
+    const service = await createService(body, actor, action);
     const commonInput = {
       actor,
       storeId: body.storeId,
