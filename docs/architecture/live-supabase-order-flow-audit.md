@@ -144,3 +144,42 @@ Relevant Supabase guidance:
 - [Database linter: multiple permissive policies](https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies)
 - [Database linter: unindexed foreign keys](https://supabase.com/docs/guides/database/database-linter?lint=0001_unindexed_foreign_keys)
 - [Auth password security and leaked-password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)
+
+
+## Additional catalog reconciliation: constraints, indexes and function ACLs
+
+A further read-only query inspected constraints and function metadata for the order, payment, product, store, delivery, refund and ledger tables.
+
+### Integrity constraints confirmed
+
+- Orders have non-negative checks for subtotal, delivery fee, service fee, discount and total; a non-negative delivery PIN attempt counter; payment-method restriction to `legacy` or `eft_manual`; and foreign keys to customer, store and address.
+- Order items enforce positive quantity and non-negative unit price and line total; they reference the order and product.
+- Payments enforce non-negative amount, reference the order and optional verifier, and have a unique provider reference.
+- Order financial ledger enforces non-negative food subtotal, service fee, delivery fee and driver earning; constrained payment, fulfilment and driver payout states; one ledger row per order.
+- Refunds enforce positive amount, one refund per order/payment, a constrained status set and a lifecycle check that requires approval and bank-transfer evidence before a row can be marked refunded.
+- Deliveries have a unique order relationship, preventing multiple delivery rows for one order.
+- Stores enforce a delivery-radius range of 1–100 km and non-negative legacy delivery fee; product price and stock checks remain in place.
+
+These are integrity controls to preserve. They do not prove that every workflow validates business policy correctly.
+
+### Function search-path advisor finding
+
+The single function reported by the mutable-search-path advisor is `public.delivery_area_distance_km(numeric,numeric,numeric,numeric)`.
+
+- It is `SECURITY INVOKER`, not `SECURITY DEFINER`.
+- It is `IMMUTABLE`, `PARALLEL SAFE` and `STRICT`.
+- Its body uses PostgreSQL built-ins and function arguments only; it does not query application tables.
+- Its explicit ACL grants execution to `postgres` only.
+- It currently has no function-level `search_path` setting, which is why the advisor reports it.
+
+This is a hardening candidate, not evidence of a current privilege-escalation path. A future reviewed migration can pin `search_path = pg_catalog` for this built-in-only function and verify its existing call sites. Do not change it directly in production as part of this audit.
+
+### Function ACL interpretation
+
+The targeted ACL query confirmed that guest checkout and tracking functions explicitly grant execution to `anon` and `authenticated`, while administrative RPCs generally grant execution to `authenticated` and rely on in-function administrator checks. Some trigger functions retain default ACLs; trigger-returning functions cannot be invoked as ordinary PostgREST RPC endpoints, so advisor findings must be interpreted with the function return type and trigger attachment in view.
+
+Examples of intended public entry points include `place_customer_order`, `place_customer_order_eft`, `get_customer_order_status`, and `get_checkout_fee_quote`. Their grants should be narrowed only as part of a coordinated API replacement that preserves guest checkout and tracking. The next security pass must build a complete matrix of function signature, owner, SECURITY DEFINER state, search path, effective grants, caller identity validation, and application call sites before changing any ACL.
+
+### Checkout-related indexes
+
+The order and product tables have primary-key and uniqueness indexes, but Supabase advisors still report missing indexes for some foreign keys and unused indexes in the broader schema. Index work should be driven by actual checkout, order-history, merchant workspace and dispatch query plans. Do not bulk-add every advisor suggestion or remove indexes solely because current counters show zero usage.
