@@ -99,20 +99,27 @@ Create one authoritative server-side operation that accepts `store_id` and a val
 
 The same domain operation must be used by restaurant availability, basket/checkout, final order creation and dispatch eligibility. Do not maintain separate subtly different eligibility rules in homepage JavaScript, checkout RPCs and admin tools.
 
-### 3.5 Delivery quote
+### 3.5 Distance-based delivery quote
 
-Delivery pricing is area-based. The selected, canonical delivery area determines the configured delivery fee; the fee is not calculated from GPS distance, straight-line distance, road distance or ETA. Distance and routing may be used for serviceability guardrails and dispatch/ETA, but they must not silently change the delivery charge.
+Delivery pricing is calculated from the routed road distance between the store pickup point and the customer's confirmed destination. The selected service zone determines whether delivery is permitted; it does not determine the delivery price.
 
-The authoritative delivery fee is read from the server-controlled fee configuration for the resolved area. The browser may display the returned quote but must never submit or determine the authoritative fee. Area aliases may help resolve customer input to a canonical area, but a free-text label alone is not a pricing authority. If an area has no active configured fee, checkout must fail closed with a clear unavailable-quote result rather than inventing or estimating a fee.
+The authoritative quote is generated server-side using a configured pricing policy. The initial formula is:
 
-Separate three things:
-- Food subtotal (catalogue/order domain).
-- Delivery fee (configured fee for the selected canonical delivery area).
-- Fixed platform service fee (existing R10 rule).
+delivery fee = base fee + (billable routed kilometres × per-kilometre rate)
 
-The server creates a quote with a version/expiry and recalculates the final amount atomically during order placement. Never trust a client-supplied fee or total. Preserve existing configured area fee amounts, including explicitly configured zero-fee areas, unless an authorised business decision changes them. The new quote-composition module accepts a canonical area ID and server-resolved fee in integer cents; it intentionally has no distance or ETA input.
+The pricing policy may also define a minimum fee, maximum fee, distance billing increment, rounding rule and explicitly disclosed surcharges. These values must be configuration, not hard-coded assumptions. No monetary rates are approved by this architecture document.
 
-A routing engine is for road distance and ETA, not for calculating the delivery fee or proving serviceability. Route-provider failure must not alter the configured area fee. A point must first fall inside an approved service zone and the store must be approved to serve that zone.
+The quote must:
+- Use a route returned by a configured routing provider; straight-line Haversine distance is diagnostic only and must never be substituted for road distance.
+- Be bound to the store, exact destination, basket context and pricing-policy version.
+- Include provider, route distance, timestamp, expiry and a breakdown of each fee component.
+- Be recalculated or validated atomically at order placement. If the amount changes, obtain customer confirmation before charging.
+- Fail closed with a retryable quote-unavailable result if the route is missing, invalid or the routing provider is unavailable. Do not fall back to an old area fee or straight-line distance.
+- Keep delivery fee, food subtotal, taxes where applicable, optional platform/service fees, discounts and tips as separate line items.
+
+The browser may display a server-generated quote but must never submit the authoritative delivery fee or total. Serviceability and pricing are separate decisions: first establish that the exact destination is covered and permitted; then calculate the delivery price from the route.
+
+Legacy area fees and the previous fixed platform service fee are not authoritative pricing policy. Review and migrate them only after the replacement quote flow is tested. No rates, service fees or surcharges are to be invented in code.
 
 ### 3.6 Immutable order destination
 
