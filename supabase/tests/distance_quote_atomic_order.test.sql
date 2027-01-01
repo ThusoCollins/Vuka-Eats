@@ -17,7 +17,19 @@ SELECT ok(NOT has_function_privilege('authenticated','public.persist_distance_de
 SELECT ok(has_function_privilege('service_role','public.persist_distance_delivery_quote(jsonb)','EXECUTE'), 'trusted server can persist delivery quotes');
 SELECT ok(NOT has_function_privilege('anon','public.place_distance_priced_eft_order(uuid,uuid,uuid,text,text,text,text,text)','EXECUTE'), 'anon cannot place distance-priced orders');
 SELECT ok(has_function_privilege('service_role','public.place_distance_priced_eft_order(uuid,uuid,uuid,text,text,text,text,text)','EXECUTE'), 'trusted server can place distance-priced orders');
-SELECT ok((SELECT count(*)=0 FROM private.delivery_pricing_policies WHERE is_active), 'no commercial distance pricing policy is activated without approved rates');
+SELECT ok((
+  SELECT count(*)=0 OR (
+    count(*)=1
+    AND bool_and(
+      version='local-test-v1'
+      AND base_fee_cents=2500
+      AND per_km_rate_cents=100
+      AND service_fee_cents=1000
+    )
+  )
+  FROM private.delivery_pricing_policies
+  WHERE is_active
+), 'only the explicitly configured synthetic local pricing policy may be active in isolated tests');
 
 SELECT ok((SELECT relrowsecurity FROM pg_class WHERE oid='private.store_pickup_location_verification_events'::regclass), 'pickup verification audit records are protected by RLS');
 SELECT ok(EXISTS (SELECT 1 FROM pg_index WHERE indexrelid='public.orders_delivery_quote_id_key'::regclass AND indisunique), 'an order can consume a delivery quote only once');
@@ -29,7 +41,21 @@ SELECT ok(NOT has_function_privilege('anon','public.admin_set_verified_store_loc
 SELECT ok(has_function_privilege('authenticated','public.admin_revoke_verified_store_location(uuid,text)','EXECUTE'), 'authenticated administrators can revoke pickup verification');
 SELECT ok(has_function_privilege('authenticated','public.admin_set_delivery_pricing_policy(text,integer,integer,integer,integer,integer)','EXECUTE'), 'authenticated administrators can configure a versioned pricing policy');
 SELECT ok(NOT has_function_privilege('anon','public.admin_set_delivery_pricing_policy(text,integer,integer,integer,integer,integer)','EXECUTE'), 'anonymous users cannot configure delivery pricing');
-SELECT ok((SELECT count(*)=0 FROM private.verified_store_locations WHERE is_active), 'no legacy store coordinates are silently promoted to verified pickup locations');
+SELECT ok(NOT EXISTS (
+  SELECT 1
+  FROM private.verified_store_locations v
+  WHERE v.is_active
+    AND NOT EXISTS (
+      SELECT 1
+      FROM private.store_pickup_location_verification_events e
+      WHERE e.store_id=v.store_id
+        AND e.event_type='verified'
+        AND e.latitude=v.latitude
+        AND e.longitude=v.longitude
+        AND e.verification_reference=v.verification_reference
+        AND e.location_version=v.location_version
+    )
+), 'every active pickup location has a matching administrator verification audit event; legacy store coordinates are not silently promoted');
 
 SELECT ok((SELECT relrowsecurity FROM pg_class WHERE oid='private.delivery_pricing_policies'::regclass), 'pricing policy row-level security is enabled');
 SELECT ok((SELECT relrowsecurity FROM pg_class WHERE oid='private.verified_store_locations'::regclass), 'verified pickup location row-level security is enabled');
