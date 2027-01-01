@@ -29,7 +29,7 @@ The Vite build treats every root-level HTML page as a separate entry point. Exis
 
 | Entry point | Current controller | Responsibility |
 | --- | --- | --- |
-| `driver.html` | `driver.js` | Driver authentication, availability, delivery queue, active deliveries and earnings |
+| `driver.html` | `src/modules/drivers/driver-page.js` | Driver authentication, availability, delivery queue, active deliveries and earnings |
 | `driver-register.html` | Inline page script | Driver registration and account eligibility |
 
 ### Administrator pages
@@ -48,9 +48,9 @@ These are the current public page paths. They must remain stable during internal
 
 The first shared utility module is `src/shared/utilities/format.js`. It contains the existing HTML-escaping, rand-formatting and date-formatting helpers previously defined inside the customer-account controller.
 
-Customer account data access is separated into `src/modules/customers/customer-account-service.js`. The customer-account controller calls that service for role verification, profile reads and writes, order history and notifications. Order tracking is separated into `src/modules/orders/order-tracking-service.js`, which owns the existing status-read and cancellation RPC calls. Both services preserve the existing Supabase RPC names and parameter contracts; neither replaces database-side business rules.
+Customer account data access is separated into `src/modules/customers/customer-account-service.js`. The customer-account controller calls that service for role verification, profile reads and writes, order history and notifications. Order tracking is separated into `src/modules/orders/order-tracking-service.js`, which owns the existing status-read and cancellation RPC calls. Driver data access is separated into `src/modules/drivers/driver-service.js`, which owns the existing driver workspace, availability, assignment, delivery-status, PIN-verification and account-role reads. These services preserve the existing Supabase RPC names and parameter contracts; they do not replace database-side business rules.
 
-The customer-account and order-tracking page controllers now live in their respective domain directories under `src/modules/`. Their existing HTML entry points and public URLs are unchanged. Node's built-in test runner covers shared helpers and both service RPC contracts under `tests/unit/`, without introducing a third-party test framework.
+The customer-account, order-tracking and driver page controllers now live in their respective domain directories under `src/modules/`. Their existing HTML entry points and public URLs are unchanged. Node's built-in test runner covers shared helpers and the customer, order-tracking and driver service contracts under `tests/unit/`, without introducing a third-party test framework.
 
 ## Current shared and backend boundaries
 
