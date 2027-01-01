@@ -206,6 +206,7 @@ export function createDeliveryQuoteService({
       serviceFeeCents: calculated.serviceFeeCents,
       totalCents: calculated.totalCents,
       routeDistanceMeters: calculated.routeDistanceMeters,
+      routeDurationSeconds: calculated.routeDurationSeconds,
       pricingPolicyVersion: calculated.pricingPolicyVersion,
     });
   }
@@ -248,9 +249,17 @@ export function createDeliveryQuoteService({
         basketFingerprint,
         pricingPolicyVersion: pricingPolicy.version,
         deliveryFeeCents: validQuote.deliveryFeeCents,
+        serviceFeeCents: validQuote.serviceFeeCents,
+        totalCents: validQuote.totalCents,
         routeDistanceMeters: validQuote.routeDistanceMeters,
         routeDurationSeconds: validQuote.routeDurationSeconds,
         routeProvider: validQuote.routeProvider,
+        quoteSnapshot: Object.freeze({
+          quoteId: record.quoteId,
+          issuedAtMs: record.issuedAtMs,
+          expiresAtMs: record.expiresAtMs,
+          ...validQuote,
+        }),
       },
       nowMs: now(),
     });
