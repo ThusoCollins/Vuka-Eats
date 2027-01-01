@@ -157,6 +157,8 @@ Migrate incrementally using a strangler approach. Keep the existing application 
 
 ## 7. First vertical slice and acceptance criteria
 
+The initial repository-level order workflow assessment is recorded in [order-workflow-assessment.md](order-workflow-assessment.md). It identifies the existing server-side controls, the browser checkout orchestration, the missing checkout idempotency contract and conflicting historical EFT function definitions. It is a source assessment, not confirmation of the deployed function bodies.
+
 The first implementation slice should be **order placement and order lifecycle**, because it crosses marketplace availability, pricing, customer identity/guest access, payments, merchant operations and later dispatch.
 
 Before implementation, document the existing order schema and RPC contracts. Then define:
