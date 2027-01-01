@@ -109,6 +109,13 @@ delivery fee = base fee + (billable routed kilometres × per-kilometre rate)
 
 The pricing policy may also define a minimum fee, maximum fee, distance billing increment, rounding rule and explicitly disclosed surcharges. These values must be configuration, not hard-coded assumptions. No monetary rates are approved by this architecture document.
 
+The server-side configuration loader requires:
+- `DELIVERY_PRICING_POLICY_VERSION`
+- `DELIVERY_BASE_FEE_CENTS`
+- `DELIVERY_PER_KM_RATE_CENTS`
+
+Optional settings are `DELIVERY_MINIMUM_FEE_CENTS`, `DELIVERY_MAXIMUM_FEE_CENTS` and `DELIVERY_BILLING_INCREMENT_METERS`. Missing commercial rates cause configuration failure; they are never silently defaulted. The current implementation provides the validation boundary, not a configured launch policy.
+
 The quote must:
 - Use a route returned by a configured routing provider; straight-line Haversine distance is diagnostic only and must never be substituted for road distance.
 - Be bound to the store, exact destination, basket context and pricing-policy version.
