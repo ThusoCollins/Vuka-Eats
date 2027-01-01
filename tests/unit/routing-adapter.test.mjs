@@ -85,6 +85,6 @@ test('uses real Dash Express development shop and area coordinates in routing re
   await adapter.getDrivingRoute(testStores.aeCakes.point, testDeliveryAreas.tshino);
   await adapter.getDrivingRoute(testStores.aeFriedChicken.point, testDeliveryAreas.golgotha);
 
-  assert.match(observed[0], /30\\.4058075,-23\\.1165225;30\\.3646088,-23\\.12931$/);
-  assert.match(observed[1], /30\\.4591656,-22\\.9815477;30\\.45246,-22\\.96785$/);
+  assert.match(observed[0], /30[.]4058075,-23[.]1165225;30[.]3646088,-23[.]12931$/);
+  assert.match(observed[1], /30[.]4591656,-22[.]9815477;30[.]45246,-22[.]96785$/);
 });
