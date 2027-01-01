@@ -144,3 +144,46 @@ The additive local-only migration `20270103000000_payment_provider_persistence.s
 All three tables have RLS enabled. Browser roles have no table privileges. The trusted server role has only the access required to manage these private records. The migration is covered by `supabase/tests/payment_provider_persistence.test.sql`.
 
 This is persistence groundwork, not a live provider integration. The trusted server endpoints and transactional RPCs that create attempts, process authenticated events, update the existing public payment/order lifecycle, initiate refunds and reconcile settlements remain to be implemented. The existing `public.payments` records and manual-EFT workflow remain unchanged. No production schema has been modified.
+
+
+## Provider event orchestration boundary
+
+```js
+const service = createPaymentEventService({ provider, repository });
+await service.handleWebhook({ rawBody: requestBytes, headers: request.headers });
+await service.reconcilePayment({ attemptId });
+```
+
+The provider-neutral orchestration service is implemented in
+`src/modules/payments/payment-event-service.js` and covered by
+`tests/unit/payment-event-service.test.mjs`.
+
+- Webhook verification receives the original request bytes. The adapter must
+  validate the provider signature and replay/timestamp rules before returning
+  a normalized event.
+- The service hashes the original payload for audit correlation, resolves the
+  attempt using the provider reference, and checks reference, integer-cent
+  amount and currency before calling persistence.
+- Reconciliation retrieves the attempt from the server-side repository, asks
+  the provider for its authoritative transaction state, and applies the same
+  amount/currency/reference checks before persistence.
+- The repository methods `recordVerifiedEvent` and
+  `applyReconciliationSnapshot` are required to be atomic database
+  transactions. They must deduplicate event identity, reject event-ID reuse
+  with a different payload, enforce the payment state-transition graph, and
+  update the payment/order lifecycle consistently. They must not be
+  implemented as separate client-side CRUD calls.
+- A webhook or reconciliation response is not itself permission to release an
+  order. Only the transaction that commits the verified captured state and
+  the corresponding order/payment/ledger transition may make the order
+  available to the merchant.
+- The orchestration layer does not store raw webhook bodies, expose provider
+  secrets, or trust browser redirects.
+
+This is a tested application-layer boundary, not a live webhook endpoint or a
+completed database repository. No provider adapter is registered, no
+credentials are configured, and no electronic method is enabled. The atomic
+Supabase repository/RPC and the order-release transition remain gated on a
+canonical live schema export and staging reconciliation; do not deploy this
+service or enable a gateway before those pieces and provider-specific sandbox
+tests exist.
