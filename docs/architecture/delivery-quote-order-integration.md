@@ -10,7 +10,7 @@ The feature is implemented in the working branch:
 - Browser checkout integration with explicit delivery-pin confirmation, server-calculated road distance and an atomic order request.
 - A build-time feature flag, `VITE_DISTANCE_CHECKOUT_ENABLED`, which defaults to `false`. With the flag disabled, the existing area-fee/EFT path remains active. The new path does not fall back to area fees when enabled and unavailable.
 
-The local migration set has been applied to a fresh local Supabase stack. The database suite currently passes 91 pgTAP assertions, including a synthetic guest EFT checkout, idempotent retry, stock decrement, fee/ledger snapshots, pickup-location version enforcement, stale menu price, wrong guest session, expiry and stale policy rejection. The JavaScript unit suite, Vite production build and Edge Function type-check are also part of CI.
+The local migration set has been applied to a fresh local Supabase stack. The database suite currently passes 111 pgTAP assertions, including a synthetic guest EFT checkout, idempotent retry, stock decrement, fee/ledger snapshots, pickup-location version enforcement, stale menu price, wrong guest session, expiry and stale policy rejection. The JavaScript unit suite, Vite production build and Edge Function type-check are also part of CI.
 
 **Nothing in this implementation has been deployed to or written to the live Supabase project.** The production feature flag must remain off until the release gates below are complete.
 
