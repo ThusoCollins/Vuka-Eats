@@ -11,8 +11,11 @@ import {
 const quote = Object.freeze({
   subtotalCents: 10000,
   deliveryFeeCents: 2700,
-  serviceFeeCents: 0,
-  totalCents: 12700,
+  serviceFeeCents: 1000,
+  totalCents: 13700,
+  routeProvider: 'routing-provider-test',
+  routeDistanceMeters: 2400,
+  routeDurationSeconds: 360,
   pricingPolicyVersion: 'distance-v1',
 });
 
@@ -109,4 +112,7 @@ test('enforces a short, bounded quote lifetime and valid server inputs', () => {
   assert.throws(() => createRecord({ ttlMs: DELIVERY_QUOTE_MAX_TTL_MS + 1 }), /ttlMs/);
   assert.throws(() => createRecord({ quoteId: ' ' }), /quoteId/);
   assert.throws(() => createRecord({ issuedAtMs: -1 }), /issuedAtMs/);
+  assert.throws(() => createRecord({ quote: { ...quote, routeDurationSeconds: 0 } }), /server-calculated quote/);
+  assert.throws(() => validate({ ...createRecord(), quote: { ...quote, totalCents: 12700 } }),
+    error => error instanceof DeliveryQuoteError && error.code === 'QUOTE_INVALID');
 });
