@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT plan(12);
+SELECT plan(13);
 
 SELECT ok(to_regclass('private.checkout_rate_limits') IS NOT NULL, 'checkout rate-limit counters are stored privately');
 SELECT ok((SELECT relrowsecurity FROM pg_class WHERE oid='private.checkout_rate_limits'::regclass), 'checkout rate-limit row-level security is enabled');
@@ -28,10 +28,11 @@ SELECT is(
   'request beyond the configured limit is rejected'
 );
 
-SELECT ok(lives_ok(
-  $$SELECT public.consume_checkout_rate_limit(repeat('b',64),1,1)$$,
-  'one-second rate-limit window can be consumed'
-), 'rate-limit window accepts the initial request');
+SELECT is(
+  public.consume_checkout_rate_limit(repeat('b',64),1,1),
+  true,
+  'one-second rate-limit window accepts the initial request'
+);
 
 UPDATE private.checkout_rate_limits
 SET window_started_at=clock_timestamp()-interval '2 seconds'
