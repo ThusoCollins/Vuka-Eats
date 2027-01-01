@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT plan(14);
+SELECT plan(16);
 
 SELECT is((SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r'), 38, 'production baseline creates all 38 public tables');
 SELECT is((SELECT count(*)::int FROM pg_constraint c JOIN pg_class r ON r.oid=c.conrelid JOIN pg_namespace n ON n.oid=r.relnamespace WHERE n.nspname IN ('public','private')), 204, 'production baseline restores all 204 application constraints');
@@ -16,6 +16,9 @@ SELECT is((SELECT count(*)::int FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgr
 SELECT is((SELECT count(*)::int FROM storage.buckets WHERE id IN ('driver-documents','merchant-product-images')), 2, 'both application Storage buckets are configured');
 SELECT is((SELECT count(*)::int FROM storage.buckets WHERE id='driver-documents' AND public=false AND file_size_limit=10485760 AND allowed_mime_types=ARRAY['application/pdf','image/jpeg','image/png']::text[]), 1, 'driver documents bucket retains private access and its production limits');
 SELECT is((SELECT count(*)::int FROM storage.buckets WHERE id='merchant-product-images' AND public=true AND file_size_limit=5242880 AND allowed_mime_types=ARRAY['image/jpeg','image/png','image/webp']::text[]), 1, 'merchant product images bucket retains public-read and its production limits');
+
+SELECT is((SELECT count(*)::int FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','private') AND p.prokind IN ('f','p') AND p.proacl IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aclexplode(p.proacl) a WHERE a.grantee=0 AND a.privilege_type='EXECUTE')), 86, 'production function ACL revocations from PUBLIC are preserved');
+SELECT ok(NOT has_function_privilege('anon', 'private.is_admin()', 'EXECUTE'), 'private authorization helpers are not executable by anon');
 
 SELECT * FROM finish();
 ROLLBACK;
