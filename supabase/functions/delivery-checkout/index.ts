@@ -414,13 +414,44 @@ async function createService(body: Record<string, any>, actor: any, action: "quo
       if (!destination.deliveryArea) {
         throw new HttpError(400, "Select your delivery area before requesting a quote.");
       }
-      const { data, error } = await admin.rpc("store_can_deliver_to_area", {
-        p_store_id: store.id,
+      const { data: areaId, error: resolveError } = await admin.rpc("resolve_delivery_area_fee_id", {
         p_area: destination.deliveryArea,
       });
-      if (error) throw error;
-      if (data !== true) {
+      if (resolveError) throw resolveError;
+      if (!isUuid(areaId)) {
+        throw new HttpError(409, "The selected delivery area is not recognised.");
+      }
+
+      const { data: area, error: areaError } = await admin
+        .from("delivery_area_fees")
+        .select("id")
+        .eq("id", areaId)
+        .eq("is_active", true)
+        .maybeSingle();
+      if (areaError) throw areaError;
+      if (!area) throw new HttpError(409, "The selected delivery area is not active.");
+
+      const { data: serviceArea, error: serviceAreaError } = await admin
+        .from("store_service_areas")
+        .select("id")
+        .eq("store_id", store.id)
+        .eq("delivery_area_fee_id", areaId)
+        .eq("status", "active")
+        .maybeSingle();
+      if (serviceAreaError) throw serviceAreaError;
+      if (!serviceArea) {
         throw new HttpError(409, "This store is not approved to deliver to the selected area.");
+      }
+
+      const { data: exclusion, error: exclusionError } = await admin
+        .from("store_delivery_area_exclusions")
+        .select("id")
+        .eq("store_id", store.id)
+        .eq("delivery_area_fee_id", areaId)
+        .maybeSingle();
+      if (exclusionError) throw exclusionError;
+      if (exclusion) {
+        throw new HttpError(409, "This store cannot deliver to the selected area.");
       }
     },
   });
